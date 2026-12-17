@@ -140,6 +140,7 @@ export interface Strings {
     readonly killCount: (progress: number, goal: number) => string
   }
   readonly menu: {
+    readonly play: string
     readonly subtitle: string
     readonly openBugs: (n: number) => string
     readonly locked: string
@@ -158,6 +159,24 @@ export interface Strings {
     readonly bonusTag: string
     readonly bonusMeta: (tickets: number) => string
     readonly bonusLocked: (sprint: number) => string
+  }
+  /** The boss archive: every sprint's boss in 3D, opened from the menu. */
+  readonly archive: {
+    readonly button: string
+    readonly title: string
+    readonly close: string
+    readonly previous: string
+    readonly next: string
+    readonly counter: (index: number, total: number) => string
+    readonly shot: string
+    readonly tactics: Record<BossPattern, string>
+    readonly health: string
+    readonly locked: string
+    readonly lockedHint: (sprint: string) => string
+    /** The model's label for screen readers, with how to turn it. */
+    readonly model: (name: string) => string
+    readonly rotateHint: string
+    readonly touchHint: string
   }
   readonly intro: { readonly clientsOnline: string; readonly start: string; readonly startTouch: string }
   readonly touch: { readonly dash: string; readonly breakpoint: string; readonly rotate: string; readonly fullscreen: string; readonly homeScreen: string }

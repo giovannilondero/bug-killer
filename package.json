@@ -16,16 +16,19 @@
     "serve:cloudflare": "pnpm build && wrangler dev"
   },
   "dependencies": {
+    "@fontsource/barlow": "5.3.1",
+    "@fontsource/oxanium": "5.3.1",
     "@typeonce/ritmo": "0.30.0",
     "@typeonce/ritmo-browser": "0.30.0",
-    "ws": "^8.23.3",
-    "pixi.js": "8.22.0"
+    "three": "0.187.0",
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261214.1",
     "@typeonce/oxlint-plugin-ritmo": "0.30.0",
     "@typeonce/ritmo-devtools": "0.30.0",
     "@types/node": "^26.6.12",
+    "@types/three": "0.187.0",
     "@types/ws": "^8.18.2",
     "oxlint": "^1.98.0",
     "playwright-core": "1.66.0",

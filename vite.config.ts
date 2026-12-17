@@ -16,5 +16,18 @@ const runs = (): Plugin => ({
 
 export default defineConfig({
   plugins: [runs()],
-  server: { port: 5199 }
+  server: { port: 5199 },
+  // Keep the engine cacheable across art updates, behind the same dynamic import.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "three-core", test: /[/\\]three[/\\]build[/\\]three\.core\.js$/, priority: 2 },
+            { name: "three-webgl", test: /[/\\]three[/\\]build[/\\]/ }
+          ]
+        }
+      }
+    }
+  }
 })

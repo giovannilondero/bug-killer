@@ -1,29 +1,156 @@
-// Runs the renderer bench in a real (headed, GPU) Chromium and prints a table.
-// `pnpm dev` first, then `node bench/run.ts [canvas,pixi] [60,150,300]`.
-// CHROMIUM_PATH picks the browser; CPU throttling 4x stands in for a mid-range phone.
+// Runs the renderer bench in Chromium and prints one row per renderer, bug count and CPU throttle.
+// `pnpm dev` first, then `node bench/run.ts [flags]`:
+//   --renderers=three,canvas  (default three)       --bugs=60,300,1000,3000 (default)
+//   --cpu=1,4  CPU throttle rates (default 1,4; 4x stands in for a mid-range phone)
+//   --frames=600 --warmup=120 --repeat=3  measured frames, discarded frames, runs pooled per row
+//   --width=1280 --height=720 --dpr=2     --uncapped  (no vsync cap: frame times show throughput)
+//   --headless  (SwiftShader WebGL: checks the bench runs, its timings say nothing about a real GPU)
+//   --json=out.json  also writes every row with its pooled samples summary
+// Env: CHROMIUM_PATH picks the browser, BENCH_URL the bench page (default http://localhost:5199/bench/).
+import { writeFileSync } from "node:fs"
+
 import { chromium } from "playwright-core"
 
-const renderers = (process.argv[2] ?? "canvas,pixi").split(",")
-const counts = (process.argv[3] ?? "60,150,300").split(",").map(Number)
-const base = process.env.BENCH_URL ?? "http://127.0.0.1:5199/bench/"
+const flags = new Map(
+  process.argv.slice(2).map((arg) => {
+    const [key, value] = arg.replace(/^--/, "").split("=") as [string, string | undefined]
+    return [key, value ?? "true"] as const
+  })
+)
+const list = (key: string, fallback: string) => (flags.get(key) ?? fallback).split(",").filter(Boolean)
+const num = (key: string, fallback: number) => Number(flags.get(key) ?? fallback)
 
-const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROMIUM_PATH ?? chromium.executablePath() })
+const renderers = list("renderers", "three")
+const counts = list("bugs", "60,300,1000,3000").map(Number)
+const throttles = list("cpu", "1,4").map(Number)
+const frames = num("frames", 600)
+const warmup = num("warmup", 120)
+const repeat = num("repeat", 3)
+const viewport = { width: num("width", 1280), height: num("height", 720) }
+const dpr = num("dpr", 2)
+const headless = flags.has("headless")
+const uncapped = flags.has("uncapped")
+const base = process.env.BENCH_URL ?? "http://localhost:5199/bench/"
+
+const args = [
+  ...(headless ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : []),
+  "--ignore-gpu-blocklist",
+  // No background throttling of the page under test.
+  "--disable-background-timer-throttling",
+  "--disable-renderer-backgrounding",
+  "--disable-backgrounding-occluded-windows",
+  ...(uncapped ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : [])
+]
+const browser = await chromium.launch({ headless, executablePath: process.env.CHROMIUM_PATH ?? chromium.executablePath(), args })
+
+type Stats = { median: number; p95: number; p99: number; max: number; mean: number } | null
+type Bench = {
+  requested: string
+  renderer: string
+  gpu: { vendor: string; renderer: string }
+  setupMs: number
+  firstDrawMs: number
+  calls: Stats
+  triangles: Stats
+  timerQuery: boolean
+  glacierStats: boolean
+  samples: { interval: Array<number>; draw: Array<number>; world: Array<number>; hud: Array<number>; gpu: Array<number> }
+}
+
+const stats = (xs: Array<number>): Stats => {
+  if (xs.length === 0) return null
+  const s = [...xs].sort((a, b) => a - b)
+  const at = (q: number) => s[Math.min(s.length - 1, Math.floor(q * s.length))]!
+  return { median: +at(0.5).toFixed(2), p95: +at(0.95).toFixed(2), p99: +at(0.99).toFixed(2), max: +at(1).toFixed(2), mean: +(xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(2) }
+}
+const median = (xs: Array<number>) => stats(xs)?.median ?? null
+const cell = (s: Stats) => (s ? `${s.median} / ${s.p95}` : "–")
+
+const gpus = new Set<string>()
 const rows: Array<Record<string, unknown>> = []
-for (const throttle of [1, 4]) {
+const full: Array<Record<string, unknown>> = []
+for (const throttle of throttles) {
   for (const count of counts) {
     for (const renderer of renderers) {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 })
-      const page = await context.newPage()
-      const cdp = await context.newCDPSession(page)
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle })
-      page.on("pageerror", (e) => console.error(renderer, e.message))
-      await page.goto(`${base}?renderer=${renderer}&bugs=${count}&frames=480`)
-      const result = await page.waitForFunction(() => (window as unknown as { __bench?: unknown }).__bench, null, { timeout: 120_000 })
-      const r = (await result.jsonValue()) as { draw: { median: number; p95: number }; fps: number }
-      rows.push({ cpu: `${throttle}x`, bugs: count, renderer, "draw ms (median)": r.draw.median, "draw ms (p95)": r.draw.p95, fps: r.fps })
-      await context.close()
+      const runs: Array<Bench> = []
+      for (let run = 0; run < repeat; run++) {
+        // A fresh context per run: no shader cache or GC debt carried over between rows.
+        const context = await browser.newContext({ viewport, deviceScaleFactor: dpr })
+        const page = await context.newPage()
+        const cdp = await context.newCDPSession(page)
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle })
+        page.on("pageerror", (e) => console.error(`${renderer} ${count}: ${e.message}`))
+        page.on("console", (m) => {
+          if (m.type() === "error" || m.type() === "warning") console.error(`${renderer} ${count} console: ${m.text()}`)
+        })
+        const url = new URL(base)
+        if (renderer !== "three") url.searchParams.set("renderer", renderer)
+        url.searchParams.set("bugs", String(count))
+        url.searchParams.set("frames", String(frames))
+        url.searchParams.set("warmup", String(warmup))
+        await page.goto(url.href)
+        const handle = await page.waitForFunction(() => Reflect.get(window, "__bench"), null, { timeout: 300_000 })
+        const r = (await handle.jsonValue()) as Bench
+        await context.close()
+        if (r.renderer !== renderer) throw new Error(`asked for ${renderer}, the page drew with ${r.renderer} (WebGL unavailable?)`)
+        gpus.add(`${r.gpu.vendor} · ${r.gpu.renderer}`)
+        runs.push(r)
+      }
+      // Pool every run's frames: the percentiles then cover repeat × frames samples.
+      const pool = (key: keyof Bench["samples"]) => runs.flatMap((r) => r.samples[key])
+      const interval = stats(pool("interval"))
+      const draw = stats(pool("draw"))
+      const frameCount = pool("interval").length
+      const over = pool("interval").filter((x) => x > 25).length
+      const first = runs[0]!
+      rows.push({
+        cpu: `${throttle}x`,
+        bugs: count,
+        renderer,
+        "frame ms med/p95": cell(interval),
+        ">25ms frames": `${over} (${((over / frameCount) * 100).toFixed(1)}%)`,
+        "draw CPU med/p95": cell(draw),
+        "world (GL) med/p95": cell(stats(pool("world"))),
+        "HUD+rest med/p95": cell(stats(pool("hud"))),
+        "GPU ms med/p95": cell(stats(pool("gpu"))),
+        calls: first.calls?.median ?? "–",
+        triangles: first.triangles?.median ?? "–",
+        "setup ms": median(runs.map((r) => r.setupMs)),
+        "1st draw ms": median(runs.map((r) => r.firstDrawMs)),
+        fps: interval ? +(1000 / interval.mean).toFixed(1) : "–"
+      })
+      full.push({
+        cpu: throttle,
+        bugs: count,
+        renderer,
+        runs: runs.length,
+        frames: frameCount,
+        gpu: `${first.gpu.vendor} · ${first.gpu.renderer}`,
+        interval,
+        over25: over,
+        draw,
+        world: stats(pool("world")),
+        hud: stats(pool("hud")),
+        gpuMs: stats(pool("gpu")),
+        calls: first.calls,
+        triangles: first.triangles,
+        setupMs: runs.map((r) => r.setupMs),
+        firstDrawMs: runs.map((r) => r.firstDrawMs),
+        timerQuery: first.timerQuery,
+        glacierStats: first.glacierStats
+      })
     }
   }
 }
 await browser.close()
+
+console.log(`GPU: ${[...gpus].join(" | ")}${headless ? "  (headless SwiftShader: not representative)" : ""}`)
+console.log(`viewport ${viewport.width}x${viewport.height} @${dpr}x, ${repeat} run(s) × ${frames} frames after ${warmup} warm-up, ${uncapped ? "uncapped" : "vsync-capped"}`)
+if (full.some((r) => !r.glacierStats && r.renderer === "three")) console.log("note: no window.__glacierStats (not a dev build?), so no world/HUD split")
+if (full.some((r) => !r.timerQuery && r.renderer !== "canvas")) console.log("note: no EXT_disjoint_timer_query_webgl2, so no GPU time")
 console.table(rows)
+const out = flags.get("json")
+if (out && out !== "true") {
+  writeFileSync(out, JSON.stringify({ base, viewport, dpr, headless, uncapped, frames, warmup, repeat, gpus: [...gpus], rows: full }, null, 2))
+  console.log(`wrote ${out}`)
+}

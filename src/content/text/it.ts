@@ -256,6 +256,7 @@ export const it: Strings = {
     killCount: (progress, goal) => `🐞 ${progress}/${goal} bug chiusi`
   },
   menu: {
+    play: "Gioca",
     subtitle: "Il backlog non si chiude da solo.",
     openBugs: (n) => `${n} bug aperti · un boss`,
     locked: "🔒 chiudi lo sprint precedente",
@@ -273,6 +274,31 @@ export const it: Strings = {
     bonusTag: "BONUS",
     bonusMeta: (tickets) => `${tickets} ticket da tutti i progetti · un boss`,
     bonusLocked: (sprint) => `🔒 chiudi lo sprint ${sprint}`
+  },
+  archive: {
+    button: "Archivio boss",
+    title: "Archivio boss",
+    close: "Chiudi",
+    previous: "Boss precedente",
+    next: "Boss successivo",
+    counter: (index, total) => `${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
+    shot: "Proiettili",
+    tactics: {
+      dispenser: "Gira attorno ai getti. Quando la clessidra diventa verde, avvicinati e spara.",
+      crash: "Dopo ogni riavvio cambia posizione e spara in cerchio. Cerca un varco tra i colpi.",
+      twoFactor: "Salva lo scatto per il secondo accesso. Recupera tutta la salute e alza uno scudo.",
+      undefined: "Schiva la raffica a ventaglio e libera una via di fuga prima dell’attacco circolare.",
+      mergeConflict: "A metà salute si divide. Indebolisci entrambi i lati prima di chiuderne uno.",
+      raceCondition: "Porta entrambi i thread vicino a zero e chiudili in rapida successione o il primo riparte.",
+      infiniteLoop: "Segui l’otto da una certa distanza. La scia fa danni e a ogni giro aumenta la velocità.",
+      stackOverflow: "Quando si stacca un frame, colpiscilo subito. Finché resta in gioco lo stack respinge i colpi."
+    },
+    health: "Salute",
+    locked: "Riservato",
+    lockedHint: (sprint) => `Arriva allo ${sprint} per aprire questo fascicolo.`,
+    model: (name) => `${name}, modello 3D. Trascina, o Maiusc + frecce, per ruotarlo.`,
+    rotateHint: "← → sfoglia · Maiusc + frecce ruota · Esc chiudi",
+    touchHint: "Trascina per ruotare · ‹ › per sfogliare"
   },
   intro: { clientsOnline: "clienti online", start: "Clicca o premi un tasto per iniziare", startTouch: "Tocca per iniziare" },
   touch: {
