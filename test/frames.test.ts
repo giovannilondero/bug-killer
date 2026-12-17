@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { levels } from "../src/content/levels.ts"
+import { interpolateView } from "../src/host/interpolate.ts"
 import { makeFrames } from "../src/host/net.ts"
 import type { NetView, ServerMessage } from "../src/net/protocol.ts"
 import { makeRooms } from "../src/server/rooms.ts"
@@ -85,4 +86,30 @@ test("a new run's clock starts over, and the buffer with it", () => {
   for (let step = 0; step <= 60; step += 2) frames.push(at(frame, step * STEP_MS + 1e6), step, 20000 + step * STEP_MS)
   const view = frames.sample(level, 0, 20000 + 60 * STEP_MS)
   assert.ok(view?.player && view.player.position.x > 1e6, "drawn from the new run")
+})
+
+test("interpolation follows identity on a reorder and applies current aim and damage immediately", () => {
+  const frame = aFrame()
+  const pilot = frame.players[0]!
+  const seat = (slot: number, x: number) => ({ ...pilot, slot, position: { x, y: 7 } })
+  const before = { ...frame, players: [seat(0, 0), seat(1, 200), seat(2, 300)] }
+  const after = { ...frame, players: [seat(1, 204), { ...seat(0, 8), hp: 1, aim: { x: 25, y: 45 } }, seat(3, 900)] }
+  const drawn = interpolateView(before, after, level, 0, .25)
+  assert.deepEqual(drawn.players.map(p => p.position.x), [201, 2, 900])
+  assert.equal(drawn.player, drawn.players[1])
+  assert.equal(drawn.player?.hp, 1)
+  assert.deepEqual(drawn.player?.aim, { x: 25, y: 45 })
+  assert.equal(after.players[1]?.position.x, 8)
+  assert.equal(before.players[0]?.position.x, 0)
+})
+
+test("Crash restarts at its destination without gliding across the arena", () => {
+  const frame = aFrame()
+  const boss: NetView["bosses"][number] = { ...levels[1]!.boss, position: { x: 200, y: 120 }, id: 12, phase: 1, shield: 0, age: 1, hitFlash: 0,
+    timer: 0, volley: 0, side: null, thread: null, revive: 0, course: 0, frames: 0, statuses: [], maxHp: 120 }
+  const sample = (x: number) => interpolateView(
+    { ...frame, bosses: [boss] }, { ...frame, bosses: [{ ...boss, position: { x, y: 120 } }] }, levels[1]!, 0, .5
+  ).bosses[0]!.position.x
+  assert.equal(sample(210), 205)
+  assert.equal(sample(980), 980)
 })

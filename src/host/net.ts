@@ -7,8 +7,8 @@ import type { Level } from "../content/levels.ts"
 import { KEEPALIVE_MS, SOCKET_PATH } from "../net/protocol.ts"
 import type { ClientMessage, NetView, ServerMessage } from "../net/protocol.ts"
 import { DT } from "../sim/constants.ts"
-import type { Vec } from "../sim/schema.ts"
 import type { View } from "../sim/simulation.ts"
+import { interpolateView } from "./interpolate.ts"
 
 export interface Connection {
   readonly send: (message: ClientMessage) => void
@@ -73,17 +73,6 @@ interface Timed {
   readonly view: NetView
 }
 
-const lerp = (a: Vec, b: Vec, k: number): Vec => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k })
-
-/** Every entity in `next` moved part of the way from where it was in `previous`; new ones appear where they are. */
-const blend = <T extends { readonly position: Vec }>(previous: ReadonlyArray<T>, next: ReadonlyArray<T>, key: (item: T) => number, k: number): Array<T> => {
-  const before = new Map(previous.map((item) => [key(item), item.position]))
-  return next.map((item) => {
-    const from = before.get(key(item))
-    return from ? { ...item, position: lerp(from, item.position, k) } : item
-  })
-}
-
 /**
  * A jitter buffer: frames are placed on the server's clock, and the screen
  * draws a little behind the newest one, as far behind as late frames need.
@@ -143,20 +132,7 @@ export const makeFrames = () => {
         }
       }
       const k = b.server === a.server ? 1 : Math.max(0, Math.min(1, (time - a.server) / (b.server - a.server)))
-      const next = b.view
-      const players = blend(a.view.players, next.players, (p) => p.slot, k)
-      return {
-        ...next,
-        level,
-        players,
-        player: players.find((p) => p.slot === slot) ?? null,
-        bugs: blend(a.view.bugs, next.bugs, (e) => e.id, k),
-        bosses: blend(a.view.bosses, next.bosses, (e) => e.id, k),
-        shots: blend(a.view.shots, next.shots, (e) => e.id, k),
-        hostile: blend(a.view.hostile, next.hostile, (e) => e.id, k),
-        pickups: blend(a.view.pickups, next.pickups, (e) => e.id, k),
-        rockets: blend(a.view.rockets, next.rockets, (e) => e.id, k)
-      }
+      return interpolateView(a.view, b.view, level, slot, k)
     }
   }
 }
