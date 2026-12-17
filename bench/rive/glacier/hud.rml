@@ -1,0 +1,45 @@
+<Rive version="1" kind="fragment">
+  <Artboard name="Panel" width="360" height="68" x="0" y="500" id="0:401" styleId="0:402">
+    <LayoutComponentStyle id="0:402"/>
+    <Shape name="Power"><Rectangle x="19" y="1.5" width="19" height="3"/><Rectangle x="36" y="1.5" width="7" height="3"/><Rectangle x="47" y="1.5" width="7" height="3"/><Rectangle x="325" y="66" width="41" height="2"/><Fill><SolidColor colorValue="FF71EEFF"/></Fill></Shape>
+    <Shape name="Endcaps"><PointsPath><StraightVertex x="1" y="32"/><StraightVertex x="1" y="14"/><StraightVertex x="14" y="1"/><StraightVertex x="102" y="1"/></PointsPath><PointsPath><StraightVertex x="359" y="36"/><StraightVertex x="359" y="54"/><StraightVertex x="346" y="67"/><StraightVertex x="303" y="67"/></PointsPath><Stroke thickness="2"><SolidColor colorValue="FF63C4E6"/></Stroke></Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="14" y="1"/><StraightVertex x="359" y="1"/><StraightVertex x="359" y="54"/><StraightVertex x="346" y="67"/><StraightVertex x="1" y="67"/><StraightVertex x="1" y="14"/></PointsPath>
+      <Fill><LinearGradient startY="0" endY="67"><GradientStop position="0" colorValue="F318324C"/><GradientStop position="1" colorValue="FA061023"/></LinearGradient></Fill>
+      <Stroke thickness="1.5"><SolidColor colorValue="FF375571"/></Stroke>
+    </Shape>
+  </Artboard>
+  <Artboard name="Heart" width="20" height="20" x="410" y="500" id="0:403" styleId="0:404">
+    <LayoutComponentStyle id="0:404"/>
+    <Shape><Ellipse x="5.8" y="5.8" width="3.8" height="2.6" rotation="-.5"/><Fill><SolidColor colorValue="FFFFDDCE"/></Fill></Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="1" y="4" radius="1"/><StraightVertex x="6" y="1" radius="1"/><StraightVertex x="10" y="4.3"/><StraightVertex x="14" y="1" radius="1"/><StraightVertex x="19" y="4" radius="1"/><StraightVertex x="19" y="10"/><StraightVertex x="10" y="19"/><StraightVertex x="1" y="10"/></PointsPath><Fill><LinearGradient startY="1" endY="19"><GradientStop position="0" colorValue="FFFF9F74"/><GradientStop position=".53" colorValue="FFFF4E59"/><GradientStop position="1" colorValue="FFCB1752"/></LinearGradient></Fill><Stroke thickness="1"><SolidColor colorValue="FFFF9390"/></Stroke></Shape>
+  </Artboard>
+  <Artboard name="Track" width="100" height="8" x="0" y="620" id="0:405" styleId="0:406">
+    <LayoutComponentStyle id="0:406"/><Shape x="50" y="4"><Rectangle width="100" height="8" cornerRadiusTL="1"/><Fill><SolidColor colorValue="FF233A53"/></Fill></Shape>
+  </Artboard>
+  <Artboard name="Health" width="100" height="8" x="150" y="620" id="0:407" styleId="0:408">
+    <LayoutComponentStyle id="0:408"/><Shape x="50" y="4"><Rectangle width="100" height="8" cornerRadiusTL="1"/><Fill><LinearGradient startX="-50" endX="50"><GradientStop position="0" colorValue="FFFF643F"/><GradientStop position="1" colorValue="FFFFD461"/></LinearGradient></Fill></Shape>
+  </Artboard>
+  <Artboard name="Pause" width="100" height="8" x="290" y="620" id="0:409" styleId="0:410">
+    <LayoutComponentStyle id="0:410"/><Shape x="50" y="4"><Rectangle width="100" height="8" cornerRadiusTL="1"/><Fill><LinearGradient startX="-50" endX="50"><GradientStop position="0" colorValue="FF26CAD9"/><GradientStop position="1" colorValue="FF94FFCC"/></LinearGradient></Fill></Shape>
+  </Artboard>
+  <Artboard name="Map" width="154" height="102" x="0" y="700" id="0:411" styleId="0:412">
+    <LayoutComponentStyle id="0:412"/>
+    <Shape x="77" y="51"><Ellipse width="64" height="64"/><Ellipse width="30" height="30"/><PointsPath><StraightVertex x="-70"/><StraightVertex x="70"/></PointsPath><PointsPath><StraightVertex y="-46"/><StraightVertex y="46"/></PointsPath><Stroke thickness="1"><SolidColor colorValue="593D8CAE"/></Stroke></Shape>
+    <Shape x="77" y="51"><Rectangle width="152" height="100" cornerRadiusTL="8"/><Fill><SolidColor colorValue="DE061326"/></Fill><Stroke thickness="1.5"><SolidColor colorValue="B25593B2"/></Stroke></Shape>
+  </Artboard>
+  <Artboard name="Dot" width="8" height="8" x="220" y="700" id="0:413" styleId="0:414">
+    <LayoutComponentStyle id="0:414"/><Shape x="4" y="4"><Rectangle width="5.6" height="5.6" rotation=".785"/><Fill><SolidColor colorValue="FFFF785B"/></Fill></Shape>
+  </Artboard>
+  <Artboard name="Me" width="8" height="8" x="260" y="700" id="0:415" styleId="0:416">
+    <LayoutComponentStyle id="0:416"/><Shape x="4" y="4"><Ellipse width="8" height="8"/><Fill><SolidColor colorValue="FFEDFFFF"/></Fill></Shape>
+  </Artboard>
+  <Artboard name="Shot" width="24" height="12" x="290" y="700" id="0:417" styleId="0:418">
+    <LayoutComponentStyle id="0:418"/><Shape x="14" y="6"><Rectangle width="17" height="4" cornerRadiusTL="2"/><Fill><SolidColor colorValue="FFFFFED8"/></Fill></Shape>
+    <Shape x="12" y="6"><Rectangle width="24" height="10" cornerRadiusTL="5"/><Fill><LinearGradient startX="-12" endX="12"><GradientStop position="0" colorValue="00FF9621"/><GradientStop position="1" colorValue="FFFF9A2B"/></LinearGradient></Fill></Shape>
+  </Artboard>
+  <Artboard name="Shield" width="200" height="200" x="490" y="500" id="0:419" styleId="0:420">
+    <LayoutComponentStyle id="0:420"/>
+    <Shape x="100" y="100"><Polygon width="186" height="186" points="12" cornerRadius="9"/><Fill><SolidColor colorValue="1559E7FF"/></Fill><Stroke thickness="3"><SolidColor colorValue="DB99FBFF"/></Stroke></Shape>
+    <Shape x="100" y="100"><Ellipse width="192" height="192"/><Stroke thickness="1"><SolidColor colorValue="B27EF1FF"/></Stroke></Shape>
+  </Artboard>
+</Rive>

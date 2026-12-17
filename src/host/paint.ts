@@ -268,6 +268,10 @@ export const paintBug = (ctx: CanvasRenderingContext2D, r: number, color: string
       ctx.fillRect(bx, by, s, s); ctx.strokeRect(bx, by, s, s)
     }
   }
+  paintBugStatuses(ctx, r, options)
+}
+
+export const paintBugStatuses = (ctx: CanvasRenderingContext2D, r: number, options: BugLook) => {
   if (options.burning) {
     // Scorched: an orange glow over the shell.
     ctx.fillStyle = "rgba(255, 120, 30, 0.45)"

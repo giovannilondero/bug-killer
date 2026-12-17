@@ -1,0 +1,29 @@
+<Rive version="1" kind="fragment">
+  <Artboard name="Swarm" width="1800" height="1200" id="0:1" styleId="0:2" defaultStateMachineId="0:3" viewModelId="0:10">
+    <LayoutComponentStyle id="0:2"/>
+    <ScriptedDrawable name="Sprites" scriptAssetId="0:21" id="0:4"/>
+    <StateMachine name="Play" id="0:3">
+      <StateMachineLayer name="Layer" id="0:5">
+        <AnyState x="160" y="-120"/><ExitState x="360" y="-120"/>
+        <EntryState><StateTransition stateToId="0:7"/></EntryState>
+        <AnimationState x="160" animationId="0:6" id="0:7"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation name="Ready" id="0:6" duration="60"/>
+  </Artboard>
+  <Artboard name="FloorCache" x="1950" width="1800" height="1200" id="0:8" styleId="0:9">
+    <LayoutComponentStyle id="0:9"/>
+    <Image name="Frozen deck" assetId="0:22" x="900" y="600" scaleX=".66666667" scaleY=".66666667"/>
+  </Artboard>
+  <ViewModel name="Batch" defaultInstanceId="0:11" id="0:10">
+    <ViewModelPropertyString name="commands" id="0:12"/>
+    <ViewModelPropertyNumber name="drawn" id="0:13"/>
+    <ViewModelInstance name="Default" exports="true" id="0:11">
+      <ViewModelInstanceString viewModelPropertyId="0:12" propertyValue=""/>
+      <ViewModelInstanceNumber viewModelPropertyId="0:13" propertyValue="0"/>
+    </ViewModelInstance>
+  </ViewModel>
+  <ImageAsset name="tiles" file="tiles.png" id="0:20"/>
+  <ScriptAsset name="sprites" file="sprites.luau" id="0:21"/>
+  <ImageAsset name="floor" file="floor.webp" id="0:22"/>
+</Rive>

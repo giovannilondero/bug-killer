@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bug Killer · Glacier · Rive WebGL2</title>
+  <style>
+    body { margin: 0; background: #070b12; color: #b7dff9; font: 16px system-ui }
+    canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; cursor: crosshair }
+    p { position: fixed; inset: auto 0 15%; width: fit-content; margin: auto; padding: 10px 16px; text-align: center; pointer-events: none; background: #071725ed; border: 1px solid #295673; border-radius: 8px }
+  </style>
+</head>
+<body>
+  <canvas aria-label="Glacier. Invio o clic per iniziare. WASD per muoverti, mouse per mirare e sparare, spazio per lo scatto, P per la pausa, R per ricominciare. Su touch trascina per muoverti e sparare."></canvas>
+  <p>Caricamento di Glacier…</p>
+  <script type="module" src="./play.ts"></script>
+</body>
+</html>

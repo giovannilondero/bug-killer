@@ -4,6 +4,9 @@
 // shape and blur every frame, which is where its time went.
 import { Application, CanvasSource, Container, Graphics, Sprite, Texture } from "pixi.js"
 
+import { palettes } from "./palette.ts"
+import { followCamera } from "./camera.ts"
+import type { Camera } from "./camera.ts"
 import { arenaOf } from "../content/arenas.ts"
 import { ticketsOf } from "../content/levels.ts"
 import type { Arena } from "../content/arenas.ts"
@@ -19,9 +22,9 @@ import { WEAPONS } from "../sim/weapons.ts"
 import type { FxValue, PickupKind, Vec } from "../sim/schema.ts"
 import type { View } from "../sim/simulation.ts"
 import { formatNumber, locale, t } from "./language.ts"
-import { bossHealth, conflictMarkerColors, conflictMarkers, flameColor, floorKey, fuseBlink, fuseProgress, MONO, paintBreakpoint, paintBug, paintFlame, paintFloor, paintFuseRing, paintHeart, paintHostile, paintLabel, paintNest, paintPickup, paintPing, paintPlayer, paintCircuit, paintRestartGhost, paintRocket, paintRocketTarget, paintMinimapWalls, paintStack, paintTooltip, pickupIcons, pickupInfo, SANS, shade, shieldLabel, tooltipHeight, TOOLTIP_WIDTH, truncate } from "./paint.ts"
+import { bossHealth, conflictMarkerColors, conflictMarkers, flameColor, floorKey, fuseBlink, fuseProgress, MONO, paintBreakpoint, paintBug, paintBugStatuses, paintFlame, paintFloor, paintFuseRing, paintHeart, paintHostile, paintLabel, paintNest, paintPickup, paintPing, paintPlayer, paintCircuit, paintRestartGhost, paintRocket, paintRocketTarget, paintMinimapWalls, paintStack, paintTooltip, pickupIcons, pickupInfo, SANS, shade, shieldLabel, tooltipHeight, TOOLTIP_WIDTH, truncate } from "./paint.ts"
 import type { BugLook, TooltipBug } from "./paint.ts"
-import type { Camera, Renderer } from "./render.ts"
+import type { Renderer } from "./render.ts"
 import { touchMode } from "./touch.ts"
 
 type ViewBoss = View["bosses"][number]
@@ -218,7 +221,16 @@ const TAU = Math.PI * 2
 const arc = (g: Graphics, x: number, y: number, r: number, from: number, to: number) =>
   g.moveTo(x + Math.cos(from) * r, y + Math.sin(from) * r).arc(x, y, r, from, to)
 
-export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Renderer> => {
+/** Optional centred, tintable body texture for renderer experiments. */
+export type BodyFrame = (age: number, look: BugLook, boss?: ViewBoss) => {
+  texture: Texture
+  radius: number
+  overlay?: { texture: Texture; offsetX: number; rotation: number }
+} | undefined
+
+type Framing = (view: View, width: number, height: number) => { focus: Vec; maxZoom: number } | undefined
+
+export const makePixiRenderer = async (canvas: HTMLCanvasElement, bodyFrame?: BodyFrame, framing?: Framing): Promise<Renderer> => {
   let dpr = Math.min(window.devicePixelRatio || 1, 2)
   const app = new Application()
   await app.init({
@@ -249,6 +261,7 @@ export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Rende
   app.stage.addChild(world, screen)
 
   const camera: Camera = { x: 0, y: 0, scale: 1 }
+  const follow = followCamera(camera)
   const particles: Array<Particle> = []
   /** Flame war's puffs: a particle whose colour comes from its age. */
   const flames: Array<Omit<Particle, "color">> = []
@@ -443,7 +456,7 @@ export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Rende
   }
 
   /** `full` is the radius the frames are baked at; `r` the one drawn, smaller while the bug spawns in. */
-  const drawBug = (x: number, y: number, r: number, full: number, color: string, heading: number, age: number, look: BugLook, alpha: number) => {
+  const drawBug = (x: number, y: number, r: number, full: number, color: string, heading: number, age: number, look: BugLook, alpha: number, boss?: ViewBoss) => {
     const lit = fuseProgress(look.fuse)
     const options = lit !== null && fuseBlink(lit, age) ? { ...look, flash: 1 } : look
     if (lit !== null) {
@@ -464,7 +477,24 @@ export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Rende
       // The Canvas renderer resets the alpha to 1 here, spawn-in fade or not.
       body = 1
     }
-    W.sprite(bugFrame(full, color, age, options), x, y, { rotation: heading, scale: r / full, alpha: body })
+    const frame = bodyFrame?.(options.frozen ? 0 : age, options, boss)
+    if (frame) {
+      const scale = r / frame.radius
+      const tint = options.flash > 0 ? "#ffffff" : color
+      W.sprite({ texture: frame.texture, ax: 0.5, ay: 0.5 }, x, y, { rotation: heading, scale, alpha: body, tint })
+      if (frame.overlay) {
+        const { texture, offsetX, rotation } = frame.overlay
+        const dx = offsetX * scale
+        W.sprite({ texture, ax: 0.5, ay: 0.5 }, x + dx * Math.cos(heading), y + dx * Math.sin(heading), { rotation: heading + rotation, scale, alpha: body, tint })
+      }
+      if (options.frozen || options.burning || options.poisoned) {
+        const key = `status|${full}|${options.frozen}|${options.burning}|${options.poisoned}`
+        const layer = bakery.bake(key, wres, around(full * 1.25 + 2), g => paintBugStatuses(g, full, options))
+        W.sprite(layer, x, y, { rotation: heading, scale: r / full, alpha: body })
+      }
+    } else {
+      W.sprite(bugFrame(full, color, age, options), x, y, { rotation: heading, scale: r / full, alpha: body })
+    }
     if (options.burning) {
       const size = Math.round(full * 0.9)
       W.sprite(bakery.text(wres, "🔥", `${size}px ${SANS}`, "#ffffff"), x, y - r * 0.7 + Math.sin(age * 20) * 2, { scale: r / full, alpha })
@@ -507,7 +537,8 @@ export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Rende
     label(W, wres, `${t().hud.burnout} · ${view.name}`, x, y + PLAYER.radius + 22, "#ff9440", 10)
   }
 
-  const drawPlayer = (view: NonNullable<View["player"]>, named: boolean) => {
+  const drawPlayer = (view: NonNullable<View["player"]>, named: boolean, jacket: string) => {
+    const color = named ? view.color : jacket
     if (view.hp <= 0 && named) {
       drawDown(view)
       return
@@ -516,14 +547,14 @@ export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Rende
     const aim = Math.atan2(view.aim.y - y, view.aim.x - x)
     const blinking = view.invulnerable > 0 && view.buffs.unitTest <= 0 && Math.floor(time * 20) % 2 === 0
     if (view.dashTime > 0 || view.buffs.coffee > 0) trail.push({ x, y, life: 0.25 })
-    for (const t of trail) disc(W, wres, t.x, t.y, PLAYER.radius, "#7fdcff", (t.life / 0.25) * 0.35)
+    for (const t of trail) disc(W, wres, t.x, t.y, PLAYER.radius, color, (t.life / 0.25) * 0.35)
     const alpha = blinking ? 0.35 : 1
     W.sprite(bakery.bake("playerShadow", wres, around(24), (g) => {
       g.fillStyle = "rgba(0,0,0,0.35)"
       g.beginPath(); g.ellipse(3, 6, 18, 12, 0, 0, TAU); g.fill()
     }), x, y, { alpha })
     const hotfix = view.buffs.hotfix > 0
-    W.sprite(bakery.bake(`player|${view.color}|${hotfix}`, wres, { left: -20, top: -24, right: 54, bottom: 24 }, (g) => paintPlayer(g, view.color, hotfix)), x, y, { rotation: aim, alpha })
+    W.sprite(bakery.bake(`player|${color}|${hotfix}`, wres, { left: -20, top: -24, right: 54, bottom: 24 }, (g) => paintPlayer(g, color, hotfix)), x, y, { rotation: aim, alpha })
     if (view.buffs.unitTest > 0) {
       W.sprite(bakery.bake("unitTest", wres, around(58), (g) => {
         g.strokeStyle = "#58e6a0"
@@ -664,7 +695,7 @@ export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Rende
     const heading = Math.atan2(boss.position.y - (boss.position.y - 1), 0) + Math.sin(boss.age) * 0.2 + Math.PI / 2
     const marks = bossMarks[boss.pattern]
     marks.under?.(boss, heading, arena)
-    drawBug(x, y, boss.radius, boss.radius, boss.color, heading, boss.age, { flash: boss.hitFlash, trait: "plain", reopened: true, boss: true, frozen: hasStatus(boss.statuses, "freeze"), poisoned: hasStatus(boss.statuses, "poison"), burning: hasStatus(boss.statuses, "burn") }, 1)
+    drawBug(x, y, boss.radius, boss.radius, boss.color, heading, boss.age, { flash: boss.hitFlash, trait: "plain", reopened: true, boss: true, frozen: hasStatus(boss.statuses, "freeze"), poisoned: hasStatus(boss.statuses, "poison"), burning: hasStatus(boss.statuses, "burn") }, 1, boss)
     if (boss.shield > 0) {
       const r = boss.radius * 1.35
       W.sprite(bakery.bake(`shield|${r}`, wres, around(r + 34), (g) => {
@@ -693,17 +724,18 @@ export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Rende
     const width = canvas.clientWidth
     const height = canvas.clientHeight
     if (app.renderer.width !== width || app.renderer.height !== height) resize()
-    camera.scale = Math.max(0.5, Math.min(1.2, Math.min(width / 1150, height / 760)))
+    const frameView = framing?.(view, width, height)
+    const zoom = Math.max(0.5, Math.min(1.2, width / 1150, height / 760))
+    camera.scale = frameView ? Math.min(zoom, frameView.maxZoom) : zoom
     wres = Math.ceil(dpr * camera.scale * 4) / 4
     const sres = dpr
     const viewW = width / camera.scale
     const viewH = height / camera.scale
     const arena = arenaOf(view.level)
-    const focus = view.player?.position ?? { x: arena.width / 2, y: arena.height / 2 }
+    const focus = frameView?.focus ?? view.player?.position ?? { x: arena.width / 2, y: arena.height / 2 }
     const targetX = viewW >= arena.width ? (arena.width - viewW) / 2 : Math.max(0, Math.min(arena.width - viewW, focus.x - viewW / 2))
     const targetY = viewH >= arena.height ? (arena.height - viewH) / 2 : Math.max(0, Math.min(arena.height - viewH, focus.y - viewH / 2))
-    camera.x += (targetX - camera.x) * Math.min(1, dt * 8)
-    camera.y += (targetY - camera.y) * Math.min(1, dt * 8)
+    follow(targetX, targetY, dt)
 
     shake = Math.max(0, shake - dt * 60)
     flash = Math.max(0, flash - dt * 2.5)
@@ -873,11 +905,12 @@ export const makePixiRenderer = async (canvas: HTMLCanvasElement): Promise<Rende
     }
 
     // Teammates first, then whoever this screen follows on top.
+    const jacket = palettes[view.level.id].jacket
     const named = view.players.length > 1
     for (const teammate of view.players) {
-      if (teammate.slot !== view.player?.slot) drawPlayer(teammate, named)
+      if (teammate.slot !== view.player?.slot) drawPlayer(teammate, named, jacket)
     }
-    if (view.player) drawPlayer(view.player, named)
+    if (view.player) drawPlayer(view.player, named, jacket)
 
     // Particles
     for (let i = particles.length - 1; i >= 0; i--) {

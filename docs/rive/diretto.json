@@ -1,0 +1,448 @@
+{
+  "hardware": {
+    "cpu": "Apple M1",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceScaleFactor": 2,
+    "frames": 240,
+    "warmup": 60
+  },
+  "results": [
+    {
+      "round": 1,
+      "renderer": "direct-gl",
+      "setupMs": 94.7,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 2.9,
+        "p95": 3.7,
+        "max": 4.7
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 7,
+        "max": 7.1
+      },
+      "fps": 159.9
+    },
+    {
+      "round": 1,
+      "renderer": "direct-gl-mini",
+      "setupMs": 90.9,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.4,
+        "p95": 1.8,
+        "max": 2.5
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 7,
+        "max": 7.1
+      },
+      "fps": 159.9
+    },
+    {
+      "round": 1,
+      "renderer": "direct-gl-keys",
+      "setupMs": 92.3,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 2.7,
+        "p95": 3.7,
+        "max": 4.4
+      },
+      "interval": {
+        "median": 6.2,
+        "p95": 7,
+        "max": 7.1
+      },
+      "fps": 159.9
+    },
+    {
+      "round": 1,
+      "renderer": "direct-2d",
+      "setupMs": 78.9,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 9,
+        "p95": 10.9,
+        "max": 13.9
+      },
+      "interval": {
+        "median": 12.4,
+        "p95": 13.2,
+        "max": 18.8
+      },
+      "fps": 96.7
+    },
+    {
+      "round": 1,
+      "renderer": "direct-gl",
+      "setupMs": 92.7,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 11.6,
+        "p95": 13.2,
+        "max": 20.1
+      },
+      "interval": {
+        "median": 12.5,
+        "p95": 13.2,
+        "max": 19.4
+      },
+      "fps": 83
+    },
+    {
+      "round": 1,
+      "renderer": "direct-gl-mini",
+      "setupMs": 90.2,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 4.9,
+        "p95": 5.9,
+        "max": 6.3
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 7,
+        "max": 7.1
+      },
+      "fps": 160.1
+    },
+    {
+      "round": 1,
+      "renderer": "direct-gl-keys",
+      "setupMs": 90.4,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 8.7,
+        "p95": 9.5,
+        "max": 10.3
+      },
+      "interval": {
+        "median": 7,
+        "p95": 12.7,
+        "max": 13.4
+      },
+      "fps": 110.4
+    },
+    {
+      "round": 1,
+      "renderer": "direct-2d",
+      "setupMs": 66.4,
+      "over25ms": 180,
+      "bugs": 300,
+      "draw": {
+        "median": 38,
+        "p95": 43.1,
+        "max": 51.6
+      },
+      "interval": {
+        "median": 43.7,
+        "p95": 50,
+        "max": 56.3
+      },
+      "fps": 23.8
+    },
+    {
+      "round": 2,
+      "renderer": "direct-gl-mini",
+      "setupMs": 105.2,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.5,
+        "p95": 1.9,
+        "max": 2.1
+      },
+      "interval": {
+        "median": 6.2,
+        "p95": 6.9,
+        "max": 7.1
+      },
+      "fps": 160
+    },
+    {
+      "round": 2,
+      "renderer": "direct-gl-keys",
+      "setupMs": 94.1,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 2.4,
+        "p95": 3,
+        "max": 7.3
+      },
+      "interval": {
+        "median": 6.2,
+        "p95": 7,
+        "max": 7.1
+      },
+      "fps": 160
+    },
+    {
+      "round": 2,
+      "renderer": "direct-2d",
+      "setupMs": 68.4,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 8.9,
+        "p95": 9.8,
+        "max": 18.9
+      },
+      "interval": {
+        "median": 12.4,
+        "p95": 13,
+        "max": 18.8
+      },
+      "fps": 100
+    },
+    {
+      "round": 2,
+      "renderer": "direct-gl",
+      "setupMs": 91.6,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 3,
+        "p95": 4.4,
+        "max": 8.1
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 7,
+        "max": 7.1
+      },
+      "fps": 160
+    },
+    {
+      "round": 2,
+      "renderer": "direct-gl-mini",
+      "setupMs": 92.3,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 4.6,
+        "p95": 5.5,
+        "max": 5.8
+      },
+      "interval": {
+        "median": 6.2,
+        "p95": 7,
+        "max": 7.1
+      },
+      "fps": 160
+    },
+    {
+      "round": 2,
+      "renderer": "direct-gl-keys",
+      "setupMs": 91.3,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 8.6,
+        "p95": 9.3,
+        "max": 9.9
+      },
+      "interval": {
+        "median": 6.6,
+        "p95": 13.2,
+        "max": 13.3
+      },
+      "fps": 112
+    },
+    {
+      "round": 2,
+      "renderer": "direct-2d",
+      "setupMs": 65.5,
+      "over25ms": 180,
+      "bugs": 300,
+      "draw": {
+        "median": 37.1,
+        "p95": 40.9,
+        "max": 44
+      },
+      "interval": {
+        "median": 43.1,
+        "p95": 49.9,
+        "max": 50.7
+      },
+      "fps": 24.4
+    },
+    {
+      "round": 2,
+      "renderer": "direct-gl",
+      "setupMs": 92.5,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 11.2,
+        "p95": 12.3,
+        "max": 13
+      },
+      "interval": {
+        "median": 12.5,
+        "p95": 12.6,
+        "max": 13.1
+      },
+      "fps": 86.2
+    },
+    {
+      "round": 3,
+      "renderer": "direct-gl-keys",
+      "setupMs": 99.4,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 2.5,
+        "p95": 2.8,
+        "max": 3
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 6.4,
+        "max": 7
+      },
+      "fps": 160
+    },
+    {
+      "round": 3,
+      "renderer": "direct-2d",
+      "setupMs": 70.1,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 8.8,
+        "p95": 9.5,
+        "max": 12.9
+      },
+      "interval": {
+        "median": 12.4,
+        "p95": 12.7,
+        "max": 18.8
+      },
+      "fps": 101.7
+    },
+    {
+      "round": 3,
+      "renderer": "direct-gl",
+      "setupMs": 93.2,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 3,
+        "p95": 3.5,
+        "max": 3.8
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 6.3,
+        "max": 7
+      },
+      "fps": 160
+    },
+    {
+      "round": 3,
+      "renderer": "direct-gl-mini",
+      "setupMs": 94,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.6,
+        "p95": 2,
+        "max": 2.2
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 6.6,
+        "max": 7
+      },
+      "fps": 160
+    },
+    {
+      "round": 3,
+      "renderer": "direct-gl-keys",
+      "setupMs": 95.3,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 8.6,
+        "p95": 9.3,
+        "max": 11.4
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 13.1
+      },
+      "fps": 111.6
+    },
+    {
+      "round": 3,
+      "renderer": "direct-2d",
+      "setupMs": 65,
+      "over25ms": 180,
+      "bugs": 300,
+      "draw": {
+        "median": 37.5,
+        "p95": 44.5,
+        "max": 52.3
+      },
+      "interval": {
+        "median": 43.7,
+        "p95": 50,
+        "max": 63
+      },
+      "fps": 23.8
+    },
+    {
+      "round": 3,
+      "renderer": "direct-gl",
+      "setupMs": 94.6,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 11.3,
+        "p95": 12.8,
+        "max": 18.1
+      },
+      "interval": {
+        "median": 12.5,
+        "p95": 12.7,
+        "max": 19
+      },
+      "fps": 85.4
+    },
+    {
+      "round": 3,
+      "renderer": "direct-gl-mini",
+      "setupMs": 94.5,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 4.6,
+        "p95": 5.7,
+        "max": 6.5
+      },
+      "interval": {
+        "median": 6.2,
+        "p95": 6.4,
+        "max": 6.9
+      },
+      "fps": 160
+    }
+  ]
+}

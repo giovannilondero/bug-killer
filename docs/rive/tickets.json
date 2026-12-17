@@ -1,0 +1,700 @@
+{
+  "hardware": {
+    "cpu": "Apple M1",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceScaleFactor": 2,
+    "frames": 150,
+    "warmup": 60
+  },
+  "results": [
+    {
+      "round": 1,
+      "renderer": "direct-instanced",
+      "setupMs": 2476.8,
+      "introMs": 2235.6,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.8,
+        "p95": 2.9,
+        "max": 3.5
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 13
+      },
+      "fps": 150
+    },
+    {
+      "round": 1,
+      "renderer": "direct-tickets",
+      "setupMs": 2426.8,
+      "introMs": 2265.8,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.9,
+        "p95": 2.4,
+        "max": 2.5
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.3,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2387.7,
+      "introMs": 2257.9,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.9,
+        "p95": 2.3,
+        "max": 2.7
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-instanced",
+      "setupMs": 2413.5,
+      "introMs": 2255.9,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3.5,
+        "p95": 4.2,
+        "max": 4.6
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.8
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-tickets",
+      "setupMs": 2426,
+      "introMs": 2265.2,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3,
+        "p95": 3.4,
+        "max": 3.8
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.8
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2412,
+      "introMs": 2267.4,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.6,
+        "p95": 3.2,
+        "max": 3.9
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-instanced",
+      "setupMs": 2404,
+      "introMs": 2256.6,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 6.4,
+        "p95": 6.8,
+        "max": 8
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-tickets",
+      "setupMs": 2458.4,
+      "introMs": 2265.4,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 4.2,
+        "p95": 4.9,
+        "max": 5
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.4,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2387.7,
+      "introMs": 2264.7,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 3.7,
+        "p95": 4.6,
+        "max": 5.2
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-instanced",
+      "setupMs": 2387.5,
+      "introMs": 2267.2,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 15,
+        "p95": 15.4,
+        "max": 15.6
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-tickets",
+      "setupMs": 2507.7,
+      "introMs": 2255.3,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 7.8,
+        "p95": 8.3,
+        "max": 10.5
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2373.7,
+      "introMs": 2254.6,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 6.4,
+        "p95": 6.7,
+        "max": 6.9
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2386.6,
+      "introMs": 2265.3,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1,
+        "p95": 1.9,
+        "max": 2.2
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-instanced",
+      "setupMs": 2381.1,
+      "introMs": 2261.3,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 2.3,
+        "p95": 2.7,
+        "max": 3.1
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-tickets",
+      "setupMs": 2404.5,
+      "introMs": 2261.7,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 2,
+        "p95": 2.4,
+        "max": 3.2
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.4,
+        "max": 17.8
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2389.1,
+      "introMs": 2253.8,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.9,
+        "p95": 3.4,
+        "max": 3.6
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.3,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-instanced",
+      "setupMs": 2372.9,
+      "introMs": 2256,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.8,
+        "p95": 4.7,
+        "max": 5.3
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.4,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-tickets",
+      "setupMs": 2410.6,
+      "introMs": 2258.5,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.9,
+        "p95": 3.5,
+        "max": 3.6
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.3,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2385.4,
+      "introMs": 2258.2,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 3.8,
+        "p95": 4.6,
+        "max": 4.9
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.1,
+        "max": 17.5
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-instanced",
+      "setupMs": 2377.9,
+      "introMs": 2257.7,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 6.5,
+        "p95": 6.7,
+        "max": 11.2
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-tickets",
+      "setupMs": 2431.4,
+      "introMs": 2259.7,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 4.1,
+        "p95": 4.7,
+        "max": 4.9
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2390.8,
+      "introMs": 2266.2,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 6.4,
+        "p95": 6.6,
+        "max": 6.7
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.2,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-instanced",
+      "setupMs": 2382.3,
+      "introMs": 2261,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 15,
+        "p95": 15.3,
+        "max": 15.9
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17,
+        "max": 17.5
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-tickets",
+      "setupMs": 2514.9,
+      "introMs": 2262.5,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 7.9,
+        "p95": 8.5,
+        "max": 12.5
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.4,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-tickets",
+      "setupMs": 2400.8,
+      "introMs": 2259.4,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.1,
+        "p95": 2.3,
+        "max": 2.4
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2375.9,
+      "introMs": 2257.7,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 2,
+        "p95": 2.3,
+        "max": 2.6
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-instanced",
+      "setupMs": 2388.2,
+      "introMs": 2269.1,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 2.5,
+        "p95": 2.7,
+        "max": 2.8
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.7,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-tickets",
+      "setupMs": 2413.8,
+      "introMs": 2264.5,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3,
+        "p95": 3.4,
+        "max": 4.1
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.6,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2387.3,
+      "introMs": 2263.3,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.8,
+        "p95": 3.2,
+        "max": 3.6
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.8
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-instanced",
+      "setupMs": 2381.8,
+      "introMs": 2263.4,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3.9,
+        "p95": 4.5,
+        "max": 4.8
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-tickets",
+      "setupMs": 2437.9,
+      "introMs": 2257.8,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 4.6,
+        "p95": 5.1,
+        "max": 5.4
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.3,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2378.1,
+      "introMs": 2253.3,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 3.6,
+        "p95": 4.6,
+        "max": 4.7
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.3,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-instanced",
+      "setupMs": 2379.5,
+      "introMs": 2260.4,
+      "over25ms": 0,
+      "bugs": 1000,
+      "draw": {
+        "median": 6.4,
+        "p95": 6.6,
+        "max": 6.8
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.1,
+        "max": 17.5
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-tickets",
+      "setupMs": 2504,
+      "introMs": 2259.3,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 7.8,
+        "p95": 8.1,
+        "max": 8.4
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.4,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-no-tickets",
+      "setupMs": 2383,
+      "introMs": 2263.3,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 6.4,
+        "p95": 6.6,
+        "max": 6.8
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.6
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-instanced",
+      "setupMs": 2384.2,
+      "introMs": 2261.5,
+      "over25ms": 0,
+      "bugs": 3000,
+      "draw": {
+        "median": 15,
+        "p95": 15.4,
+        "max": 15.5
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.2,
+        "max": 17.5
+      },
+      "fps": 60
+    }
+  ]
+}

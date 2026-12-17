@@ -11,6 +11,18 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/barlow':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/oxanium':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@rive-app/canvas-advanced':
+        specifier: 2.60.0
+        version: 2.60.0
+      '@rive-app/webgl2-advanced':
+        specifier: 2.60.0
+        version: 2.60.0
       '@typeonce/ritmo':
         specifier: ^0.14.0
         version: 0.14.0(typescript@7.0.2)
@@ -268,6 +280,12 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/barlow@5.3.1':
+    resolution: {integrity: sha512-DCT5hgbBgsoRyDKOyUfEppybRNfS8VNpyUSt6VhHmkqR1ZcFu4Iq+XJmXY+tnBnnRSDuACs0makE/TT04WMoaA==}
+
+  '@fontsource/oxanium@5.3.1':
+    resolution: {integrity: sha512-7//0RvfzRHXf5CS0nQ0R3Ccov1PYr3EhUyOIYBDmxlpXkFjdpnBJH+oh82TKmu3AUaGT+QUUxvJ/jJAUXvHqqg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -581,6 +599,12 @@ packages:
 
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
+
+  '@rive-app/canvas-advanced@2.60.0':
+    resolution: {integrity: sha512-dOwgfLgRl+TcDdcyv23OJ4Ot03V04aBOeKSxhXc9o6X1xmlZUvO74xkBPSt3fstirSlsmGCdiCjr3TYz7iCzpQ==}
+
+  '@rive-app/webgl2-advanced@2.60.0':
+    resolution: {integrity: sha512-db7DkHVFVSe7Ww+pWsQSDMA75ffnvfA9c1WW3TeeYQWWZDwXccAVKVeDjPGupWjTs63UNfMvXesvDOrlePQwlA==}
 
   '@rolldown/binding-android-arm-eabi@1.2.15':
     resolution: {integrity: sha512-aLcgK9gIJ3YRvrrtfSBbRa27F5WrpiTaPulnFpsHPxpUHgFlSgnU4854MHwoRGEBhfRJDWCS2WQ7lIjskE9Olw==}
@@ -1283,6 +1307,10 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@fontsource/barlow@5.3.1': {}
+
+  '@fontsource/oxanium@5.3.1': {}
+
   '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.5':
@@ -1472,6 +1500,10 @@ snapshots:
       supports-color: 10.2.2
 
   '@poppinss/exception@1.2.3': {}
+
+  '@rive-app/canvas-advanced@2.60.0': {}
+
+  '@rive-app/webgl2-advanced@2.60.0': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.15':
     optional: true

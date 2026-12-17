@@ -1,0 +1,819 @@
+<Rive version="1" kind="fragment">
+
+    <!-- ============================================================ -->
+    <!-- PLAYER: top-down developer, facing +x, body radius 40 at 80,80 -->
+    <!-- ============================================================ -->
+    <Artboard styleId="0:3001" x="0" y="3000" width="160" height="160" name="Player" id="0:3000" viewModelId="0:5000" viewModelInstanceId="0:5001">
+        <LayoutComponentStyle name="Player Style" id="0:3001"/>
+
+        <Node x="80" y="80" name="Dev" id="0:3002">
+
+            <!-- HEAD (front-most) -->
+            <Node x="2" y="0" name="Head" id="0:3010">
+                <Shape name="Visor Sparkle" id="0:3011">
+                    <Ellipse x="13" y="-9" width="4" height="3" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="F2FFFFFF" name="C"/></Fill>
+                </Shape>
+                <Shape name="Visor Shine" id="0:3012">
+                    <PointsPath isClosed="false" name="Path">
+                        <StraightVertex x="8" y="-11"/>
+                        <CubicMirroredVertex x="13" y="-15" rotation="0.35" distance="3"/>
+                        <StraightVertex x="19" y="-14"/>
+                    </PointsPath>
+                    <Stroke thickness="2.5" cap="round" join="round" name="S"><SolidColor colorValue="CCFFFFFF" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Visor Cyan Rim" id="0:3013">
+                    <PointsPath isClosed="false" name="Path">
+                        <StraightVertex x="24" y="-6"/>
+                        <CubicMirroredVertex x="25.5" y="3" rotation="1.7" distance="4"/>
+                        <StraightVertex x="21" y="13"/>
+                    </PointsPath>
+                    <Stroke thickness="2.5" cap="round" join="round" name="S"><SolidColor colorValue="E65FF2FF" name="C"><DataBindContext sourcePathIds="0:5000-0:5015" propertyKey="37"/></SolidColor></Stroke>
+                </Shape>
+                <Shape name="Visor Glow" id="0:3014" blendModeValue="screen">
+                    <Ellipse x="21" y="4" width="8" height="18" name="Path"/>
+                    <Fill fillRule="clockwise" name="F">
+                        <SolidColor colorValue="992FD8FF" name="C"/>
+                        <Feather strength="5" name="Fe"/>
+                    </Fill>
+                </Shape>
+                <Shape name="Visor" id="0:3015">
+                    <Ellipse x="16" y="0" width="22" height="36" name="Path"/>
+                    <Fill name="F">
+                        <LinearGradient startX="10" startY="-16" endX="20" endY="16" name="G">
+                            <GradientStop colorValue="FF35578C" position="0"/>
+                            <GradientStop colorValue="FF12223F" position="0.45"/>
+                            <GradientStop colorValue="FF050914" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                    <Stroke thickness="2.5" name="Outline"><SolidColor colorValue="FF03060E" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Fur Tufts" id="0:3016">
+                    <Ellipse x="9" y="0" width="28" height="42" name="Path"/>
+                    <Stroke thickness="3" cap="round" name="S">
+                        <SolidColor colorValue="66A89C8E" name="C"/>
+                        <DashPath name="Dashes">
+                            <Dash length="2" name="On"/>
+                            <Dash length="4" name="Off"/>
+                        </DashPath>
+                    </Stroke>
+                </Shape>
+                <Shape name="Fur Trim" id="0:3017">
+                    <Ellipse x="10" y="0" width="32" height="46" name="Path"/>
+                    <Fill name="F">
+                        <RadialGradient startX="6" startY="-10" endX="30" endY="-10" name="G">
+                            <GradientStop colorValue="FFFFFFFF" position="0"/>
+                            <GradientStop colorValue="FFEDE6DA" position="0.55"/>
+                            <GradientStop colorValue="FFB3A898" position="1"/>
+                        </RadialGradient>
+                    </Fill>
+                    <Stroke thickness="2.5" name="Outline"><SolidColor colorValue="FF0B1020" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Hood Seam" id="0:3019">
+                    <PointsPath isClosed="false" name="Path">
+                        <StraightVertex x="-23" y="0"/>
+                        <StraightVertex x="-4" y="0"/>
+                    </PointsPath>
+                    <Stroke thickness="2" cap="round" name="S"><SolidColor colorValue="80993A0A" name="C"><DataBindContext sourcePathIds="0:5000-0:5014" propertyKey="37"/></SolidColor></Stroke>
+                </Shape>
+                <Shape name="Hood Shine" id="0:3020">
+                    <PointsPath isClosed="false" name="Path">
+                        <StraightVertex x="-16" y="-12"/>
+                        <CubicMirroredVertex x="-8" y="-19" rotation="0.15" distance="4"/>
+                        <StraightVertex x="2" y="-20"/>
+                    </PointsPath>
+                    <Stroke thickness="3" cap="round" name="S"><SolidColor colorValue="99FFE6C8" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Hood" id="0:3021">
+                    <Ellipse x="-2" y="0" width="46" height="46" name="Path"/>
+                    <Fill name="F">
+                        <RadialGradient startX="-10" startY="-10" endX="24" endY="-10" name="G">
+                            <GradientStop colorValue="FFFFC98A" position="0"><DataBindContext sourcePathIds="0:5000-0:5010" propertyKey="38"/></GradientStop>
+                            <GradientStop colorValue="FFFF9A3C" position="0.45"><DataBindContext sourcePathIds="0:5000-0:5011" propertyKey="38"/></GradientStop>
+                            <GradientStop colorValue="FFD9601A" position="0.85"><DataBindContext sourcePathIds="0:5000-0:5012" propertyKey="38"/></GradientStop>
+                            <GradientStop colorValue="FFA8400E" position="1"><DataBindContext sourcePathIds="0:5000-0:5013" propertyKey="38"/></GradientStop>
+                        </RadialGradient>
+                    </Fill>
+                    <Stroke thickness="3" name="Outline"><SolidColor colorValue="FF0B1020" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Head Shadow" id="0:3022">
+                    <Ellipse x="1" y="4" width="54" height="50" name="Path"/>
+                    <Fill fillRule="clockwise" name="F">
+                        <SolidColor colorValue="66000000" name="C"/>
+                        <Feather strength="6" name="Fe"/>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- GLOVES gripping the laptop -->
+            <Shape x="31" y="-21" name="Glove Top" id="0:3030">
+                <Ellipse width="13" height="12" name="Path"/>
+                <Fill name="F">
+                    <RadialGradient startX="-3" startY="-3" endX="7" endY="-3" name="G">
+                        <GradientStop colorValue="FF4A5E86" position="0"/>
+                        <GradientStop colorValue="FF1C2640" position="1"/>
+                    </RadialGradient>
+                </Fill>
+                <Stroke thickness="2.5" name="Outline"><SolidColor colorValue="FF060A14" name="C"/></Stroke>
+            </Shape>
+            <Shape x="31" y="21" name="Glove Bottom" id="0:3031">
+                <Ellipse width="13" height="12" name="Path"/>
+                <Fill name="F">
+                    <RadialGradient startX="-3" startY="-3" endX="7" endY="-3" name="G">
+                        <GradientStop colorValue="FF4A5E86" position="0"/>
+                        <GradientStop colorValue="FF1C2640" position="1"/>
+                    </RadialGradient>
+                </Fill>
+                <Stroke thickness="2.5" name="Outline"><SolidColor colorValue="FF060A14" name="C"/></Stroke>
+            </Shape>
+
+            <!-- LAPTOP held in front -->
+            <Node x="39" y="0" name="Laptop" id="0:3040">
+                <Shape name="Lid Screen Edge" id="0:3041">
+                    <Rectangle x="7" y="0" width="2" height="34" cornerRadiusTL="1" name="Path"/>
+                    <Fill name="F"><SolidColor colorValue="FF9CF6FF" name="C"><DataBindContext sourcePathIds="0:5000-0:5015" propertyKey="37"/></SolidColor></Fill>
+                </Shape>
+                <Shape name="Lid" id="0:3042">
+                    <Rectangle x="9.5" y="0" width="5" height="40" cornerRadiusTL="2.5" name="Path"/>
+                    <Fill name="F">
+                        <LinearGradient startX="9.5" startY="-20" endX="9.5" endY="20" name="G">
+                            <GradientStop colorValue="FF5A6C92" position="0"/>
+                            <GradientStop colorValue="FF27324E" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                    <Stroke thickness="2" name="Outline"><SolidColor colorValue="FF060A14" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Keys" id="0:3043">
+                    <PointsPath isClosed="false" name="K1">
+                        <StraightVertex x="-5" y="-13"/>
+                        <StraightVertex x="-5" y="13"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="K2">
+                        <StraightVertex x="-1.5" y="-13"/>
+                        <StraightVertex x="-1.5" y="13"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="K3">
+                        <StraightVertex x="2" y="-13"/>
+                        <StraightVertex x="2" y="13"/>
+                    </PointsPath>
+                    <Stroke thickness="2.5" name="S">
+                        <SolidColor colorValue="D96FEFFF" name="C"><DataBindContext sourcePathIds="0:5000-0:5015" propertyKey="37"/></SolidColor>
+                        <DashPath name="Dashes">
+                            <Dash length="3" name="On"/>
+                            <Dash length="1.6" name="Off"/>
+                        </DashPath>
+                    </Stroke>
+                </Shape>
+                <Shape name="Keyboard Glow" id="0:3044">
+                    <Rectangle x="-1.5" y="0" width="11" height="31" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="F">
+                        <LinearGradient startX="8" startY="0" endX="-9" endY="0" name="G">
+                            <GradientStop colorValue="FF1B5F86" position="0"/>
+                            <GradientStop colorValue="FF0E2440" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Base" id="0:3045">
+                    <Rectangle x="0" y="0" width="18" height="40" cornerRadiusTL="3.5" name="Path"/>
+                    <Fill name="F">
+                        <LinearGradient startX="0" startY="-20" endX="0" endY="20" name="G">
+                            <GradientStop colorValue="FF3E4D70" position="0"/>
+                            <GradientStop colorValue="FF161E33" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                    <Stroke thickness="2.5" name="Outline"><SolidColor colorValue="FF060A14" name="C"/></Stroke>
+                </Shape>
+            </Node>
+
+            <!-- cyan light spilling back toward the dev -->
+            <Shape x="26" y="0" blendModeValue="screen" name="Screen Light" id="0:3050">
+                <Ellipse width="34" height="58" name="Path"/>
+                <Fill fillRule="clockwise" name="F">
+                    <SolidColor colorValue="7728C8F0" name="C"/>
+                    <Feather strength="10" name="Fe"/>
+                </Fill>
+            </Shape>
+
+            <!-- SLEEVES -->
+            <Shape x="-1" y="-31" rotation="0.3" name="Sleeve Top" id="0:3051">
+                <Rectangle width="35" height="14" originX="0" originY="0.5" cornerRadiusTL="7" name="Path"/>
+                <Fill name="F">
+                    <LinearGradient startX="0" startY="-7" endX="0" endY="7" name="G">
+                        <GradientStop colorValue="FFFFB061" position="0"><DataBindContext sourcePathIds="0:5000-0:5010" propertyKey="38"/></GradientStop>
+                        <GradientStop colorValue="FFE36A1C" position="0.6"><DataBindContext sourcePathIds="0:5000-0:5012" propertyKey="38"/></GradientStop>
+                        <GradientStop colorValue="FFB0450F" position="1"><DataBindContext sourcePathIds="0:5000-0:5013" propertyKey="38"/></GradientStop>
+                    </LinearGradient>
+                </Fill>
+                <Stroke thickness="3" name="Outline"><SolidColor colorValue="FF0B1020" name="C"/></Stroke>
+            </Shape>
+            <Shape x="-1" y="31" rotation="-0.3" name="Sleeve Bottom" id="0:3052">
+                <Rectangle width="35" height="14" originX="0" originY="0.5" cornerRadiusTL="7" name="Path"/>
+                <Fill name="F">
+                    <LinearGradient startX="0" startY="-7" endX="0" endY="7" name="G">
+                        <GradientStop colorValue="FFFFA352" position="0"><DataBindContext sourcePathIds="0:5000-0:5010" propertyKey="38"/></GradientStop>
+                        <GradientStop colorValue="FFD95E16" position="0.6"><DataBindContext sourcePathIds="0:5000-0:5012" propertyKey="38"/></GradientStop>
+                        <GradientStop colorValue="FF9E3A0B" position="1"><DataBindContext sourcePathIds="0:5000-0:5013" propertyKey="38"/></GradientStop>
+                    </LinearGradient>
+                </Fill>
+                <Stroke thickness="3" name="Outline"><SolidColor colorValue="FF0B1020" name="C"/></Stroke>
+            </Shape>
+
+            <!-- BODY details -->
+            <Shape x="-12" y="-24" name="Badge" id="0:3060">
+                <Polygon width="11" height="11" points="6" cornerRadius="1" name="Path"/>
+                <Fill name="F"><SolidColor colorValue="FF46E3FF" name="C"><DataBindContext sourcePathIds="0:5000-0:5015" propertyKey="37"/></SolidColor></Fill>
+                <Stroke thickness="2" name="Outline"><SolidColor colorValue="FF0B1020" name="C"/></Stroke>
+            </Shape>
+            <Shape name="Body Shine" id="0:3061">
+                <PointsPath isClosed="false" name="Path">
+                    <StraightVertex x="-33" y="-14"/>
+                    <CubicMirroredVertex x="-24" y="-28" rotation="-0.75" distance="6"/>
+                    <StraightVertex x="-8" y="-35"/>
+                </PointsPath>
+                <Stroke thickness="3.5" cap="round" name="S"><SolidColor colorValue="8CFFE2BF" name="C"/></Stroke>
+            </Shape>
+            <Shape name="Quilt Seams" id="0:3062">
+                <PointsPath isClosed="false" name="Seam1">
+                    <StraightVertex x="-12" y="-36"/>
+                    <CubicMirroredVertex x="-21" y="0" rotation="1.5708" distance="16"/>
+                    <StraightVertex x="-12" y="36"/>
+                </PointsPath>
+                <PointsPath isClosed="false" name="Seam2">
+                    <StraightVertex x="-27" y="-28"/>
+                    <CubicMirroredVertex x="-34" y="0" rotation="1.5708" distance="12"/>
+                    <StraightVertex x="-27" y="28"/>
+                </PointsPath>
+                <Stroke thickness="2" cap="round" name="S"><SolidColor colorValue="B38F320A" name="C"><DataBindContext sourcePathIds="0:5000-0:5014" propertyKey="37"/></SolidColor>
+                    <DashPath name="Stitch"><Dash length="4" name="On"/><Dash length="3" name="Off"/></DashPath>
+                </Stroke>
+            </Shape>
+            <Shape name="Body" id="0:3063">
+                <Ellipse width="80" height="80" name="Path"/>
+                <Fill name="F">
+                    <RadialGradient startX="-14" startY="-14" endX="46" endY="-14" name="G">
+                        <GradientStop colorValue="FFFFC27A" position="0"><DataBindContext sourcePathIds="0:5000-0:5010" propertyKey="38"/></GradientStop>
+                        <GradientStop colorValue="FFFF9A3C" position="0.35"><DataBindContext sourcePathIds="0:5000-0:5011" propertyKey="38"/></GradientStop>
+                        <GradientStop colorValue="FFE8681A" position="0.75"><DataBindContext sourcePathIds="0:5000-0:5012" propertyKey="38"/></GradientStop>
+                        <GradientStop colorValue="FFA63C0C" position="1"><DataBindContext sourcePathIds="0:5000-0:5013" propertyKey="38"/></GradientStop>
+                    </RadialGradient>
+                </Fill>
+                <Fill fillRule="clockwise" name="Inner Shade">
+                    <SolidColor colorValue="59240A00" name="C"/>
+                    <Feather inner="true" strength="9" offsetX="-6" offsetY="-6" name="Fe"/>
+                </Fill>
+                <Stroke thickness="3.5" name="Outline"><SolidColor colorValue="FF0B1020" name="C"/></Stroke>
+            </Shape>
+
+            <!-- BACKPACK peeking behind -->
+            <Shape x="-38" y="15" name="Pack LED" id="0:3070">
+                <Ellipse width="4.5" height="4.5" name="Path"/>
+                <Fill name="F"><SolidColor colorValue="FF62F0FF" name="C"><DataBindContext sourcePathIds="0:5000-0:5015" propertyKey="37"/></SolidColor></Fill>
+            </Shape>
+            <Shape x="-34" y="0" name="Backpack" id="0:3071">
+                <Rectangle width="22" height="50" cornerRadiusTL="7" name="Path"/>
+                <Fill name="F">
+                    <LinearGradient startX="-11" startY="0" endX="11" endY="0" name="G">
+                        <GradientStop colorValue="FF1D2740" position="0"/>
+                        <GradientStop colorValue="FF44567C" position="1"/>
+                    </LinearGradient>
+                </Fill>
+                <Stroke thickness="3" name="Outline"><SolidColor colorValue="FF0B1020" name="C"/></Stroke>
+            </Shape>
+
+            <Shape x="3" y="5" name="Drop Shadow" id="0:3072">
+                <Ellipse width="92" height="88" name="Path"/>
+                <Fill fillRule="clockwise" name="F">
+                    <SolidColor colorValue="73000000" name="C"/>
+                    <Feather strength="8" name="Fe"/>
+                </Fill>
+            </Shape>
+        </Node>
+    </Artboard>
+
+    <!-- ============================================================ -->
+    <!-- BUG: greyscale mechanical beetle, facing +x, body radius 48   -->
+    <!-- ============================================================ -->
+    <Artboard defaultStateMachineId="0:3150" styleId="0:3101" x="200" y="3000" width="160" height="160" name="Bug" id="0:3100">
+        <LayoutComponentStyle name="Bug Style" id="0:3101"/>
+
+        <Node x="80" y="80" name="Beetle" id="0:3102">
+            <Node name="Body" rotation="0.04" id="0:3103">
+
+                <!-- HEAD -->
+                <Shape name="Eye Top" id="0:3200">
+                    <Ellipse x="42" y="-7.5" width="7" height="5" name="Path"/>
+                    <Fill fillRule="clockwise" name="Glow">
+                        <SolidColor colorValue="CCFFFFFF" name="C"/>
+                        <Feather strength="4" name="Fe"/>
+                    </Fill>
+                    <Fill name="F"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+                    <Stroke thickness="1.5" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Eye Bottom" id="0:3201">
+                    <Ellipse x="42" y="7.5" width="7" height="5" name="Path"/>
+                    <Fill fillRule="clockwise" name="Glow">
+                        <SolidColor colorValue="CCFFFFFF" name="C"/>
+                        <Feather strength="4" name="Fe"/>
+                    </Fill>
+                    <Fill name="F"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+                    <Stroke thickness="1.5" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Head" id="0:3202">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path">
+                        <StraightVertex x="31" y="-14" radius="2"/>
+                        <StraightVertex x="42" y="-12" radius="2"/>
+                        <StraightVertex x="49" y="-4" radius="2"/>
+                        <StraightVertex x="49" y="4" radius="2"/>
+                        <StraightVertex x="42" y="12" radius="2"/>
+                        <StraightVertex x="31" y="14" radius="2"/>
+                    </PointsPath>
+                    <Fill name="F">
+                        <LinearGradient startX="34" startY="-14" endX="46" endY="14" name="G">
+                            <GradientStop colorValue="FF9AA1AD" position="0"/>
+                            <GradientStop colorValue="FF4A505B" position="0.6"/>
+                            <GradientStop colorValue="FF2A2E36" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                    <Stroke thickness="3" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                </Shape>
+
+                <!-- MANDIBLES -->
+                <Node x="46" y="-7" rotation="-0.2" name="Mandible Top" id="0:3120">
+                    <Shape name="Pincer" id="0:3203">
+                        <PointsPath isClosed="true" isClockwise="true" name="Path">
+                            <StraightVertex x="-3" y="-4"/>
+                            <CubicMirroredVertex x="8" y="-5.5" rotation="0.25" distance="4"/>
+                            <StraightVertex x="15" y="1"/>
+                            <StraightVertex x="9" y="-0.5"/>
+                            <StraightVertex x="3" y="2"/>
+                            <StraightVertex x="-3" y="3"/>
+                        </PointsPath>
+                        <Fill name="F">
+                            <LinearGradient startX="0" startY="-5" endX="0" endY="3" name="G">
+                                <GradientStop colorValue="FFE4E7EC" position="0"/>
+                                <GradientStop colorValue="FF6E7582" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                        <Stroke thickness="2.5" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                    </Shape>
+                </Node>
+                <Node x="46" y="7" rotation="0.2" name="Mandible Bottom" id="0:3121">
+                    <Shape name="Pincer" id="0:3204">
+                        <PointsPath isClosed="true" isClockwise="false" name="Path">
+                            <StraightVertex x="-3" y="4"/>
+                            <CubicMirroredVertex x="8" y="5.5" rotation="-0.25" distance="4"/>
+                            <StraightVertex x="15" y="-1"/>
+                            <StraightVertex x="9" y="0.5"/>
+                            <StraightVertex x="3" y="-2"/>
+                            <StraightVertex x="-3" y="-3"/>
+                        </PointsPath>
+                        <Fill name="F">
+                            <LinearGradient startX="0" startY="-3" endX="0" endY="5" name="G">
+                                <GradientStop colorValue="FFC9CDD4" position="0"/>
+                                <GradientStop colorValue="FF555B66" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                        <Stroke thickness="2.5" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                    </Shape>
+                </Node>
+
+                <!-- ANTENNAE -->
+                <Shape name="Antennae Light" id="0:3205">
+                    <PointsPath isClosed="false" name="A1">
+                        <StraightVertex x="40" y="-11"/>
+                        <CubicMirroredVertex x="52" y="-20" rotation="-0.2" distance="5"/>
+                        <StraightVertex x="62" y="-18"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="A2">
+                        <StraightVertex x="40" y="11"/>
+                        <CubicMirroredVertex x="52" y="20" rotation="0.2" distance="5"/>
+                        <StraightVertex x="62" y="18"/>
+                    </PointsPath>
+                    <Stroke thickness="1.5" cap="round" join="round" name="S"><SolidColor colorValue="FFB8BEC8" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Antennae" id="0:3206">
+                    <PointsPath isClosed="false" name="A1">
+                        <StraightVertex x="40" y="-11"/>
+                        <CubicMirroredVertex x="52" y="-20" rotation="-0.2" distance="5"/>
+                        <StraightVertex x="62" y="-18"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="A2">
+                        <StraightVertex x="40" y="11"/>
+                        <CubicMirroredVertex x="52" y="20" rotation="0.2" distance="5"/>
+                        <StraightVertex x="62" y="18"/>
+                    </PointsPath>
+                    <Stroke thickness="4" cap="round" join="round" name="S"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                </Shape>
+
+                <!-- THORAX -->
+                <Shape name="Thorax Lamps" id="0:3210">
+                    <Rectangle x="24" y="-9" width="9" height="3" cornerRadiusTL="1.5" rotation="0.35" name="L1"/>
+                    <Rectangle x="24" y="9" width="9" height="3" cornerRadiusTL="1.5" rotation="-0.35" name="L2"/>
+                    <Fill fillRule="clockwise" name="Glow">
+                        <SolidColor colorValue="B3FFFFFF" name="C"/>
+                        <Feather strength="3" name="Fe"/>
+                    </Fill>
+                    <Fill name="F"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+                </Shape>
+                <Shape name="Thorax Ridge" id="0:3211">
+                    <PointsPath isClosed="false" name="Path">
+                        <StraightVertex x="9" y="0"/>
+                        <StraightVertex x="33" y="0"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="Bevel1">
+                        <StraightVertex x="10" y="-20"/>
+                        <StraightVertex x="24" y="-16"/>
+                        <StraightVertex x="30" y="-8"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="Bevel2">
+                        <StraightVertex x="10" y="20"/>
+                        <StraightVertex x="24" y="16"/>
+                        <StraightVertex x="30" y="8"/>
+                    </PointsPath>
+                    <Stroke thickness="1.6" cap="round" join="round" name="S"><SolidColor colorValue="B3343944" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Thorax" id="0:3212">
+                    <PointsPath isClosed="true" isClockwise="true" name="Path">
+                        <StraightVertex x="5" y="-27" radius="3"/>
+                        <StraightVertex x="24" y="-22" radius="3"/>
+                        <StraightVertex x="35" y="-11" radius="3"/>
+                        <StraightVertex x="35" y="11" radius="3"/>
+                        <StraightVertex x="24" y="22" radius="3"/>
+                        <StraightVertex x="5" y="27" radius="3"/>
+                        <StraightVertex x="9" y="0" radius="3"/>
+                    </PointsPath>
+                    <Fill name="F">
+                        <LinearGradient startX="10" startY="-24" endX="30" endY="24" name="G">
+                            <GradientStop colorValue="FFF4F6F9" position="0"/>
+                            <GradientStop colorValue="FFB4BAC4" position="0.5"/>
+                            <GradientStop colorValue="FF707784" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                    <Stroke thickness="3.5" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                </Shape>
+
+                <!-- SHELL (elytra) -->
+                <Shape name="Shell Bolts" id="0:3220">
+                    <Ellipse x="-4" y="-27" width="3.5" height="3.5" name="B1"/>
+                    <Ellipse x="-28" y="-27" width="3.5" height="3.5" name="B2"/>
+                    <Ellipse x="-4" y="27" width="3.5" height="3.5" name="B3"/>
+                    <Ellipse x="-28" y="27" width="3.5" height="3.5" name="B4"/>
+                    <Ellipse x="-42" y="-8" width="3" height="3" name="B5"/>
+                    <Ellipse x="-42" y="8" width="3" height="3" name="B6"/>
+                    <Fill name="F"><SolidColor colorValue="FF5C636F" name="C"/></Fill>
+                    <Stroke thickness="1" name="S"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Shell Vents" id="0:3221">
+                    <PointsPath isClosed="false" name="V1">
+                        <StraightVertex x="-10" y="-8"/>
+                        <StraightVertex x="-16" y="-16"/>
+                        <StraightVertex x="-10" y="-24"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="V2">
+                        <StraightVertex x="-18" y="-8"/>
+                        <StraightVertex x="-24" y="-16"/>
+                        <StraightVertex x="-18" y="-24"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="V3">
+                        <StraightVertex x="-10" y="8"/>
+                        <StraightVertex x="-16" y="16"/>
+                        <StraightVertex x="-10" y="24"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="V4">
+                        <StraightVertex x="-18" y="8"/>
+                        <StraightVertex x="-24" y="16"/>
+                        <StraightVertex x="-18" y="24"/>
+                    </PointsPath>
+                    <Stroke thickness="2.2" cap="round" join="round" name="S"><SolidColor colorValue="CC6A717D" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Shell Facets" id="0:3222">
+                    <PointsPath isClosed="false" name="F1">
+                        <StraightVertex x="5" y="-30"/>
+                        <StraightVertex x="-4" y="-20"/>
+                        <StraightVertex x="-36" y="-17"/>
+                        <StraightVertex x="-46" y="-13"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="F2">
+                        <StraightVertex x="5" y="30"/>
+                        <StraightVertex x="-4" y="20"/>
+                        <StraightVertex x="-36" y="17"/>
+                        <StraightVertex x="-46" y="13"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="F3">
+                        <StraightVertex x="-36" y="-17"/>
+                        <StraightVertex x="-34" y="-30"/>
+                    </PointsPath>
+                    <PointsPath isClosed="false" name="F4">
+                        <StraightVertex x="-36" y="17"/>
+                        <StraightVertex x="-34" y="30"/>
+                    </PointsPath>
+                    <Stroke thickness="1.6" join="round" cap="round" name="S"><SolidColor colorValue="998A92A0" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Shell Shine" id="0:3223">
+                    <PointsPath isClosed="false" name="Path">
+                        <StraightVertex x="0" y="-33"/>
+                        <StraightVertex x="-15" y="-35"/>
+                        <StraightVertex x="-32" y="-27"/>
+                    </PointsPath>
+                    <Stroke thickness="2.5" cap="round" join="round" name="S"><SolidColor colorValue="FFFFFFFF" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Shell Seam" id="0:3224">
+                    <PointsPath isClosed="false" name="Path">
+                        <StraightVertex x="10" y="0"/>
+                        <StraightVertex x="-50" y="0"/>
+                    </PointsPath>
+                    <Stroke thickness="2.5" cap="round" name="S"><SolidColor colorValue="FF1A1E26" name="C"/></Stroke>
+                </Shape>
+                <Shape name="Shell" id="0:3225">
+                    <PointsPath isClosed="true" isClockwise="false" name="Path">
+                        <StraightVertex x="12" y="-8" radius="3"/>
+                        <StraightVertex x="6" y="-31" radius="3"/>
+                        <StraightVertex x="-14" y="-39" radius="4"/>
+                        <StraightVertex x="-34" y="-32" radius="4"/>
+                        <StraightVertex x="-46" y="-15" radius="4"/>
+                        <StraightVertex x="-51" y="0" radius="3"/>
+                        <StraightVertex x="-46" y="15" radius="4"/>
+                        <StraightVertex x="-34" y="32" radius="4"/>
+                        <StraightVertex x="-14" y="39" radius="4"/>
+                        <StraightVertex x="6" y="31" radius="3"/>
+                        <StraightVertex x="12" y="8" radius="3"/>
+                    </PointsPath>
+                    <Stroke thickness="8" join="round" name="Halo">
+                        <SolidColor colorValue="8CFFFFFF" name="C"/>
+                        <Feather strength="10" name="Fe"/>
+                    </Stroke>
+                    <Fill name="F">
+                        <RadialGradient startX="-10" startY="-16" endX="48" endY="-16" name="G">
+                            <GradientStop colorValue="FFFFFFFF" position="0"/>
+                            <GradientStop colorValue="FFF3F5F8" position="0.4"/>
+                            <GradientStop colorValue="FFCDD2DA" position="0.78"/>
+                            <GradientStop colorValue="FF9299A6" position="1"/>
+                        </RadialGradient>
+                    </Fill>
+                    <Fill fillRule="clockwise" name="Inner Shade">
+                        <SolidColor colorValue="4D1A1E26" name="C"/>
+                        <Feather inner="true" strength="8" offsetX="-5" offsetY="-5" name="Fe"/>
+                    </Fill>
+                    <Stroke thickness="4" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                </Shape>
+
+                <!-- LEGS (beneath the body). Top = -y side, bottom = +y side. -->
+                <Node x="20" y="-18" rotation="0.9" name="Leg Front Top" id="0:3110">
+                    <Shape name="Knee" id="0:3230">
+                        <Ellipse x="7" y="-17" width="6" height="6" name="Path"/>
+                        <Fill name="F"><SolidColor colorValue="FFE2E5EA" name="C"/></Fill>
+                        <Stroke thickness="1.8" name="S"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                    </Shape>
+                    <Shape name="Limb" id="0:3231">
+                        <PointsPath isClosed="false" name="Path">
+                            <StraightVertex x="0" y="0"/>
+                            <StraightVertex x="7" y="-17"/>
+                            <StraightVertex x="3" y="-31"/>
+                            <StraightVertex x="6" y="-35"/>
+                        </PointsPath>
+                        <Stroke thickness="8.5" cap="round" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                        <Stroke thickness="4.5" cap="round" join="round" name="Metal"><SolidColor colorValue="FFAEB4BE" name="C"/></Stroke>
+                    </Shape>
+                </Node>
+                <Node x="2" y="-22" rotation="-0.25" name="Leg Mid Top" id="0:3111">
+                    <Shape name="Knee" id="0:3232">
+                        <Ellipse x="7" y="-17" width="6" height="6" name="Path"/>
+                        <Fill name="F"><SolidColor colorValue="FFE2E5EA" name="C"/></Fill>
+                        <Stroke thickness="1.8" name="S"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                    </Shape>
+                    <Shape name="Limb" id="0:3233">
+                        <PointsPath isClosed="false" name="Path">
+                            <StraightVertex x="0" y="0"/>
+                            <StraightVertex x="7" y="-17"/>
+                            <StraightVertex x="3" y="-31"/>
+                            <StraightVertex x="6" y="-35"/>
+                        </PointsPath>
+                        <Stroke thickness="8.5" cap="round" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                        <Stroke thickness="4.5" cap="round" join="round" name="Metal"><SolidColor colorValue="FFAEB4BE" name="C"/></Stroke>
+                    </Shape>
+                </Node>
+                <Node x="-16" y="-22" rotation="-0.25" name="Leg Rear Top" id="0:3112">
+                    <Shape name="Knee" id="0:3234">
+                        <Ellipse x="7" y="-17" width="6" height="6" name="Path"/>
+                        <Fill name="F"><SolidColor colorValue="FFE2E5EA" name="C"/></Fill>
+                        <Stroke thickness="1.8" name="S"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                    </Shape>
+                    <Shape name="Limb" id="0:3235">
+                        <PointsPath isClosed="false" name="Path">
+                            <StraightVertex x="0" y="0"/>
+                            <StraightVertex x="7" y="-17"/>
+                            <StraightVertex x="3" y="-31"/>
+                            <StraightVertex x="6" y="-35"/>
+                        </PointsPath>
+                        <Stroke thickness="8.5" cap="round" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                        <Stroke thickness="4.5" cap="round" join="round" name="Metal"><SolidColor colorValue="FFAEB4BE" name="C"/></Stroke>
+                    </Shape>
+                </Node>
+                <Node x="20" y="18" rotation="-0.3" name="Leg Front Bottom" id="0:3113">
+                    <Shape name="Knee" id="0:3236">
+                        <Ellipse x="7" y="17" width="6" height="6" name="Path"/>
+                        <Fill name="F"><SolidColor colorValue="FFC4C9D0" name="C"/></Fill>
+                        <Stroke thickness="1.8" name="S"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                    </Shape>
+                    <Shape name="Limb" id="0:3237">
+                        <PointsPath isClosed="false" name="Path">
+                            <StraightVertex x="0" y="0"/>
+                            <StraightVertex x="7" y="17"/>
+                            <StraightVertex x="3" y="31"/>
+                            <StraightVertex x="6" y="35"/>
+                        </PointsPath>
+                        <Stroke thickness="8.5" cap="round" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                        <Stroke thickness="4.5" cap="round" join="round" name="Metal"><SolidColor colorValue="FF8E959F" name="C"/></Stroke>
+                    </Shape>
+                </Node>
+                <Node x="2" y="22" rotation="-0.35" name="Leg Mid Bottom" id="0:3114">
+                    <Shape name="Knee" id="0:3238">
+                        <Ellipse x="7" y="17" width="6" height="6" name="Path"/>
+                        <Fill name="F"><SolidColor colorValue="FFC4C9D0" name="C"/></Fill>
+                        <Stroke thickness="1.8" name="S"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                    </Shape>
+                    <Shape name="Limb" id="0:3239">
+                        <PointsPath isClosed="false" name="Path">
+                            <StraightVertex x="0" y="0"/>
+                            <StraightVertex x="7" y="17"/>
+                            <StraightVertex x="3" y="31"/>
+                            <StraightVertex x="6" y="35"/>
+                        </PointsPath>
+                        <Stroke thickness="8.5" cap="round" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                        <Stroke thickness="4.5" cap="round" join="round" name="Metal"><SolidColor colorValue="FF8E959F" name="C"/></Stroke>
+                    </Shape>
+                </Node>
+                <Node x="-16" y="22" rotation="0.85" name="Leg Rear Bottom" id="0:3115">
+                    <Shape name="Knee" id="0:3240">
+                        <Ellipse x="7" y="17" width="6" height="6" name="Path"/>
+                        <Fill name="F"><SolidColor colorValue="FFC4C9D0" name="C"/></Fill>
+                        <Stroke thickness="1.8" name="S"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                    </Shape>
+                    <Shape name="Limb" id="0:3241">
+                        <PointsPath isClosed="false" name="Path">
+                            <StraightVertex x="0" y="0"/>
+                            <StraightVertex x="7" y="17"/>
+                            <StraightVertex x="3" y="31"/>
+                            <StraightVertex x="6" y="35"/>
+                        </PointsPath>
+                        <Stroke thickness="8.5" cap="round" join="round" name="Outline"><SolidColor colorValue="FF07090E" name="C"/></Stroke>
+                        <Stroke thickness="4.5" cap="round" join="round" name="Metal"><SolidColor colorValue="FF8E959F" name="C"/></Stroke>
+                    </Shape>
+                </Node>
+            </Node>
+
+            <Shape x="2" y="6" name="Drop Shadow" id="0:3250">
+                <Ellipse width="104" height="88" name="Path"/>
+                <Fill fillRule="clockwise" name="F">
+                    <SolidColor colorValue="66000000" name="C"/>
+                    <Feather strength="9" name="Fe"/>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- Scuttle: 0.5 s tripod gait loop (30 frames at 60 fps) -->
+        <LinearAnimation loopValue="loop" fps="60" duration="30" name="Scuttle" id="0:3153">
+            <!-- tripod A: front-top, mid-bottom, rear-top -->
+            <KeyedObject objectId="0:3110">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0.9" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="0.3" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="0.9" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:3114">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="-0.35" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="0.25" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="-0.35" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:3112">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="-0.25" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="-0.85" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="-0.25" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- tripod B: front-bottom, mid-top, rear-bottom -->
+            <KeyedObject objectId="0:3113">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="-0.3" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="-0.9" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="-0.3" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:3111">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="-0.25" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="0.35" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="-0.25" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:3115">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0.85" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="0.25" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="0.85" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- body sway -->
+            <KeyedObject objectId="0:3103">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0.04" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="-0.04" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="0.04" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- mandibles snap -->
+            <KeyedObject objectId="0:3120">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="-0.2" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="0.1" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="-0.2" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:3121">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0.2" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="15" value="-0.1" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="0.2" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <StateMachine name="StateMachine" id="0:3150">
+            <StateMachineLayer name="Scuttle Layer" id="0:3151">
+                <AnyState x="0" y="-120" id="0:3154"/>
+                <ExitState x="300" y="-120" id="0:3155"/>
+                <EntryState x="0" y="0" id="0:3156">
+                    <StateTransition stateToId="0:3152" id="0:3157"/>
+                </EntryState>
+                <AnimationState x="150" y="0" animationId="0:3153" id="0:3152"/>
+            </StateMachineLayer>
+        </StateMachine>
+    </Artboard>
+
+    <!-- ============================================================ -->
+    <!-- DROP: icy glossy water drop pickup, 64x64                     -->
+    <!-- ============================================================ -->
+    <Artboard styleId="0:3301" x="400" y="3000" width="64" height="64" name="Drop" id="0:3300">
+        <LayoutComponentStyle name="Drop Style" id="0:3301"/>
+
+        <Node x="32" y="34" name="Droplet" id="0:3302">
+            <Shape x="12" y="-14" name="Sparkle" id="0:3303">
+                <Star width="11" height="11" points="4" innerRadius="0.22" name="Path"/>
+                <Fill name="F"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+            </Shape>
+            <Shape x="-5" y="-11" name="Gloss Dot" id="0:3304">
+                <Ellipse width="4" height="4" name="Path"/>
+                <Fill name="F"><SolidColor colorValue="F2FFFFFF" name="C"/></Fill>
+            </Shape>
+            <Shape x="-8" y="1" rotation="0.3" name="Gloss Streak" id="0:3305">
+                <Ellipse width="5.5" height="15" name="Path"/>
+                <Fill name="F">
+                    <LinearGradient startX="0" startY="-7.5" endX="0" endY="7.5" name="G">
+                        <GradientStop colorValue="F2FFFFFF" position="0"/>
+                        <GradientStop colorValue="40FFFFFF" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+            <Shape name="Bottom Caustic" id="0:3306">
+                <PointsPath isClosed="false" name="Path">
+                    <StraightVertex x="2" y="19"/>
+                    <CubicMirroredVertex x="10" y="14" rotation="-0.95" distance="3.5"/>
+                    <StraightVertex x="13" y="6"/>
+                </PointsPath>
+                <Stroke thickness="2.5" cap="round" name="S"><SolidColor colorValue="B3D8FFFF" name="C"/></Stroke>
+            </Shape>
+            <Shape name="Drop" id="0:3307">
+                <PointsPath isClosed="true" isClockwise="true" name="Path">
+                    <StraightVertex x="0" y="-25" radius="1.5"/>
+                    <CubicMirroredVertex x="16.5" y="8" rotation="1.5708" distance="9.5"/>
+                    <CubicMirroredVertex x="0" y="24.5" rotation="3.1416" distance="9.5"/>
+                    <CubicMirroredVertex x="-16.5" y="8" rotation="-1.5708" distance="9.5"/>
+                </PointsPath>
+                <Fill name="F">
+                    <RadialGradient startX="-5" startY="0" endX="21" endY="0" name="G">
+                        <GradientStop colorValue="FFE2FFFF" position="0"/>
+                        <GradientStop colorValue="FF8DEEFF" position="0.3"/>
+                        <GradientStop colorValue="FF2DB8EA" position="0.7"/>
+                        <GradientStop colorValue="FF0D5DA4" position="1"/>
+                    </RadialGradient>
+                </Fill>
+                <Fill fillRule="clockwise" name="Inner Shade">
+                    <SolidColor colorValue="8C06305E" name="C"/>
+                    <Feather inner="true" strength="6" offsetX="-4" offsetY="-4" name="Fe"/>
+                </Fill>
+                <Stroke thickness="2.5" join="round" name="Outline"><SolidColor colorValue="FF061026" name="C"/></Stroke>
+            </Shape>
+            <Shape x="0" y="3" name="Halo" id="0:3308" blendModeValue="screen">
+                <Ellipse width="42" height="50" name="Path"/>
+                <Fill fillRule="clockwise" name="F">
+                    <SolidColor colorValue="8C34D6FF" name="C"/>
+                    <Feather strength="7" name="Fe"/>
+                </Fill>
+            </Shape>
+        </Node>
+    </Artboard>
+</Rive>

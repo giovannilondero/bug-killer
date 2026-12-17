@@ -1,0 +1,17 @@
+<Rive version="1" kind="fragment">
+  <Artboard name="Lowest" width="160" height="160" x="0" y="3500" styleId="0:511" id="0:501"><LayoutComponentStyle id="0:511"/>
+    <Shape x="80" y="80"><Ellipse width="120" height="120"/><Fill><SolidColor colorValue="285AB0FF"/></Fill><Stroke thickness="6"><SolidColor colorValue="FF5AB0FF"/></Stroke></Shape>
+  </Artboard>
+  <Artboard name="Low" width="160" height="160" x="200" y="3500" styleId="0:512" id="0:502"><LayoutComponentStyle id="0:512"/>
+    <Shape x="80" y="80"><Ellipse width="120" height="120"/><Fill><SolidColor colorValue="2858E6A0"/></Fill><Stroke thickness="6"><SolidColor colorValue="FF58E6A0"/></Stroke></Shape>
+  </Artboard>
+  <Artboard name="Medium" width="160" height="160" x="400" y="3500" styleId="0:513" id="0:503"><LayoutComponentStyle id="0:513"/>
+    <Shape x="80" y="80"><Ellipse width="120" height="120"/><Fill><SolidColor colorValue="28FFD84A"/></Fill><Stroke thickness="6"><SolidColor colorValue="FFFFD84A"/></Stroke></Shape>
+  </Artboard>
+  <Artboard name="High" width="160" height="160" x="600" y="3500" styleId="0:514" id="0:504"><LayoutComponentStyle id="0:514"/>
+    <Shape x="80" y="80"><Ellipse width="120" height="120"/><Fill><SolidColor colorValue="28FF9440"/></Fill><Stroke thickness="6"><SolidColor colorValue="FFFF9440"/></Stroke></Shape>
+  </Artboard>
+  <Artboard name="Highest" width="160" height="160" x="800" y="3500" styleId="0:515" id="0:505"><LayoutComponentStyle id="0:515"/>
+    <Shape x="80" y="80"><Ellipse width="120" height="120"/><Fill><SolidColor colorValue="28FF4D6D"/></Fill><Stroke thickness="6"><SolidColor colorValue="FFFF4D6D"/></Stroke></Shape>
+  </Artboard>
+</Rive>

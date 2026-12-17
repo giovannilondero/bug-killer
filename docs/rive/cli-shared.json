@@ -1,0 +1,244 @@
+{
+  "hardware": {
+    "cpu": "Apple M1",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceScaleFactor": 2,
+    "frames": 240,
+    "warmup": 60
+  },
+  "results": [
+    {
+      "round": 1,
+      "renderer": "direct-cli",
+      "setupMs": 2370.8,
+      "introMs": 2261.4,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.9,
+        "p95": 5.5,
+        "max": 5.7
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-cli-shared",
+      "setupMs": 2366.2,
+      "introMs": 2249.1,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.7,
+        "p95": 5.3,
+        "max": 6.4
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.3,
+        "max": 17.8
+      },
+      "fps": 60
+    },
+    {
+      "round": 1,
+      "renderer": "direct-cli",
+      "setupMs": 2366.7,
+      "introMs": 2256.1,
+      "over25ms": 64,
+      "bugs": 300,
+      "draw": {
+        "median": 22,
+        "p95": 25.1,
+        "max": 46
+      },
+      "interval": {
+        "median": 16.8,
+        "p95": 33.8,
+        "max": 50
+      },
+      "fps": 43.7
+    },
+    {
+      "round": 1,
+      "renderer": "direct-cli-shared",
+      "setupMs": 2376,
+      "introMs": 2252.5,
+      "over25ms": 56,
+      "bugs": 300,
+      "draw": {
+        "median": 19.9,
+        "p95": 42.8,
+        "max": 46.5
+      },
+      "interval": {
+        "median": 16.8,
+        "p95": 49,
+        "max": 50.3
+      },
+      "fps": 43.9
+    },
+    {
+      "round": 2,
+      "renderer": "direct-cli-shared",
+      "setupMs": 2384.2,
+      "introMs": 2261.2,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.8,
+        "p95": 5.2,
+        "max": 5.9
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.4,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-cli",
+      "setupMs": 2363.9,
+      "introMs": 2257.8,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.9,
+        "p95": 5.4,
+        "max": 5.8
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.4,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 2,
+      "renderer": "direct-cli-shared",
+      "setupMs": 2383.1,
+      "introMs": 2259.8,
+      "over25ms": 59,
+      "bugs": 300,
+      "draw": {
+        "median": 20.5,
+        "p95": 41.9,
+        "max": 47.5
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 49.4,
+        "max": 50.7
+      },
+      "fps": 43.6
+    },
+    {
+      "round": 2,
+      "renderer": "direct-cli",
+      "setupMs": 2356.7,
+      "introMs": 2249,
+      "over25ms": 77,
+      "bugs": 300,
+      "draw": {
+        "median": 22.4,
+        "p95": 31.5,
+        "max": 42.7
+      },
+      "interval": {
+        "median": 17.3,
+        "p95": 34.1,
+        "max": 50
+      },
+      "fps": 41.7
+    },
+    {
+      "round": 3,
+      "renderer": "direct-cli",
+      "setupMs": 2368.8,
+      "introMs": 2259.4,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.9,
+        "p95": 5.6,
+        "max": 8.3
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.5,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-cli-shared",
+      "setupMs": 2392.3,
+      "introMs": 2264.9,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.7,
+        "p95": 5.1,
+        "max": 5.5
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 17.3,
+        "max": 17.7
+      },
+      "fps": 60
+    },
+    {
+      "round": 3,
+      "renderer": "direct-cli",
+      "setupMs": 2364.1,
+      "introMs": 2254.9,
+      "over25ms": 65,
+      "bugs": 300,
+      "draw": {
+        "median": 22,
+        "p95": 23.8,
+        "max": 42.8
+      },
+      "interval": {
+        "median": 16.8,
+        "p95": 34,
+        "max": 50.4
+      },
+      "fps": 43.7
+    },
+    {
+      "round": 3,
+      "renderer": "direct-cli-shared",
+      "setupMs": 2373.5,
+      "introMs": 2259.5,
+      "over25ms": 53,
+      "bugs": 300,
+      "draw": {
+        "median": 19.8,
+        "p95": 43.1,
+        "max": 51.4
+      },
+      "interval": {
+        "median": 16.8,
+        "p95": 49.7,
+        "max": 50.1
+      },
+      "fps": 43.9
+    }
+  ]
+}

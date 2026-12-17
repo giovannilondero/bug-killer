@@ -1,0 +1,772 @@
+{
+  "hardware": {
+    "cpu": "Apple M1",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceScaleFactor": 2,
+    "frames": 240,
+    "warmup": 60
+  },
+  "results": [
+    {
+      "round": 1,
+      "renderer": "pixi",
+      "setupMs": 41.4,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.2,
+        "p95": 1.5,
+        "max": 3
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 18.8
+      },
+      "fps": 145.4
+    },
+    {
+      "round": 1,
+      "renderer": "rive-2d-boss",
+      "setupMs": 79.6,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.7,
+        "p95": 2.2,
+        "max": 3.2
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 18.7
+      },
+      "fps": 136.4
+    },
+    {
+      "round": 1,
+      "renderer": "rive-gl-boss",
+      "setupMs": 105.3,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.7,
+        "p95": 2,
+        "max": 3
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 13.2
+      },
+      "fps": 138.4
+    },
+    {
+      "round": 1,
+      "renderer": "rive-cache-boss",
+      "setupMs": 109.5,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.2,
+        "p95": 1.6,
+        "max": 2.5
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 18.7
+      },
+      "fps": 144.8
+    },
+    {
+      "round": 1,
+      "renderer": "rive-cache",
+      "setupMs": 108.2,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.4,
+        "p95": 1.7,
+        "max": 2.7
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 18.8
+      },
+      "fps": 139.8
+    },
+    {
+      "round": 1,
+      "renderer": "rive-2d",
+      "setupMs": 94.3,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 10.1,
+        "p95": 11.6,
+        "max": 15.6
+      },
+      "interval": {
+        "median": 12.4,
+        "p95": 13.2,
+        "max": 19.3
+      },
+      "fps": 94.4
+    },
+    {
+      "round": 1,
+      "renderer": "rive-gl",
+      "setupMs": 120.2,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.3,
+        "p95": 5,
+        "max": 7.8
+      },
+      "interval": {
+        "median": 6.9,
+        "p95": 13.1,
+        "max": 19.3
+      },
+      "fps": 110.7
+    },
+    {
+      "round": 1,
+      "renderer": "pixi",
+      "setupMs": 40.2,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.6,
+        "p95": 3.6,
+        "max": 7.3
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.7,
+        "max": 18.7
+      },
+      "fps": 123.6
+    },
+    {
+      "round": 1,
+      "renderer": "rive-2d-boss",
+      "setupMs": 82.1,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3.1,
+        "p95": 3.8,
+        "max": 4.6
+      },
+      "interval": {
+        "median": 6.4,
+        "p95": 12.8,
+        "max": 18.1
+      },
+      "fps": 122
+    },
+    {
+      "round": 1,
+      "renderer": "rive-gl-boss",
+      "setupMs": 110.4,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3.1,
+        "p95": 3.9,
+        "max": 4.5
+      },
+      "interval": {
+        "median": 6.5,
+        "p95": 13.2,
+        "max": 13.3
+      },
+      "fps": 114.7
+    },
+    {
+      "round": 1,
+      "renderer": "rive-cache-boss",
+      "setupMs": 110.4,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.6,
+        "p95": 3.3,
+        "max": 3.9
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 13.2
+      },
+      "fps": 125.1
+    },
+    {
+      "round": 1,
+      "renderer": "rive-cache",
+      "setupMs": 106.8,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.5,
+        "p95": 3.4,
+        "max": 6.8
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 18.8
+      },
+      "fps": 128.5
+    },
+    {
+      "round": 1,
+      "renderer": "rive-2d",
+      "setupMs": 142.4,
+      "over25ms": 180,
+      "bugs": 300,
+      "draw": {
+        "median": 42.5,
+        "p95": 53.2,
+        "max": 63.3
+      },
+      "interval": {
+        "median": 43.8,
+        "p95": 56.3,
+        "max": 63.3
+      },
+      "fps": 22.2
+    },
+    {
+      "round": 1,
+      "renderer": "rive-gl",
+      "setupMs": 150.8,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 16.2,
+        "p95": 18.2,
+        "max": 22.9
+      },
+      "interval": {
+        "median": 18.7,
+        "p95": 19.4,
+        "max": 25
+      },
+      "fps": 58.9
+    },
+    {
+      "round": 2,
+      "renderer": "rive-gl-boss",
+      "setupMs": 105.7,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.7,
+        "p95": 2.4,
+        "max": 3.2
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 18.8
+      },
+      "fps": 133.9
+    },
+    {
+      "round": 2,
+      "renderer": "rive-cache-boss",
+      "setupMs": 112,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.3,
+        "p95": 1.7,
+        "max": 2.5
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 13.1
+      },
+      "fps": 143.3
+    },
+    {
+      "round": 2,
+      "renderer": "rive-cache",
+      "setupMs": 113.5,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.3,
+        "p95": 1.7,
+        "max": 2.8
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 13
+      },
+      "fps": 146.1
+    },
+    {
+      "round": 2,
+      "renderer": "rive-2d",
+      "setupMs": 93.5,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 9.7,
+        "p95": 11.1,
+        "max": 20.3
+      },
+      "interval": {
+        "median": 12.4,
+        "p95": 13.1,
+        "max": 18.8
+      },
+      "fps": 96.9
+    },
+    {
+      "round": 2,
+      "renderer": "rive-gl",
+      "setupMs": 120.3,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.4,
+        "p95": 5.1,
+        "max": 5.4
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.7,
+        "max": 19.4
+      },
+      "fps": 111.2
+    },
+    {
+      "round": 2,
+      "renderer": "pixi",
+      "setupMs": 40.9,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.2,
+        "p95": 1.7,
+        "max": 2.4
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 18.8
+      },
+      "fps": 141.2
+    },
+    {
+      "round": 2,
+      "renderer": "rive-2d-boss",
+      "setupMs": 79.4,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.7,
+        "p95": 2.2,
+        "max": 2.8
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 19.4
+      },
+      "fps": 139.1
+    },
+    {
+      "round": 2,
+      "renderer": "rive-gl-boss",
+      "setupMs": 109,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3,
+        "p95": 3.7,
+        "max": 4.1
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 13.1
+      },
+      "fps": 119.5
+    },
+    {
+      "round": 2,
+      "renderer": "rive-cache-boss",
+      "setupMs": 109.4,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.5,
+        "p95": 3.1,
+        "max": 3.7
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 13.1
+      },
+      "fps": 125.7
+    },
+    {
+      "round": 2,
+      "renderer": "rive-cache",
+      "setupMs": 109.3,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.6,
+        "p95": 3.2,
+        "max": 3.9
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 18.9
+      },
+      "fps": 129.1
+    },
+    {
+      "round": 2,
+      "renderer": "rive-2d",
+      "setupMs": 148.2,
+      "over25ms": 180,
+      "bugs": 300,
+      "draw": {
+        "median": 41.4,
+        "p95": 47.2,
+        "max": 64.3
+      },
+      "interval": {
+        "median": 43.7,
+        "p95": 50,
+        "max": 62.5
+      },
+      "fps": 23.4
+    },
+    {
+      "round": 2,
+      "renderer": "rive-gl",
+      "setupMs": 141.9,
+      "over25ms": 4,
+      "bugs": 300,
+      "draw": {
+        "median": 15.5,
+        "p95": 21.9,
+        "max": 26.7
+      },
+      "interval": {
+        "median": 18.7,
+        "p95": 24.9,
+        "max": 25.1
+      },
+      "fps": 60.9
+    },
+    {
+      "round": 2,
+      "renderer": "pixi",
+      "setupMs": 40.6,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.7,
+        "p95": 3.4,
+        "max": 4.2
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 13.1,
+        "max": 18.8
+      },
+      "fps": 120
+    },
+    {
+      "round": 2,
+      "renderer": "rive-2d-boss",
+      "setupMs": 119,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3.2,
+        "p95": 4.5,
+        "max": 6.6
+      },
+      "interval": {
+        "median": 6.8,
+        "p95": 13,
+        "max": 18.7
+      },
+      "fps": 115.2
+    },
+    {
+      "round": 3,
+      "renderer": "rive-cache",
+      "setupMs": 115.5,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.3,
+        "p95": 1.6,
+        "max": 2.5
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 13.2
+      },
+      "fps": 143.9
+    },
+    {
+      "round": 3,
+      "renderer": "rive-2d",
+      "setupMs": 96.6,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 9.8,
+        "p95": 11.4,
+        "max": 15.7
+      },
+      "interval": {
+        "median": 12.3,
+        "p95": 13.2,
+        "max": 18.8
+      },
+      "fps": 96.6
+    },
+    {
+      "round": 3,
+      "renderer": "rive-gl",
+      "setupMs": 121.8,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 4.4,
+        "p95": 5.1,
+        "max": 5.5
+      },
+      "interval": {
+        "median": 6.9,
+        "p95": 13.1,
+        "max": 25
+      },
+      "fps": 108.7
+    },
+    {
+      "round": 3,
+      "renderer": "pixi",
+      "setupMs": 39.9,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.3,
+        "p95": 1.6,
+        "max": 2.7
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 18.9
+      },
+      "fps": 140.5
+    },
+    {
+      "round": 3,
+      "renderer": "rive-2d-boss",
+      "setupMs": 79.5,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.7,
+        "p95": 2.1,
+        "max": 2.9
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 25
+      },
+      "fps": 136.5
+    },
+    {
+      "round": 3,
+      "renderer": "rive-gl-boss",
+      "setupMs": 108.4,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.7,
+        "p95": 2.2,
+        "max": 4
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 18.8
+      },
+      "fps": 133.9
+    },
+    {
+      "round": 3,
+      "renderer": "rive-cache-boss",
+      "setupMs": 109.7,
+      "over25ms": 0,
+      "bugs": 60,
+      "draw": {
+        "median": 1.3,
+        "p95": 1.7,
+        "max": 3.7
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.5,
+        "max": 25
+      },
+      "fps": 141.8
+    },
+    {
+      "round": 3,
+      "renderer": "rive-cache",
+      "setupMs": 108.7,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.6,
+        "p95": 3.3,
+        "max": 3.9
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 18.7
+      },
+      "fps": 126.3
+    },
+    {
+      "round": 3,
+      "renderer": "rive-2d",
+      "setupMs": 143.1,
+      "over25ms": 180,
+      "bugs": 300,
+      "draw": {
+        "median": 40.8,
+        "p95": 47.7,
+        "max": 60.3
+      },
+      "interval": {
+        "median": 43.7,
+        "p95": 50.1,
+        "max": 62.5
+      },
+      "fps": 23.5
+    },
+    {
+      "round": 3,
+      "renderer": "rive-gl",
+      "setupMs": 143.9,
+      "over25ms": 3,
+      "bugs": 300,
+      "draw": {
+        "median": 16.4,
+        "p95": 22.7,
+        "max": 26.1
+      },
+      "interval": {
+        "median": 18.7,
+        "p95": 25,
+        "max": 25.2
+      },
+      "fps": 56.3
+    },
+    {
+      "round": 3,
+      "renderer": "pixi",
+      "setupMs": 39.6,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.5,
+        "p95": 3.3,
+        "max": 4.1
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 18.8
+      },
+      "fps": 121.5
+    },
+    {
+      "round": 3,
+      "renderer": "rive-2d-boss",
+      "setupMs": 90.7,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3,
+        "p95": 3.9,
+        "max": 4.6
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 13.1
+      },
+      "fps": 122
+    },
+    {
+      "round": 3,
+      "renderer": "rive-gl-boss",
+      "setupMs": 115.9,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 3,
+        "p95": 3.8,
+        "max": 4.4
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.7,
+        "max": 13.2
+      },
+      "fps": 118
+    },
+    {
+      "round": 3,
+      "renderer": "rive-cache-boss",
+      "setupMs": 111,
+      "over25ms": 0,
+      "bugs": 300,
+      "draw": {
+        "median": 2.7,
+        "p95": 3.5,
+        "max": 4.2
+      },
+      "interval": {
+        "median": 6.3,
+        "p95": 12.6,
+        "max": 12.9
+      },
+      "fps": 123.1
+    }
+  ]
+}

@@ -140,6 +140,7 @@ export interface Strings {
     readonly killCount: (progress: number, goal: number) => string
   }
   readonly menu: {
+    readonly play: string
     readonly subtitle: string
     readonly openBugs: (n: number) => string
     readonly locked: string

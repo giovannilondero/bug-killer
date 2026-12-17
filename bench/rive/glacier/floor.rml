@@ -1,0 +1,1440 @@
+<Rive version="1" kind="fragment">
+    <!--
+        Floor — Bug Killer Glacier arena deck, 1800x1200, viewport shows the middle 1200x760.
+        Top-down frost-coolant reactor floor. Draw order is front-to-back: the first child paints on top.
+        Layers (front to back): glints, edge ice, frost haze, insulated rim, vignette,
+        calibration platform, warning chevrons, bolts, circuits, panel seams, sheen, core glow, base.
+        Ids 0:2000-0:2999 only.
+    -->
+    <Artboard x="0" y="1150" width="1800" height="1200" clip="true" styleId="0:2999" name="Floor" id="0:2000">
+        <LayoutComponentStyle name="Floor Style" id="0:2999"/>
+
+        <!-- ============================== GLINTS ============================== -->
+        <Node name="Glints" id="0:2001">
+            <Shape name="Glint Stars" id="0:2002">
+                <Star x="226" y="58" width="26" height="26" points="4" innerRadius="0.16" name="g1"/>
+                <Star x="60" y="236" width="18" height="18" points="4" innerRadius="0.16" name="g2"/>
+                <Star x="1586" y="52" width="22" height="22" points="4" innerRadius="0.16" name="g3"/>
+                <Star x="1748" y="196" width="14" height="14" points="4" innerRadius="0.18" rotation="0.7853982" name="g4"/>
+                <Star x="172" y="1112" width="20" height="20" points="4" innerRadius="0.16" name="g5"/>
+                <Star x="1662" y="1148" width="24" height="24" points="4" innerRadius="0.16" name="g6"/>
+                <Star x="1126" y="374" width="18" height="18" points="4" innerRadius="0.16" name="g7"/>
+                <Star x="674" y="826" width="14" height="14" points="4" innerRadius="0.18" name="g8"/>
+                <Star x="1238" y="1086" width="12" height="12" points="4" innerRadius="0.2" rotation="0.7853982" name="g9"/>
+                <Star x="560" y="112" width="12" height="12" points="4" innerRadius="0.2" rotation="0.7853982" name="g10"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="F2F0FCFF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Glint Halos" id="0:2003">
+                <Ellipse x="226" y="58" width="30" height="30" name="h1"/>
+                <Ellipse x="60" y="236" width="22" height="22" name="h2"/>
+                <Ellipse x="1586" y="52" width="26" height="26" name="h3"/>
+                <Ellipse x="1748" y="196" width="16" height="16" name="h4"/>
+                <Ellipse x="172" y="1112" width="24" height="24" name="h5"/>
+                <Ellipse x="1662" y="1148" width="28" height="28" name="h6"/>
+                <Ellipse x="1126" y="374" width="22" height="22" name="h7"/>
+                <Ellipse x="674" y="826" width="16" height="16" name="h8"/>
+                <Ellipse x="1238" y="1086" width="14" height="14" name="h9"/>
+                <Ellipse x="560" y="112" width="14" height="14" name="h10"/>
+                <Fill fillRule="clockwise" name="Halo">
+                    <SolidColor colorValue="8CA8EEFF" name="Color"/>
+                    <Feather strength="10" name="Feather"/>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- ============================== EDGE ICE ============================== -->
+        <Node name="Ice" id="0:2010">
+
+            <!-- Corner clusters: one hand-drawn cluster, placed four times with mirrored/varied scale -->
+            <Node x="0" y="0" name="Ice TL" id="0:2011">
+                <Shape name="Ridges" id="0:2012">
+                    <PointsPath name="r1"><StraightVertex x="0" y="0"/><StraightVertex x="150" y="30"/><StraightVertex x="280" y="22"/></PointsPath>
+                    <PointsPath name="r2"><StraightVertex x="150" y="30"/><StraightVertex x="95" y="75"/><StraightVertex x="186" y="98"/></PointsPath>
+                    <PointsPath name="r3"><StraightVertex x="95" y="75"/><StraightVertex x="35" y="140"/><StraightVertex x="110" y="170"/></PointsPath>
+                    <PointsPath name="r4"><StraightVertex x="0" y="0"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath name="r5"><StraightVertex x="35" y="140"/><StraightVertex x="30" y="262"/></PointsPath>
+                    <PointsPath name="r6"><StraightVertex x="205" y="70"/><StraightVertex x="268" y="152"/></PointsPath>
+                    <Stroke thickness="1.2" join="round" cap="round" name="Ridge">
+                        <SolidColor colorValue="B3F0FDFF" name="Color"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="Spikes" id="0:2013">
+                    <PointsPath isClosed="true" name="s1"><StraightVertex x="205" y="70"/><StraightVertex x="268" y="152"/><StraightVertex x="178" y="100"/></PointsPath>
+                    <PointsPath isClosed="true" name="s2"><StraightVertex x="118" y="150"/><StraightVertex x="166" y="214"/><StraightVertex x="100" y="172"/></PointsPath>
+                    <PointsPath isClosed="true" name="s3"><StraightVertex x="64" y="196"/><StraightVertex x="84" y="262"/><StraightVertex x="46" y="224"/></PointsPath>
+                    <PointsPath isClosed="true" name="s4"><StraightVertex x="250" y="30"/><StraightVertex x="330" y="62"/><StraightVertex x="240" y="44"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="120" startY="60" endX="250" endY="190" name="Gradient">
+                            <GradientStop colorValue="E6D8F7FF" position="0"/>
+                            <GradientStop colorValue="1A7FD8EC" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Bright Facets" id="0:2014">
+                    <PointsPath isClosed="true" name="b1"><StraightVertex x="0" y="0"/><StraightVertex x="360" y="0"/><StraightVertex x="150" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="b2"><StraightVertex x="95" y="75"/><StraightVertex x="186" y="98"/><StraightVertex x="132" y="122"/></PointsPath>
+                    <PointsPath isClosed="true" name="b3"><StraightVertex x="0" y="0"/><StraightVertex x="35" y="140"/><StraightVertex x="0" y="320"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="260" endY="200" name="Gradient">
+                            <GradientStop colorValue="F2E9FDFF" position="0"/>
+                            <GradientStop colorValue="66A8E6F2" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mid Facets" id="0:2015">
+                    <PointsPath isClosed="true" name="m1"><StraightVertex x="150" y="30"/><StraightVertex x="360" y="0"/><StraightVertex x="280" y="22"/></PointsPath>
+                    <PointsPath isClosed="true" name="m2"><StraightVertex x="150" y="30"/><StraightVertex x="280" y="22"/><StraightVertex x="220" y="56"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath isClosed="true" name="m3"><StraightVertex x="95" y="75"/><StraightVertex x="220" y="56"/><StraightVertex x="186" y="98"/></PointsPath>
+                    <PointsPath isClosed="true" name="m4"><StraightVertex x="95" y="75"/><StraightVertex x="132" y="122"/><StraightVertex x="110" y="170"/><StraightVertex x="35" y="140"/></PointsPath>
+                    <PointsPath isClosed="true" name="m5"><StraightVertex x="35" y="140"/><StraightVertex x="60" y="200"/><StraightVertex x="30" y="262"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="260" endY="220" name="Gradient">
+                            <GradientStop colorValue="D97ED8EA" position="0"/>
+                            <GradientStop colorValue="8C3F98B4" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Deep Facets" id="0:2016">
+                    <PointsPath isClosed="true" name="d1"><StraightVertex x="0" y="0"/><StraightVertex x="150" y="30"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath isClosed="true" name="d2"><StraightVertex x="0" y="0"/><StraightVertex x="95" y="75"/><StraightVertex x="35" y="140"/></PointsPath>
+                    <PointsPath isClosed="true" name="d3"><StraightVertex x="35" y="140"/><StraightVertex x="110" y="170"/><StraightVertex x="60" y="200"/></PointsPath>
+                    <PointsPath isClosed="true" name="d4"><StraightVertex x="35" y="140"/><StraightVertex x="30" y="262"/><StraightVertex x="0" y="320"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="200" endY="200" name="Gradient">
+                            <GradientStop colorValue="E62A7590" position="0"/>
+                            <GradientStop colorValue="B0143F56" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mass" id="0:2017">
+                    <PointsPath isClosed="true" name="mass">
+                        <StraightVertex x="0" y="0"/>
+                        <StraightVertex x="360" y="0"/>
+                        <StraightVertex x="280" y="22"/>
+                        <StraightVertex x="220" y="56"/>
+                        <StraightVertex x="186" y="98"/>
+                        <StraightVertex x="132" y="122"/>
+                        <StraightVertex x="110" y="170"/>
+                        <StraightVertex x="60" y="200"/>
+                        <StraightVertex x="30" y="262"/>
+                        <StraightVertex x="0" y="320"/>
+                    </PointsPath>
+                    <Stroke thickness="1.5" join="round" name="Edge">
+                        <SolidColor colorValue="80BDF3FF" name="Color"/>
+                    </Stroke>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="220" endY="220" name="Gradient">
+                            <GradientStop colorValue="F01A4A62" position="0"/>
+                            <GradientStop colorValue="C01C5068" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <Node x="1800" y="0" scaleX="-0.9" scaleY="0.9" name="Ice TR" id="0:2020">
+                <Shape name="Ridges" id="0:2021">
+                    <PointsPath name="r1"><StraightVertex x="0" y="0"/><StraightVertex x="150" y="30"/><StraightVertex x="280" y="22"/></PointsPath>
+                    <PointsPath name="r2"><StraightVertex x="150" y="30"/><StraightVertex x="95" y="75"/><StraightVertex x="186" y="98"/></PointsPath>
+                    <PointsPath name="r3"><StraightVertex x="95" y="75"/><StraightVertex x="35" y="140"/><StraightVertex x="110" y="170"/></PointsPath>
+                    <PointsPath name="r4"><StraightVertex x="0" y="0"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath name="r5"><StraightVertex x="35" y="140"/><StraightVertex x="30" y="262"/></PointsPath>
+                    <PointsPath name="r6"><StraightVertex x="205" y="70"/><StraightVertex x="268" y="152"/></PointsPath>
+                    <Stroke thickness="1.2" join="round" cap="round" name="Ridge">
+                        <SolidColor colorValue="B3F0FDFF" name="Color"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="Spikes" id="0:2022">
+                    <PointsPath isClosed="true" name="s1"><StraightVertex x="205" y="70"/><StraightVertex x="268" y="152"/><StraightVertex x="178" y="100"/></PointsPath>
+                    <PointsPath isClosed="true" name="s2"><StraightVertex x="118" y="150"/><StraightVertex x="166" y="214"/><StraightVertex x="100" y="172"/></PointsPath>
+                    <PointsPath isClosed="true" name="s4"><StraightVertex x="250" y="30"/><StraightVertex x="330" y="62"/><StraightVertex x="240" y="44"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="120" startY="60" endX="250" endY="190" name="Gradient">
+                            <GradientStop colorValue="E6D8F7FF" position="0"/>
+                            <GradientStop colorValue="1A7FD8EC" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Bright Facets" id="0:2023">
+                    <PointsPath isClosed="true" name="b1"><StraightVertex x="0" y="0"/><StraightVertex x="360" y="0"/><StraightVertex x="150" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="b2"><StraightVertex x="95" y="75"/><StraightVertex x="186" y="98"/><StraightVertex x="132" y="122"/></PointsPath>
+                    <PointsPath isClosed="true" name="b3"><StraightVertex x="0" y="0"/><StraightVertex x="35" y="140"/><StraightVertex x="0" y="320"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="260" endY="200" name="Gradient">
+                            <GradientStop colorValue="F2E9FDFF" position="0"/>
+                            <GradientStop colorValue="66A8E6F2" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mid Facets" id="0:2024">
+                    <PointsPath isClosed="true" name="m1"><StraightVertex x="150" y="30"/><StraightVertex x="360" y="0"/><StraightVertex x="280" y="22"/></PointsPath>
+                    <PointsPath isClosed="true" name="m2"><StraightVertex x="150" y="30"/><StraightVertex x="280" y="22"/><StraightVertex x="220" y="56"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath isClosed="true" name="m3"><StraightVertex x="95" y="75"/><StraightVertex x="220" y="56"/><StraightVertex x="186" y="98"/></PointsPath>
+                    <PointsPath isClosed="true" name="m4"><StraightVertex x="95" y="75"/><StraightVertex x="132" y="122"/><StraightVertex x="110" y="170"/><StraightVertex x="35" y="140"/></PointsPath>
+                    <PointsPath isClosed="true" name="m5"><StraightVertex x="35" y="140"/><StraightVertex x="60" y="200"/><StraightVertex x="30" y="262"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="260" endY="220" name="Gradient">
+                            <GradientStop colorValue="D97ED8EA" position="0"/>
+                            <GradientStop colorValue="8C3F98B4" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Deep Facets" id="0:2025">
+                    <PointsPath isClosed="true" name="d1"><StraightVertex x="0" y="0"/><StraightVertex x="150" y="30"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath isClosed="true" name="d2"><StraightVertex x="0" y="0"/><StraightVertex x="95" y="75"/><StraightVertex x="35" y="140"/></PointsPath>
+                    <PointsPath isClosed="true" name="d3"><StraightVertex x="35" y="140"/><StraightVertex x="110" y="170"/><StraightVertex x="60" y="200"/></PointsPath>
+                    <PointsPath isClosed="true" name="d4"><StraightVertex x="35" y="140"/><StraightVertex x="30" y="262"/><StraightVertex x="0" y="320"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="200" endY="200" name="Gradient">
+                            <GradientStop colorValue="E62A7590" position="0"/>
+                            <GradientStop colorValue="B0143F56" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mass" id="0:2026">
+                    <PointsPath isClosed="true" name="mass">
+                        <StraightVertex x="0" y="0"/>
+                        <StraightVertex x="360" y="0"/>
+                        <StraightVertex x="280" y="22"/>
+                        <StraightVertex x="220" y="56"/>
+                        <StraightVertex x="186" y="98"/>
+                        <StraightVertex x="132" y="122"/>
+                        <StraightVertex x="110" y="170"/>
+                        <StraightVertex x="60" y="200"/>
+                        <StraightVertex x="30" y="262"/>
+                        <StraightVertex x="0" y="320"/>
+                    </PointsPath>
+                    <Stroke thickness="1.5" join="round" name="Edge">
+                        <SolidColor colorValue="80BDF3FF" name="Color"/>
+                    </Stroke>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="220" endY="220" name="Gradient">
+                            <GradientStop colorValue="F01A4A62" position="0"/>
+                            <GradientStop colorValue="C01C5068" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <Node x="0" y="1200" scaleX="1.1" scaleY="-1.1" name="Ice BL" id="0:2030">
+                <Shape name="Ridges" id="0:2031">
+                    <PointsPath name="r1"><StraightVertex x="0" y="0"/><StraightVertex x="150" y="30"/><StraightVertex x="280" y="22"/></PointsPath>
+                    <PointsPath name="r2"><StraightVertex x="150" y="30"/><StraightVertex x="95" y="75"/><StraightVertex x="186" y="98"/></PointsPath>
+                    <PointsPath name="r3"><StraightVertex x="95" y="75"/><StraightVertex x="35" y="140"/><StraightVertex x="110" y="170"/></PointsPath>
+                    <PointsPath name="r4"><StraightVertex x="0" y="0"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath name="r5"><StraightVertex x="35" y="140"/><StraightVertex x="30" y="262"/></PointsPath>
+                    <PointsPath name="r6"><StraightVertex x="118" y="150"/><StraightVertex x="166" y="214"/></PointsPath>
+                    <Stroke thickness="1.2" join="round" cap="round" name="Ridge">
+                        <SolidColor colorValue="B3F0FDFF" name="Color"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="Spikes" id="0:2032">
+                    <PointsPath isClosed="true" name="s2"><StraightVertex x="118" y="150"/><StraightVertex x="166" y="214"/><StraightVertex x="100" y="172"/></PointsPath>
+                    <PointsPath isClosed="true" name="s3"><StraightVertex x="64" y="196"/><StraightVertex x="84" y="262"/><StraightVertex x="46" y="224"/></PointsPath>
+                    <PointsPath isClosed="true" name="s4"><StraightVertex x="250" y="30"/><StraightVertex x="330" y="62"/><StraightVertex x="240" y="44"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="120" startY="60" endX="250" endY="190" name="Gradient">
+                            <GradientStop colorValue="E6D8F7FF" position="0"/>
+                            <GradientStop colorValue="1A7FD8EC" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Bright Facets" id="0:2033">
+                    <PointsPath isClosed="true" name="b1"><StraightVertex x="0" y="0"/><StraightVertex x="360" y="0"/><StraightVertex x="150" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="b2"><StraightVertex x="95" y="75"/><StraightVertex x="186" y="98"/><StraightVertex x="132" y="122"/></PointsPath>
+                    <PointsPath isClosed="true" name="b3"><StraightVertex x="0" y="0"/><StraightVertex x="35" y="140"/><StraightVertex x="0" y="320"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="260" endY="200" name="Gradient">
+                            <GradientStop colorValue="F2E9FDFF" position="0"/>
+                            <GradientStop colorValue="66A8E6F2" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mid Facets" id="0:2034">
+                    <PointsPath isClosed="true" name="m1"><StraightVertex x="150" y="30"/><StraightVertex x="360" y="0"/><StraightVertex x="280" y="22"/></PointsPath>
+                    <PointsPath isClosed="true" name="m2"><StraightVertex x="150" y="30"/><StraightVertex x="280" y="22"/><StraightVertex x="220" y="56"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath isClosed="true" name="m3"><StraightVertex x="95" y="75"/><StraightVertex x="220" y="56"/><StraightVertex x="186" y="98"/></PointsPath>
+                    <PointsPath isClosed="true" name="m4"><StraightVertex x="95" y="75"/><StraightVertex x="132" y="122"/><StraightVertex x="110" y="170"/><StraightVertex x="35" y="140"/></PointsPath>
+                    <PointsPath isClosed="true" name="m5"><StraightVertex x="35" y="140"/><StraightVertex x="60" y="200"/><StraightVertex x="30" y="262"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="260" endY="220" name="Gradient">
+                            <GradientStop colorValue="D97ED8EA" position="0"/>
+                            <GradientStop colorValue="8C3F98B4" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Deep Facets" id="0:2035">
+                    <PointsPath isClosed="true" name="d1"><StraightVertex x="0" y="0"/><StraightVertex x="150" y="30"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath isClosed="true" name="d2"><StraightVertex x="0" y="0"/><StraightVertex x="95" y="75"/><StraightVertex x="35" y="140"/></PointsPath>
+                    <PointsPath isClosed="true" name="d3"><StraightVertex x="35" y="140"/><StraightVertex x="110" y="170"/><StraightVertex x="60" y="200"/></PointsPath>
+                    <PointsPath isClosed="true" name="d4"><StraightVertex x="35" y="140"/><StraightVertex x="30" y="262"/><StraightVertex x="0" y="320"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="200" endY="200" name="Gradient">
+                            <GradientStop colorValue="E62A7590" position="0"/>
+                            <GradientStop colorValue="B0143F56" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mass" id="0:2036">
+                    <PointsPath isClosed="true" name="mass">
+                        <StraightVertex x="0" y="0"/>
+                        <StraightVertex x="360" y="0"/>
+                        <StraightVertex x="280" y="22"/>
+                        <StraightVertex x="220" y="56"/>
+                        <StraightVertex x="186" y="98"/>
+                        <StraightVertex x="132" y="122"/>
+                        <StraightVertex x="110" y="170"/>
+                        <StraightVertex x="60" y="200"/>
+                        <StraightVertex x="30" y="262"/>
+                        <StraightVertex x="0" y="320"/>
+                    </PointsPath>
+                    <Stroke thickness="1.5" join="round" name="Edge">
+                        <SolidColor colorValue="80BDF3FF" name="Color"/>
+                    </Stroke>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="220" endY="220" name="Gradient">
+                            <GradientStop colorValue="F01A4A62" position="0"/>
+                            <GradientStop colorValue="C01C5068" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <Node x="1800" y="1200" scaleX="-0.85" scaleY="-0.85" name="Ice BR" id="0:2040">
+                <Shape name="Ridges" id="0:2041">
+                    <PointsPath name="r1"><StraightVertex x="0" y="0"/><StraightVertex x="150" y="30"/><StraightVertex x="280" y="22"/></PointsPath>
+                    <PointsPath name="r2"><StraightVertex x="150" y="30"/><StraightVertex x="95" y="75"/><StraightVertex x="186" y="98"/></PointsPath>
+                    <PointsPath name="r3"><StraightVertex x="95" y="75"/><StraightVertex x="35" y="140"/><StraightVertex x="110" y="170"/></PointsPath>
+                    <PointsPath name="r4"><StraightVertex x="0" y="0"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath name="r5"><StraightVertex x="35" y="140"/><StraightVertex x="30" y="262"/></PointsPath>
+                    <PointsPath name="r6"><StraightVertex x="205" y="70"/><StraightVertex x="268" y="152"/></PointsPath>
+                    <Stroke thickness="1.2" join="round" cap="round" name="Ridge">
+                        <SolidColor colorValue="B3F0FDFF" name="Color"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="Spikes" id="0:2042">
+                    <PointsPath isClosed="true" name="s1"><StraightVertex x="205" y="70"/><StraightVertex x="268" y="152"/><StraightVertex x="178" y="100"/></PointsPath>
+                    <PointsPath isClosed="true" name="s3"><StraightVertex x="64" y="196"/><StraightVertex x="84" y="262"/><StraightVertex x="46" y="224"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="120" startY="60" endX="250" endY="190" name="Gradient">
+                            <GradientStop colorValue="E6D8F7FF" position="0"/>
+                            <GradientStop colorValue="1A7FD8EC" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Bright Facets" id="0:2043">
+                    <PointsPath isClosed="true" name="b1"><StraightVertex x="0" y="0"/><StraightVertex x="360" y="0"/><StraightVertex x="150" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="b2"><StraightVertex x="95" y="75"/><StraightVertex x="186" y="98"/><StraightVertex x="132" y="122"/></PointsPath>
+                    <PointsPath isClosed="true" name="b3"><StraightVertex x="0" y="0"/><StraightVertex x="35" y="140"/><StraightVertex x="0" y="320"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="260" endY="200" name="Gradient">
+                            <GradientStop colorValue="F2E9FDFF" position="0"/>
+                            <GradientStop colorValue="66A8E6F2" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mid Facets" id="0:2044">
+                    <PointsPath isClosed="true" name="m1"><StraightVertex x="150" y="30"/><StraightVertex x="360" y="0"/><StraightVertex x="280" y="22"/></PointsPath>
+                    <PointsPath isClosed="true" name="m2"><StraightVertex x="150" y="30"/><StraightVertex x="280" y="22"/><StraightVertex x="220" y="56"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath isClosed="true" name="m3"><StraightVertex x="95" y="75"/><StraightVertex x="220" y="56"/><StraightVertex x="186" y="98"/></PointsPath>
+                    <PointsPath isClosed="true" name="m4"><StraightVertex x="95" y="75"/><StraightVertex x="132" y="122"/><StraightVertex x="110" y="170"/><StraightVertex x="35" y="140"/></PointsPath>
+                    <PointsPath isClosed="true" name="m5"><StraightVertex x="35" y="140"/><StraightVertex x="60" y="200"/><StraightVertex x="30" y="262"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="260" endY="220" name="Gradient">
+                            <GradientStop colorValue="D97ED8EA" position="0"/>
+                            <GradientStop colorValue="8C3F98B4" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Deep Facets" id="0:2045">
+                    <PointsPath isClosed="true" name="d1"><StraightVertex x="0" y="0"/><StraightVertex x="150" y="30"/><StraightVertex x="95" y="75"/></PointsPath>
+                    <PointsPath isClosed="true" name="d2"><StraightVertex x="0" y="0"/><StraightVertex x="95" y="75"/><StraightVertex x="35" y="140"/></PointsPath>
+                    <PointsPath isClosed="true" name="d3"><StraightVertex x="35" y="140"/><StraightVertex x="110" y="170"/><StraightVertex x="60" y="200"/></PointsPath>
+                    <PointsPath isClosed="true" name="d4"><StraightVertex x="35" y="140"/><StraightVertex x="30" y="262"/><StraightVertex x="0" y="320"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="200" endY="200" name="Gradient">
+                            <GradientStop colorValue="E62A7590" position="0"/>
+                            <GradientStop colorValue="B0143F56" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mass" id="0:2046">
+                    <PointsPath isClosed="true" name="mass">
+                        <StraightVertex x="0" y="0"/>
+                        <StraightVertex x="360" y="0"/>
+                        <StraightVertex x="280" y="22"/>
+                        <StraightVertex x="220" y="56"/>
+                        <StraightVertex x="186" y="98"/>
+                        <StraightVertex x="132" y="122"/>
+                        <StraightVertex x="110" y="170"/>
+                        <StraightVertex x="60" y="200"/>
+                        <StraightVertex x="30" y="262"/>
+                        <StraightVertex x="0" y="320"/>
+                    </PointsPath>
+                    <Stroke thickness="1.5" join="round" name="Edge">
+                        <SolidColor colorValue="80BDF3FF" name="Color"/>
+                    </Stroke>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="220" endY="220" name="Gradient">
+                            <GradientStop colorValue="F01A4A62" position="0"/>
+                            <GradientStop colorValue="C01C5068" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Edge bands: top band drawn once, bottom is the same band turned 180 degrees -->
+            <Node x="0" y="0" name="Ice Band Top" id="0:2050">
+                <Shape name="Profile" id="0:2051">
+                    <PointsPath name="profile">
+                        <StraightVertex x="0" y="40"/><StraightVertex x="70" y="22"/><StraightVertex x="130" y="48"/><StraightVertex x="200" y="26"/>
+                        <StraightVertex x="260" y="36"/><StraightVertex x="330" y="18"/><StraightVertex x="410" y="44"/><StraightVertex x="470" y="24"/>
+                        <StraightVertex x="540" y="30"/><StraightVertex x="610" y="14"/><StraightVertex x="690" y="38"/><StraightVertex x="760" y="20"/>
+                        <StraightVertex x="830" y="30"/><StraightVertex x="900" y="16"/><StraightVertex x="980" y="34"/><StraightVertex x="1040" y="22"/>
+                        <StraightVertex x="1120" y="42"/><StraightVertex x="1190" y="18"/><StraightVertex x="1260" y="30"/><StraightVertex x="1330" y="20"/>
+                        <StraightVertex x="1410" y="46"/><StraightVertex x="1480" y="24"/><StraightVertex x="1550" y="34"/><StraightVertex x="1620" y="16"/>
+                        <StraightVertex x="1690" y="40"/><StraightVertex x="1760" y="22"/><StraightVertex x="1800" y="36"/>
+                    </PointsPath>
+                    <Stroke thickness="5" join="round" name="Glow">
+                        <SolidColor colorValue="5952D2EA" name="Color"/>
+                        <Feather strength="6" name="Feather"/>
+                    </Stroke>
+                    <Stroke thickness="1.3" join="round" name="Edge">
+                        <SolidColor colorValue="A6DDF8FF" name="Color"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="Light Facets" id="0:2052">
+                    <PointsPath isClosed="true" name="l0"><StraightVertex x="0" y="0"/><StraightVertex x="70" y="0"/><StraightVertex x="70" y="22"/></PointsPath>
+                    <PointsPath isClosed="true" name="l2"><StraightVertex x="130" y="0"/><StraightVertex x="200" y="0"/><StraightVertex x="200" y="26"/></PointsPath>
+                    <PointsPath isClosed="true" name="l4"><StraightVertex x="260" y="0"/><StraightVertex x="330" y="0"/><StraightVertex x="330" y="18"/></PointsPath>
+                    <PointsPath isClosed="true" name="l6"><StraightVertex x="410" y="0"/><StraightVertex x="470" y="0"/><StraightVertex x="470" y="24"/></PointsPath>
+                    <PointsPath isClosed="true" name="l8"><StraightVertex x="540" y="0"/><StraightVertex x="610" y="0"/><StraightVertex x="610" y="14"/></PointsPath>
+                    <PointsPath isClosed="true" name="l10"><StraightVertex x="690" y="0"/><StraightVertex x="760" y="0"/><StraightVertex x="760" y="20"/></PointsPath>
+                    <PointsPath isClosed="true" name="l12"><StraightVertex x="830" y="0"/><StraightVertex x="900" y="0"/><StraightVertex x="900" y="16"/></PointsPath>
+                    <PointsPath isClosed="true" name="l14"><StraightVertex x="980" y="0"/><StraightVertex x="1040" y="0"/><StraightVertex x="1040" y="22"/></PointsPath>
+                    <PointsPath isClosed="true" name="l16"><StraightVertex x="1120" y="0"/><StraightVertex x="1190" y="0"/><StraightVertex x="1190" y="18"/></PointsPath>
+                    <PointsPath isClosed="true" name="l18"><StraightVertex x="1260" y="0"/><StraightVertex x="1330" y="0"/><StraightVertex x="1330" y="20"/></PointsPath>
+                    <PointsPath isClosed="true" name="l20"><StraightVertex x="1410" y="0"/><StraightVertex x="1480" y="0"/><StraightVertex x="1480" y="24"/></PointsPath>
+                    <PointsPath isClosed="true" name="l22"><StraightVertex x="1550" y="0"/><StraightVertex x="1620" y="0"/><StraightVertex x="1620" y="16"/></PointsPath>
+                    <PointsPath isClosed="true" name="l24"><StraightVertex x="1690" y="0"/><StraightVertex x="1760" y="0"/><StraightVertex x="1760" y="22"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="0" endY="30" name="Gradient">
+                            <GradientStop colorValue="D9D2F5FD" position="0"/>
+                            <GradientStop colorValue="3388D8EA" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mid Facets" id="0:2053">
+                    <PointsPath isClosed="true" name="m1"><StraightVertex x="70" y="0"/><StraightVertex x="70" y="22"/><StraightVertex x="130" y="48"/></PointsPath>
+                    <PointsPath isClosed="true" name="m3"><StraightVertex x="200" y="0"/><StraightVertex x="200" y="26"/><StraightVertex x="260" y="36"/></PointsPath>
+                    <PointsPath isClosed="true" name="m5"><StraightVertex x="330" y="0"/><StraightVertex x="330" y="18"/><StraightVertex x="410" y="44"/></PointsPath>
+                    <PointsPath isClosed="true" name="m7"><StraightVertex x="470" y="0"/><StraightVertex x="470" y="24"/><StraightVertex x="540" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="m9"><StraightVertex x="610" y="0"/><StraightVertex x="610" y="14"/><StraightVertex x="690" y="38"/></PointsPath>
+                    <PointsPath isClosed="true" name="m11"><StraightVertex x="760" y="0"/><StraightVertex x="760" y="20"/><StraightVertex x="830" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="m13"><StraightVertex x="900" y="0"/><StraightVertex x="900" y="16"/><StraightVertex x="980" y="34"/></PointsPath>
+                    <PointsPath isClosed="true" name="m15"><StraightVertex x="1040" y="0"/><StraightVertex x="1040" y="22"/><StraightVertex x="1120" y="42"/></PointsPath>
+                    <PointsPath isClosed="true" name="m17"><StraightVertex x="1190" y="0"/><StraightVertex x="1190" y="18"/><StraightVertex x="1260" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="m19"><StraightVertex x="1330" y="0"/><StraightVertex x="1330" y="20"/><StraightVertex x="1410" y="46"/></PointsPath>
+                    <PointsPath isClosed="true" name="m21"><StraightVertex x="1480" y="0"/><StraightVertex x="1480" y="24"/><StraightVertex x="1550" y="34"/></PointsPath>
+                    <PointsPath isClosed="true" name="m23"><StraightVertex x="1620" y="0"/><StraightVertex x="1620" y="16"/><StraightVertex x="1690" y="40"/></PointsPath>
+                    <PointsPath isClosed="true" name="m25"><StraightVertex x="1760" y="0"/><StraightVertex x="1760" y="22"/><StraightVertex x="1800" y="36"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="0" endY="46" name="Gradient">
+                            <GradientStop colorValue="B35CBCD4" position="0"/>
+                            <GradientStop colorValue="66307E98" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Base" id="0:2054">
+                    <PointsPath isClosed="true" name="base">
+                        <StraightVertex x="0" y="0"/><StraightVertex x="1800" y="0"/>
+                        <StraightVertex x="1800" y="36"/><StraightVertex x="1760" y="22"/><StraightVertex x="1690" y="40"/><StraightVertex x="1620" y="16"/>
+                        <StraightVertex x="1550" y="34"/><StraightVertex x="1480" y="24"/><StraightVertex x="1410" y="46"/><StraightVertex x="1330" y="20"/>
+                        <StraightVertex x="1260" y="30"/><StraightVertex x="1190" y="18"/><StraightVertex x="1120" y="42"/><StraightVertex x="1040" y="22"/>
+                        <StraightVertex x="980" y="34"/><StraightVertex x="900" y="16"/><StraightVertex x="830" y="30"/><StraightVertex x="760" y="20"/>
+                        <StraightVertex x="690" y="38"/><StraightVertex x="610" y="14"/><StraightVertex x="540" y="30"/><StraightVertex x="470" y="24"/>
+                        <StraightVertex x="410" y="44"/><StraightVertex x="330" y="18"/><StraightVertex x="260" y="36"/><StraightVertex x="200" y="26"/>
+                        <StraightVertex x="130" y="48"/><StraightVertex x="70" y="22"/><StraightVertex x="0" y="40"/>
+                    </PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="0" endY="48" name="Gradient">
+                            <GradientStop colorValue="F0184A60" position="0"/>
+                            <GradientStop colorValue="B0236A80" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <Node x="1800" y="1200" rotation="3.1415927" name="Ice Band Bottom" id="0:2055">
+                <Shape name="Profile" id="0:2056">
+                    <PointsPath name="profile">
+                        <StraightVertex x="0" y="40"/><StraightVertex x="70" y="22"/><StraightVertex x="130" y="48"/><StraightVertex x="200" y="26"/>
+                        <StraightVertex x="260" y="36"/><StraightVertex x="330" y="18"/><StraightVertex x="410" y="44"/><StraightVertex x="470" y="24"/>
+                        <StraightVertex x="540" y="30"/><StraightVertex x="610" y="14"/><StraightVertex x="690" y="38"/><StraightVertex x="760" y="20"/>
+                        <StraightVertex x="830" y="30"/><StraightVertex x="900" y="16"/><StraightVertex x="980" y="34"/><StraightVertex x="1040" y="22"/>
+                        <StraightVertex x="1120" y="42"/><StraightVertex x="1190" y="18"/><StraightVertex x="1260" y="30"/><StraightVertex x="1330" y="20"/>
+                        <StraightVertex x="1410" y="46"/><StraightVertex x="1480" y="24"/><StraightVertex x="1550" y="34"/><StraightVertex x="1620" y="16"/>
+                        <StraightVertex x="1690" y="40"/><StraightVertex x="1760" y="22"/><StraightVertex x="1800" y="36"/>
+                    </PointsPath>
+                    <Stroke thickness="5" join="round" name="Glow">
+                        <SolidColor colorValue="5952D2EA" name="Color"/>
+                        <Feather strength="6" name="Feather"/>
+                    </Stroke>
+                    <Stroke thickness="1.3" join="round" name="Edge">
+                        <SolidColor colorValue="A6DDF8FF" name="Color"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="Light Facets" id="0:2057">
+                    <PointsPath isClosed="true" name="l0"><StraightVertex x="0" y="0"/><StraightVertex x="70" y="0"/><StraightVertex x="70" y="22"/></PointsPath>
+                    <PointsPath isClosed="true" name="l2"><StraightVertex x="130" y="0"/><StraightVertex x="200" y="0"/><StraightVertex x="200" y="26"/></PointsPath>
+                    <PointsPath isClosed="true" name="l4"><StraightVertex x="260" y="0"/><StraightVertex x="330" y="0"/><StraightVertex x="330" y="18"/></PointsPath>
+                    <PointsPath isClosed="true" name="l6"><StraightVertex x="410" y="0"/><StraightVertex x="470" y="0"/><StraightVertex x="470" y="24"/></PointsPath>
+                    <PointsPath isClosed="true" name="l8"><StraightVertex x="540" y="0"/><StraightVertex x="610" y="0"/><StraightVertex x="610" y="14"/></PointsPath>
+                    <PointsPath isClosed="true" name="l10"><StraightVertex x="690" y="0"/><StraightVertex x="760" y="0"/><StraightVertex x="760" y="20"/></PointsPath>
+                    <PointsPath isClosed="true" name="l12"><StraightVertex x="830" y="0"/><StraightVertex x="900" y="0"/><StraightVertex x="900" y="16"/></PointsPath>
+                    <PointsPath isClosed="true" name="l14"><StraightVertex x="980" y="0"/><StraightVertex x="1040" y="0"/><StraightVertex x="1040" y="22"/></PointsPath>
+                    <PointsPath isClosed="true" name="l16"><StraightVertex x="1120" y="0"/><StraightVertex x="1190" y="0"/><StraightVertex x="1190" y="18"/></PointsPath>
+                    <PointsPath isClosed="true" name="l18"><StraightVertex x="1260" y="0"/><StraightVertex x="1330" y="0"/><StraightVertex x="1330" y="20"/></PointsPath>
+                    <PointsPath isClosed="true" name="l20"><StraightVertex x="1410" y="0"/><StraightVertex x="1480" y="0"/><StraightVertex x="1480" y="24"/></PointsPath>
+                    <PointsPath isClosed="true" name="l22"><StraightVertex x="1550" y="0"/><StraightVertex x="1620" y="0"/><StraightVertex x="1620" y="16"/></PointsPath>
+                    <PointsPath isClosed="true" name="l24"><StraightVertex x="1690" y="0"/><StraightVertex x="1760" y="0"/><StraightVertex x="1760" y="22"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="0" endY="30" name="Gradient">
+                            <GradientStop colorValue="D9D2F5FD" position="0"/>
+                            <GradientStop colorValue="3388D8EA" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mid Facets" id="0:2058">
+                    <PointsPath isClosed="true" name="m1"><StraightVertex x="70" y="0"/><StraightVertex x="70" y="22"/><StraightVertex x="130" y="48"/></PointsPath>
+                    <PointsPath isClosed="true" name="m3"><StraightVertex x="200" y="0"/><StraightVertex x="200" y="26"/><StraightVertex x="260" y="36"/></PointsPath>
+                    <PointsPath isClosed="true" name="m5"><StraightVertex x="330" y="0"/><StraightVertex x="330" y="18"/><StraightVertex x="410" y="44"/></PointsPath>
+                    <PointsPath isClosed="true" name="m7"><StraightVertex x="470" y="0"/><StraightVertex x="470" y="24"/><StraightVertex x="540" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="m9"><StraightVertex x="610" y="0"/><StraightVertex x="610" y="14"/><StraightVertex x="690" y="38"/></PointsPath>
+                    <PointsPath isClosed="true" name="m11"><StraightVertex x="760" y="0"/><StraightVertex x="760" y="20"/><StraightVertex x="830" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="m13"><StraightVertex x="900" y="0"/><StraightVertex x="900" y="16"/><StraightVertex x="980" y="34"/></PointsPath>
+                    <PointsPath isClosed="true" name="m15"><StraightVertex x="1040" y="0"/><StraightVertex x="1040" y="22"/><StraightVertex x="1120" y="42"/></PointsPath>
+                    <PointsPath isClosed="true" name="m17"><StraightVertex x="1190" y="0"/><StraightVertex x="1190" y="18"/><StraightVertex x="1260" y="30"/></PointsPath>
+                    <PointsPath isClosed="true" name="m19"><StraightVertex x="1330" y="0"/><StraightVertex x="1330" y="20"/><StraightVertex x="1410" y="46"/></PointsPath>
+                    <PointsPath isClosed="true" name="m21"><StraightVertex x="1480" y="0"/><StraightVertex x="1480" y="24"/><StraightVertex x="1550" y="34"/></PointsPath>
+                    <PointsPath isClosed="true" name="m23"><StraightVertex x="1620" y="0"/><StraightVertex x="1620" y="16"/><StraightVertex x="1690" y="40"/></PointsPath>
+                    <PointsPath isClosed="true" name="m25"><StraightVertex x="1760" y="0"/><StraightVertex x="1760" y="22"/><StraightVertex x="1800" y="36"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="0" endY="46" name="Gradient">
+                            <GradientStop colorValue="B35CBCD4" position="0"/>
+                            <GradientStop colorValue="66307E98" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Base" id="0:2059">
+                    <PointsPath isClosed="true" name="base">
+                        <StraightVertex x="0" y="0"/><StraightVertex x="1800" y="0"/>
+                        <StraightVertex x="1800" y="36"/><StraightVertex x="1760" y="22"/><StraightVertex x="1690" y="40"/><StraightVertex x="1620" y="16"/>
+                        <StraightVertex x="1550" y="34"/><StraightVertex x="1480" y="24"/><StraightVertex x="1410" y="46"/><StraightVertex x="1330" y="20"/>
+                        <StraightVertex x="1260" y="30"/><StraightVertex x="1190" y="18"/><StraightVertex x="1120" y="42"/><StraightVertex x="1040" y="22"/>
+                        <StraightVertex x="980" y="34"/><StraightVertex x="900" y="16"/><StraightVertex x="830" y="30"/><StraightVertex x="760" y="20"/>
+                        <StraightVertex x="690" y="38"/><StraightVertex x="610" y="14"/><StraightVertex x="540" y="30"/><StraightVertex x="470" y="24"/>
+                        <StraightVertex x="410" y="44"/><StraightVertex x="330" y="18"/><StraightVertex x="260" y="36"/><StraightVertex x="200" y="26"/>
+                        <StraightVertex x="130" y="48"/><StraightVertex x="70" y="22"/><StraightVertex x="0" y="40"/>
+                    </PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="0" endY="48" name="Gradient">
+                            <GradientStop colorValue="F0184A60" position="0"/>
+                            <GradientStop colorValue="B0236A80" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Side bands: left drawn once, right is the same band turned 180 degrees -->
+            <Node x="0" y="0" name="Ice Band Left" id="0:2060">
+                <Shape name="Profile" id="0:2061">
+                    <PointsPath name="profile">
+                        <StraightVertex x="34" y="0"/><StraightVertex x="18" y="60"/><StraightVertex x="40" y="120"/><StraightVertex x="22" y="190"/>
+                        <StraightVertex x="44" y="250"/><StraightVertex x="16" y="320"/><StraightVertex x="30" y="390"/><StraightVertex x="20" y="450"/>
+                        <StraightVertex x="46" y="520"/><StraightVertex x="24" y="590"/><StraightVertex x="36" y="650"/><StraightVertex x="14" y="720"/>
+                        <StraightVertex x="42" y="790"/><StraightVertex x="22" y="860"/><StraightVertex x="32" y="930"/><StraightVertex x="18" y="1000"/>
+                        <StraightVertex x="44" y="1070"/><StraightVertex x="24" y="1130"/><StraightVertex x="36" y="1200"/>
+                    </PointsPath>
+                    <Stroke thickness="5" join="round" name="Glow">
+                        <SolidColor colorValue="5952D2EA" name="Color"/>
+                        <Feather strength="6" name="Feather"/>
+                    </Stroke>
+                    <Stroke thickness="1.3" join="round" name="Edge">
+                        <SolidColor colorValue="A6DDF8FF" name="Color"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="Light Facets" id="0:2062">
+                    <PointsPath isClosed="true" name="l0"><StraightVertex x="0" y="0"/><StraightVertex x="0" y="60"/><StraightVertex x="18" y="60"/></PointsPath>
+                    <PointsPath isClosed="true" name="l2"><StraightVertex x="0" y="120"/><StraightVertex x="0" y="190"/><StraightVertex x="22" y="190"/></PointsPath>
+                    <PointsPath isClosed="true" name="l4"><StraightVertex x="0" y="250"/><StraightVertex x="0" y="320"/><StraightVertex x="16" y="320"/></PointsPath>
+                    <PointsPath isClosed="true" name="l6"><StraightVertex x="0" y="390"/><StraightVertex x="0" y="450"/><StraightVertex x="20" y="450"/></PointsPath>
+                    <PointsPath isClosed="true" name="l8"><StraightVertex x="0" y="520"/><StraightVertex x="0" y="590"/><StraightVertex x="24" y="590"/></PointsPath>
+                    <PointsPath isClosed="true" name="l10"><StraightVertex x="0" y="650"/><StraightVertex x="0" y="720"/><StraightVertex x="14" y="720"/></PointsPath>
+                    <PointsPath isClosed="true" name="l12"><StraightVertex x="0" y="790"/><StraightVertex x="0" y="860"/><StraightVertex x="22" y="860"/></PointsPath>
+                    <PointsPath isClosed="true" name="l14"><StraightVertex x="0" y="930"/><StraightVertex x="0" y="1000"/><StraightVertex x="18" y="1000"/></PointsPath>
+                    <PointsPath isClosed="true" name="l16"><StraightVertex x="0" y="1070"/><StraightVertex x="0" y="1130"/><StraightVertex x="24" y="1130"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="30" endY="0" name="Gradient">
+                            <GradientStop colorValue="D9D2F5FD" position="0"/>
+                            <GradientStop colorValue="3388D8EA" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mid Facets" id="0:2063">
+                    <PointsPath isClosed="true" name="m1"><StraightVertex x="0" y="60"/><StraightVertex x="18" y="60"/><StraightVertex x="40" y="120"/></PointsPath>
+                    <PointsPath isClosed="true" name="m3"><StraightVertex x="0" y="190"/><StraightVertex x="22" y="190"/><StraightVertex x="44" y="250"/></PointsPath>
+                    <PointsPath isClosed="true" name="m5"><StraightVertex x="0" y="320"/><StraightVertex x="16" y="320"/><StraightVertex x="30" y="390"/></PointsPath>
+                    <PointsPath isClosed="true" name="m7"><StraightVertex x="0" y="450"/><StraightVertex x="20" y="450"/><StraightVertex x="46" y="520"/></PointsPath>
+                    <PointsPath isClosed="true" name="m9"><StraightVertex x="0" y="590"/><StraightVertex x="24" y="590"/><StraightVertex x="36" y="650"/></PointsPath>
+                    <PointsPath isClosed="true" name="m11"><StraightVertex x="0" y="720"/><StraightVertex x="14" y="720"/><StraightVertex x="42" y="790"/></PointsPath>
+                    <PointsPath isClosed="true" name="m13"><StraightVertex x="0" y="860"/><StraightVertex x="22" y="860"/><StraightVertex x="32" y="930"/></PointsPath>
+                    <PointsPath isClosed="true" name="m15"><StraightVertex x="0" y="1000"/><StraightVertex x="18" y="1000"/><StraightVertex x="44" y="1070"/></PointsPath>
+                    <PointsPath isClosed="true" name="m17"><StraightVertex x="0" y="1130"/><StraightVertex x="24" y="1130"/><StraightVertex x="36" y="1200"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="46" endY="0" name="Gradient">
+                            <GradientStop colorValue="B35CBCD4" position="0"/>
+                            <GradientStop colorValue="66307E98" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Base" id="0:2064">
+                    <PointsPath isClosed="true" name="base">
+                        <StraightVertex x="0" y="0"/>
+                        <StraightVertex x="34" y="0"/><StraightVertex x="18" y="60"/><StraightVertex x="40" y="120"/><StraightVertex x="22" y="190"/>
+                        <StraightVertex x="44" y="250"/><StraightVertex x="16" y="320"/><StraightVertex x="30" y="390"/><StraightVertex x="20" y="450"/>
+                        <StraightVertex x="46" y="520"/><StraightVertex x="24" y="590"/><StraightVertex x="36" y="650"/><StraightVertex x="14" y="720"/>
+                        <StraightVertex x="42" y="790"/><StraightVertex x="22" y="860"/><StraightVertex x="32" y="930"/><StraightVertex x="18" y="1000"/>
+                        <StraightVertex x="44" y="1070"/><StraightVertex x="24" y="1130"/><StraightVertex x="36" y="1200"/>
+                        <StraightVertex x="0" y="1200"/>
+                    </PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="48" endY="0" name="Gradient">
+                            <GradientStop colorValue="F0184A60" position="0"/>
+                            <GradientStop colorValue="B0236A80" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <Node x="1800" y="1200" rotation="3.1415927" name="Ice Band Right" id="0:2065">
+                <Shape name="Profile" id="0:2066">
+                    <PointsPath name="profile">
+                        <StraightVertex x="34" y="0"/><StraightVertex x="18" y="60"/><StraightVertex x="40" y="120"/><StraightVertex x="22" y="190"/>
+                        <StraightVertex x="44" y="250"/><StraightVertex x="16" y="320"/><StraightVertex x="30" y="390"/><StraightVertex x="20" y="450"/>
+                        <StraightVertex x="46" y="520"/><StraightVertex x="24" y="590"/><StraightVertex x="36" y="650"/><StraightVertex x="14" y="720"/>
+                        <StraightVertex x="42" y="790"/><StraightVertex x="22" y="860"/><StraightVertex x="32" y="930"/><StraightVertex x="18" y="1000"/>
+                        <StraightVertex x="44" y="1070"/><StraightVertex x="24" y="1130"/><StraightVertex x="36" y="1200"/>
+                    </PointsPath>
+                    <Stroke thickness="5" join="round" name="Glow">
+                        <SolidColor colorValue="5952D2EA" name="Color"/>
+                        <Feather strength="6" name="Feather"/>
+                    </Stroke>
+                    <Stroke thickness="1.3" join="round" name="Edge">
+                        <SolidColor colorValue="A6DDF8FF" name="Color"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="Light Facets" id="0:2067">
+                    <PointsPath isClosed="true" name="l0"><StraightVertex x="0" y="0"/><StraightVertex x="0" y="60"/><StraightVertex x="18" y="60"/></PointsPath>
+                    <PointsPath isClosed="true" name="l2"><StraightVertex x="0" y="120"/><StraightVertex x="0" y="190"/><StraightVertex x="22" y="190"/></PointsPath>
+                    <PointsPath isClosed="true" name="l4"><StraightVertex x="0" y="250"/><StraightVertex x="0" y="320"/><StraightVertex x="16" y="320"/></PointsPath>
+                    <PointsPath isClosed="true" name="l6"><StraightVertex x="0" y="390"/><StraightVertex x="0" y="450"/><StraightVertex x="20" y="450"/></PointsPath>
+                    <PointsPath isClosed="true" name="l8"><StraightVertex x="0" y="520"/><StraightVertex x="0" y="590"/><StraightVertex x="24" y="590"/></PointsPath>
+                    <PointsPath isClosed="true" name="l10"><StraightVertex x="0" y="650"/><StraightVertex x="0" y="720"/><StraightVertex x="14" y="720"/></PointsPath>
+                    <PointsPath isClosed="true" name="l12"><StraightVertex x="0" y="790"/><StraightVertex x="0" y="860"/><StraightVertex x="22" y="860"/></PointsPath>
+                    <PointsPath isClosed="true" name="l14"><StraightVertex x="0" y="930"/><StraightVertex x="0" y="1000"/><StraightVertex x="18" y="1000"/></PointsPath>
+                    <PointsPath isClosed="true" name="l16"><StraightVertex x="0" y="1070"/><StraightVertex x="0" y="1130"/><StraightVertex x="24" y="1130"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="30" endY="0" name="Gradient">
+                            <GradientStop colorValue="D9D2F5FD" position="0"/>
+                            <GradientStop colorValue="3388D8EA" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Mid Facets" id="0:2068">
+                    <PointsPath isClosed="true" name="m1"><StraightVertex x="0" y="60"/><StraightVertex x="18" y="60"/><StraightVertex x="40" y="120"/></PointsPath>
+                    <PointsPath isClosed="true" name="m3"><StraightVertex x="0" y="190"/><StraightVertex x="22" y="190"/><StraightVertex x="44" y="250"/></PointsPath>
+                    <PointsPath isClosed="true" name="m5"><StraightVertex x="0" y="320"/><StraightVertex x="16" y="320"/><StraightVertex x="30" y="390"/></PointsPath>
+                    <PointsPath isClosed="true" name="m7"><StraightVertex x="0" y="450"/><StraightVertex x="20" y="450"/><StraightVertex x="46" y="520"/></PointsPath>
+                    <PointsPath isClosed="true" name="m9"><StraightVertex x="0" y="590"/><StraightVertex x="24" y="590"/><StraightVertex x="36" y="650"/></PointsPath>
+                    <PointsPath isClosed="true" name="m11"><StraightVertex x="0" y="720"/><StraightVertex x="14" y="720"/><StraightVertex x="42" y="790"/></PointsPath>
+                    <PointsPath isClosed="true" name="m13"><StraightVertex x="0" y="860"/><StraightVertex x="22" y="860"/><StraightVertex x="32" y="930"/></PointsPath>
+                    <PointsPath isClosed="true" name="m15"><StraightVertex x="0" y="1000"/><StraightVertex x="18" y="1000"/><StraightVertex x="44" y="1070"/></PointsPath>
+                    <PointsPath isClosed="true" name="m17"><StraightVertex x="0" y="1130"/><StraightVertex x="24" y="1130"/><StraightVertex x="36" y="1200"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="46" endY="0" name="Gradient">
+                            <GradientStop colorValue="B35CBCD4" position="0"/>
+                            <GradientStop colorValue="66307E98" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="Base" id="0:2069">
+                    <PointsPath isClosed="true" name="base">
+                        <StraightVertex x="0" y="0"/>
+                        <StraightVertex x="34" y="0"/><StraightVertex x="18" y="60"/><StraightVertex x="40" y="120"/><StraightVertex x="22" y="190"/>
+                        <StraightVertex x="44" y="250"/><StraightVertex x="16" y="320"/><StraightVertex x="30" y="390"/><StraightVertex x="20" y="450"/>
+                        <StraightVertex x="46" y="520"/><StraightVertex x="24" y="590"/><StraightVertex x="36" y="650"/><StraightVertex x="14" y="720"/>
+                        <StraightVertex x="42" y="790"/><StraightVertex x="22" y="860"/><StraightVertex x="32" y="930"/><StraightVertex x="18" y="1000"/>
+                        <StraightVertex x="44" y="1070"/><StraightVertex x="24" y="1130"/><StraightVertex x="36" y="1200"/>
+                        <StraightVertex x="0" y="1200"/>
+                    </PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="0" startY="0" endX="48" endY="0" name="Gradient">
+                            <GradientStop colorValue="F0184A60" position="0"/>
+                            <GradientStop colorValue="B0236A80" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+
+        <!-- ============================== FROST HAZE ============================== -->
+        <Node name="Frost Haze" id="0:2070">
+            <Shape x="40" y="40" name="Haze TL" id="0:2071">
+                <Ellipse width="520" height="520" name="Path"/>
+                <Fill fillRule="clockwise" name="Fill">
+                    <SolidColor colorValue="38BDEFFF" name="Color"/>
+                    <Feather strength="90" name="Feather"/>
+                </Fill>
+            </Shape>
+            <Shape x="1764" y="36" name="Haze TR" id="0:2072">
+                <Ellipse width="460" height="460" name="Path"/>
+                <Fill fillRule="clockwise" name="Fill">
+                    <SolidColor colorValue="33BDEFFF" name="Color"/>
+                    <Feather strength="90" name="Feather"/>
+                </Fill>
+            </Shape>
+            <Shape x="44" y="1156" name="Haze BL" id="0:2073">
+                <Ellipse width="560" height="560" name="Path"/>
+                <Fill fillRule="clockwise" name="Fill">
+                    <SolidColor colorValue="38BDEFFF" name="Color"/>
+                    <Feather strength="90" name="Feather"/>
+                </Fill>
+            </Shape>
+            <Shape x="1766" y="1166" name="Haze BR" id="0:2074">
+                <Ellipse width="440" height="440" name="Path"/>
+                <Fill fillRule="clockwise" name="Fill">
+                    <SolidColor colorValue="33BDEFFF" name="Color"/>
+                    <Feather strength="90" name="Feather"/>
+                </Fill>
+            </Shape>
+            <Shape x="900" y="600" name="Haze Edge" id="0:2075">
+                <Rectangle width="1800" height="1200" name="Path"/>
+                <Stroke thickness="150" name="Mist">
+                    <SolidColor colorValue="229ADCEC" name="Color"/>
+                    <Feather strength="60" name="Feather"/>
+                </Stroke>
+            </Shape>
+        </Node>
+
+        <!-- ============================== INSULATED RIM ============================== -->
+        <Node name="Rim" id="0:2080">
+            <Shape name="Rim Lights" id="0:2081">
+                <Rectangle x="500" y="80" width="54" height="5" cornerRadiusTL="2.5" name="t1"/>
+                <Rectangle x="900" y="80" width="54" height="5" cornerRadiusTL="2.5" name="t2"/>
+                <Rectangle x="1300" y="80" width="54" height="5" cornerRadiusTL="2.5" name="t3"/>
+                <Rectangle x="500" y="1120" width="54" height="5" cornerRadiusTL="2.5" name="b1"/>
+                <Rectangle x="900" y="1120" width="54" height="5" cornerRadiusTL="2.5" name="b2"/>
+                <Rectangle x="1300" y="1120" width="54" height="5" cornerRadiusTL="2.5" name="b3"/>
+                <Rectangle x="80" y="360" width="5" height="54" cornerRadiusTL="2.5" name="l1"/>
+                <Rectangle x="80" y="600" width="5" height="54" cornerRadiusTL="2.5" name="l2"/>
+                <Rectangle x="80" y="840" width="5" height="54" cornerRadiusTL="2.5" name="l3"/>
+                <Rectangle x="1720" y="360" width="5" height="54" cornerRadiusTL="2.5" name="r1"/>
+                <Rectangle x="1720" y="600" width="5" height="54" cornerRadiusTL="2.5" name="r2"/>
+                <Rectangle x="1720" y="840" width="5" height="54" cornerRadiusTL="2.5" name="r3"/>
+                <Fill fillRule="clockwise" name="Glow">
+                    <SolidColor colorValue="CC3FE2F6" name="Color"/>
+                    <Feather strength="10" name="Feather"/>
+                </Fill>
+                <Fill name="Core">
+                    <SolidColor colorValue="FFC8FBFF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="900" y="600" name="Rim Inner Line" id="0:2082">
+                <Rectangle width="1600" height="1000" cornerRadiusTL="46" name="Path"/>
+                <Stroke thickness="9" name="Glow">
+                    <SolidColor colorValue="B32FD8F0" name="Color"/>
+                    <Feather strength="12" name="Feather"/>
+                </Stroke>
+                <Stroke thickness="2" name="Crisp">
+                    <SolidColor colorValue="FF8AF6FF" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="900" y="600" name="Rim Outer Line" id="0:2083">
+                <Rectangle width="1680" height="1080" cornerRadiusTL="82" name="Path"/>
+                <Stroke thickness="5" name="Glow">
+                    <SolidColor colorValue="6629C6E2" name="Color"/>
+                    <Feather strength="8" name="Feather"/>
+                </Stroke>
+                <Stroke thickness="1.5" name="Crisp">
+                    <SolidColor colorValue="B35FD8EC" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="900" y="600" name="Rim Insulation" id="0:2084">
+                <Rectangle width="1640" height="1040" cornerRadiusTL="64" name="Path"/>
+                <Stroke thickness="34" name="Bed">
+                    <SolidColor colorValue="FF040A12" name="Color"/>
+                </Stroke>
+                <Stroke thickness="24" name="Pads">
+                    <LinearGradient startX="0" startY="-520" endX="0" endY="520" name="Gradient">
+                        <GradientStop colorValue="FF1B3A4E" position="0"/>
+                        <GradientStop colorValue="FF11283A" position="0.5"/>
+                        <GradientStop colorValue="FF1B3A4E" position="1"/>
+                    </LinearGradient>
+                    <DashPath name="Segments">
+                        <Dash length="44" name="On"/>
+                        <Dash length="5" name="Off"/>
+                    </DashPath>
+                </Stroke>
+                <Stroke thickness="1" name="Seam">
+                    <SolidColor colorValue="4D7FD6EA" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="900" y="600" name="Rim Spill" id="0:2085">
+                <Rectangle width="1572" height="972" cornerRadiusTL="36" name="Path"/>
+                <Stroke thickness="46" name="Spill">
+                    <SolidColor colorValue="3329C4DE" name="Color"/>
+                    <Feather strength="34" name="Feather"/>
+                </Stroke>
+            </Shape>
+        </Node>
+
+        <!-- ============================== VIGNETTE ============================== -->
+        <Shape x="900" y="600" name="Vignette" id="0:2090">
+            <Rectangle width="1800" height="1200" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="1060" endY="0" name="Gradient">
+                    <GradientStop colorValue="00000000" position="0"/>
+                    <GradientStop colorValue="00000000" position="0.5"/>
+                    <GradientStop colorValue="A6010308" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+
+        <!-- ============================== CALIBRATION PLATFORM (centre 900,600) ============================== -->
+        <Node x="900" y="600" scaleX="0.93" scaleY="0.93" name="Calibration" id="0:2100">
+            <Shape name="Core Dot" id="0:2101">
+                <Ellipse width="8" height="8" name="Path"/>
+                <Fill fillRule="clockwise" name="Glow">
+                    <SolidColor colorValue="CC4FE6F6" name="Color"/>
+                    <Feather strength="8" name="Feather"/>
+                </Fill>
+                <Fill name="Core">
+                    <SolidColor colorValue="FFD2FAFF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Core Ring" id="0:2102">
+                <Ellipse width="24" height="24" name="Path"/>
+                <Stroke thickness="1.5" name="Stroke">
+                    <SolidColor colorValue="CC5FE6F2" name="Color"/>
+                    <DashPath name="Dashes">
+                        <Dash length="0.2" lengthIsPercentage="true" name="On"/>
+                        <Dash length="0.05" lengthIsPercentage="true" name="Off"/>
+                    </DashPath>
+                </Stroke>
+            </Shape>
+            <Shape name="Crosshair" id="0:2103">
+                <Rectangle x="0" y="-75" width="2" height="70" name="n"/>
+                <Rectangle x="0" y="75" width="2" height="70" name="s"/>
+                <Rectangle x="-75" y="0" width="70" height="2" name="w"/>
+                <Rectangle x="75" y="0" width="70" height="2" name="e"/>
+                <Rectangle x="0" y="-378" width="2" height="30" name="n2"/>
+                <Rectangle x="0" y="378" width="2" height="30" name="s2"/>
+                <Rectangle x="-378" y="0" width="30" height="2" name="w2"/>
+                <Rectangle x="378" y="0" width="30" height="2" name="e2"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="A650DDEA" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Alignment Tabs" id="0:2104">
+                <Rectangle x="0" y="-350" width="30" height="7" cornerRadiusTL="2" name="n"/>
+                <Rectangle x="0" y="350" width="30" height="7" cornerRadiusTL="2" name="s"/>
+                <Rectangle x="-350" y="0" width="7" height="30" cornerRadiusTL="2" name="w"/>
+                <Rectangle x="350" y="0" width="7" height="30" cornerRadiusTL="2" name="e"/>
+                <Fill fillRule="clockwise" name="Glow">
+                    <SolidColor colorValue="B335E0F0" name="Color"/>
+                    <Feather strength="8" name="Feather"/>
+                </Fill>
+                <Fill name="Core">
+                    <SolidColor colorValue="FF9AF6FF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Spokes" id="0:2105">
+                <Rectangle x="155" y="0" width="46" height="2" name="a0"/>
+                <Rectangle x="109.6" y="109.6" width="46" height="2" rotation="0.7853982" name="a45"/>
+                <Rectangle x="0" y="155" width="46" height="2" rotation="1.5707964" name="a90"/>
+                <Rectangle x="-109.6" y="109.6" width="46" height="2" rotation="2.3561945" name="a135"/>
+                <Rectangle x="-155" y="0" width="46" height="2" name="a180"/>
+                <Rectangle x="-109.6" y="-109.6" width="46" height="2" rotation="0.7853982" name="a225"/>
+                <Rectangle x="0" y="-155" width="46" height="2" rotation="1.5707964" name="a270"/>
+                <Rectangle x="109.6" y="-109.6" width="46" height="2" rotation="2.3561945" name="a315"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="7340CCDD" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Brackets" id="0:2106">
+                <PointsPath name="nw"><StraightVertex x="-276" y="-232"/><StraightVertex x="-276" y="-276"/><StraightVertex x="-232" y="-276"/></PointsPath>
+                <PointsPath name="ne"><StraightVertex x="232" y="-276"/><StraightVertex x="276" y="-276"/><StraightVertex x="276" y="-232"/></PointsPath>
+                <PointsPath name="se"><StraightVertex x="276" y="232"/><StraightVertex x="276" y="276"/><StraightVertex x="232" y="276"/></PointsPath>
+                <PointsPath name="sw"><StraightVertex x="-232" y="276"/><StraightVertex x="-276" y="276"/><StraightVertex x="-276" y="232"/></PointsPath>
+                <Stroke thickness="6" join="miter" name="Glow">
+                    <SolidColor colorValue="5935D6EA" name="Color"/>
+                    <Feather strength="6" name="Feather"/>
+                </Stroke>
+                <Stroke thickness="2.5" cap="square" join="miter" name="Crisp">
+                    <SolidColor colorValue="CC6FE6F2" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Data Bars" id="0:2107">
+                <Rectangle x="-208" y="-288" width="26" height="3" name="a"/>
+                <Rectangle x="-180" y="-288" width="10" height="3" name="b"/>
+                <Rectangle x="-288" y="-208" width="3" height="26" name="c"/>
+                <Rectangle x="208" y="288" width="26" height="3" name="d"/>
+                <Rectangle x="180" y="288" width="10" height="3" name="e"/>
+                <Rectangle x="288" y="208" width="3" height="26" name="f"/>
+                <Rectangle x="288" y="-196" width="3" height="14" name="g"/>
+                <Rectangle x="-288" y="196" width="3" height="14" name="h"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="8C40D0E0" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Broken Arc Ring" id="0:2108">
+                <Ellipse width="640" height="640" name="Path"/>
+                <Stroke thickness="7" name="Glow">
+                    <SolidColor colorValue="6632D8EE" name="Color"/>
+                    <Feather strength="9" name="Feather"/>
+                    <DashPath name="Arcs">
+                        <Dash length="0.16" lengthIsPercentage="true" name="On1"/>
+                        <Dash length="0.035" lengthIsPercentage="true" name="Off1"/>
+                        <Dash length="0.05" lengthIsPercentage="true" name="On2"/>
+                        <Dash length="0.035" lengthIsPercentage="true" name="Off2"/>
+                        <Dash length="0.11" lengthIsPercentage="true" name="On3"/>
+                        <Dash length="0.06" lengthIsPercentage="true" name="Off3"/>
+                        <Dash length="0.03" lengthIsPercentage="true" name="On4"/>
+                        <Dash length="0.02" lengthIsPercentage="true" name="Off4"/>
+                    </DashPath>
+                </Stroke>
+                <Stroke thickness="2.5" name="Crisp">
+                    <SolidColor colorValue="D95FE6F8" name="Color"/>
+                    <DashPath name="Arcs">
+                        <Dash length="0.16" lengthIsPercentage="true" name="On1"/>
+                        <Dash length="0.035" lengthIsPercentage="true" name="Off1"/>
+                        <Dash length="0.05" lengthIsPercentage="true" name="On2"/>
+                        <Dash length="0.035" lengthIsPercentage="true" name="Off2"/>
+                        <Dash length="0.11" lengthIsPercentage="true" name="On3"/>
+                        <Dash length="0.06" lengthIsPercentage="true" name="Off3"/>
+                        <Dash length="0.03" lengthIsPercentage="true" name="On4"/>
+                        <Dash length="0.02" lengthIsPercentage="true" name="Off4"/>
+                    </DashPath>
+                </Stroke>
+            </Shape>
+            <Shape name="Major Ticks" id="0:2109">
+                <Ellipse width="560" height="560" name="Path"/>
+                <Stroke thickness="22" name="Ticks">
+                    <SolidColor colorValue="A658D8E8" name="Color"/>
+                    <DashPath name="Dashes">
+                        <Dash length="3" name="On"/>
+                        <Dash length="143.607" name="Off"/>
+                    </DashPath>
+                </Stroke>
+            </Shape>
+            <Shape name="Minor Ticks" id="0:2110">
+                <Ellipse width="560" height="560" name="Path"/>
+                <Stroke thickness="10" name="Ticks">
+                    <SolidColor colorValue="6648C8DA" name="Color"/>
+                    <DashPath name="Dashes">
+                        <Dash length="1.5" name="On"/>
+                        <Dash length="22.935" name="Off"/>
+                    </DashPath>
+                </Stroke>
+            </Shape>
+            <Shape name="Ring 440" id="0:2111">
+                <Ellipse width="440" height="440" name="Path"/>
+                <Stroke thickness="1.5" name="Stroke">
+                    <SolidColor colorValue="B348D6E6" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Ring 380" id="0:2112">
+                <Ellipse width="380" height="380" name="Path"/>
+                <Stroke thickness="1" name="Stroke">
+                    <SolidColor colorValue="4D48C8DA" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Segment Ring" id="0:2113">
+                <Ellipse width="320" height="320" name="Path"/>
+                <Stroke thickness="12" name="Segments">
+                    <SolidColor colorValue="4030B8CC" name="Color"/>
+                    <DashPath name="Dashes">
+                        <Dash length="17" name="On"/>
+                        <Dash length="3.94" name="Off"/>
+                    </DashPath>
+                </Stroke>
+            </Shape>
+            <Shape name="Broken Ring 250" id="0:2114">
+                <Ellipse width="250" height="250" rotation="0.6" name="Path"/>
+                <Stroke thickness="3" name="Stroke">
+                    <SolidColor colorValue="9952DDEA" name="Color"/>
+                    <DashPath name="Dashes">
+                        <Dash length="0.3" lengthIsPercentage="true" name="On1"/>
+                        <Dash length="0.05" lengthIsPercentage="true" name="Off1"/>
+                        <Dash length="0.1" lengthIsPercentage="true" name="On2"/>
+                        <Dash length="0.05" lengthIsPercentage="true" name="Off2"/>
+                    </DashPath>
+                </Stroke>
+            </Shape>
+            <Shape name="Ring 160" id="0:2115">
+                <Ellipse width="160" height="160" name="Path"/>
+                <Stroke thickness="1.5" name="Stroke">
+                    <SolidColor colorValue="A64ED8E8" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Inner Glow" id="0:2116">
+                <Ellipse width="240" height="240" name="Path"/>
+                <Fill name="Fill">
+                    <RadialGradient startX="0" startY="0" endX="120" endY="0" name="Gradient">
+                        <GradientStop colorValue="3D29C9DA" position="0"/>
+                        <GradientStop colorValue="1429C9DA" position="0.6"/>
+                        <GradientStop colorValue="0029C9DA" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <Shape name="Etched Ring 660" id="0:2117">
+                <Ellipse width="664" height="664" name="Path"/>
+                <Stroke thickness="1" name="Stroke">
+                    <SolidColor colorValue="2EA0E4F0" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Platform Highlight" id="0:2118">
+                <Ellipse width="712" height="712" name="Path"/>
+                <Stroke thickness="1.2" name="Stroke">
+                    <SolidColor colorValue="3D7FD8E8" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Platform" id="0:2119">
+                <Ellipse width="700" height="700" name="Path"/>
+                <Fill name="Fill">
+                    <RadialGradient startX="0" startY="0" endX="350" endY="0" name="Gradient">
+                        <GradientStop colorValue="FF11304A" position="0"/>
+                        <GradientStop colorValue="FF0D2336" position="0.7"/>
+                        <GradientStop colorValue="FF0A1B2C" position="1"/>
+                    </RadialGradient>
+                </Fill>
+                <Stroke thickness="6" name="Groove">
+                    <SolidColor colorValue="FF03080F" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Platform Glow" id="0:2120">
+                <Ellipse width="740" height="740" name="Path"/>
+                <Fill fillRule="clockwise" name="Fill">
+                    <SolidColor colorValue="4D1FB0C8" name="Color"/>
+                    <Feather strength="34" name="Feather"/>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- ============================== WARNING CHEVRONS (point toward the centre) ============================== -->
+        <Node name="Chevrons" id="0:2130">
+            <Node x="400" y="600" name="Chevrons West" id="0:2131">
+                <Shape name="Arrows" id="0:2132">
+                    <PointsPath isClosed="true" name="c1"><StraightVertex x="-74" y="-13"/><StraightVertex x="-62" y="-13"/><StraightVertex x="-50" y="0"/><StraightVertex x="-62" y="13"/><StraightVertex x="-74" y="13"/><StraightVertex x="-62" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c2"><StraightVertex x="-42" y="-13"/><StraightVertex x="-30" y="-13"/><StraightVertex x="-18" y="0"/><StraightVertex x="-30" y="13"/><StraightVertex x="-42" y="13"/><StraightVertex x="-30" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c3"><StraightVertex x="-10" y="-13"/><StraightVertex x="2" y="-13"/><StraightVertex x="14" y="0"/><StraightVertex x="2" y="13"/><StraightVertex x="-10" y="13"/><StraightVertex x="2" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c4"><StraightVertex x="22" y="-13"/><StraightVertex x="34" y="-13"/><StraightVertex x="46" y="0"/><StraightVertex x="34" y="13"/><StraightVertex x="22" y="13"/><StraightVertex x="34" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c5"><StraightVertex x="54" y="-13"/><StraightVertex x="66" y="-13"/><StraightVertex x="78" y="0"/><StraightVertex x="66" y="13"/><StraightVertex x="54" y="13"/><StraightVertex x="66" y="0"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="-80" startY="0" endX="80" endY="0" name="Gradient">
+                            <GradientStop colorValue="26D99A2E" position="0"/>
+                            <GradientStop colorValue="D9E8AE3E" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="End Ticks" id="0:2133">
+                    <Rectangle x="-104" y="0" width="3" height="38" name="a"/>
+                    <Rectangle x="104" y="0" width="3" height="38" name="b"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="8C40D8E8" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape name="Plate" id="0:2134">
+                    <Rectangle width="196" height="40" cornerRadiusTL="4" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF06101B" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="1" name="Stroke">
+                        <SolidColor colorValue="4052D6E6" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+            <Node x="1400" y="600" rotation="3.1415927" name="Chevrons East" id="0:2135">
+                <Shape name="Arrows" id="0:2136">
+                    <PointsPath isClosed="true" name="c1"><StraightVertex x="-74" y="-13"/><StraightVertex x="-62" y="-13"/><StraightVertex x="-50" y="0"/><StraightVertex x="-62" y="13"/><StraightVertex x="-74" y="13"/><StraightVertex x="-62" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c2"><StraightVertex x="-42" y="-13"/><StraightVertex x="-30" y="-13"/><StraightVertex x="-18" y="0"/><StraightVertex x="-30" y="13"/><StraightVertex x="-42" y="13"/><StraightVertex x="-30" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c3"><StraightVertex x="-10" y="-13"/><StraightVertex x="2" y="-13"/><StraightVertex x="14" y="0"/><StraightVertex x="2" y="13"/><StraightVertex x="-10" y="13"/><StraightVertex x="2" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c4"><StraightVertex x="22" y="-13"/><StraightVertex x="34" y="-13"/><StraightVertex x="46" y="0"/><StraightVertex x="34" y="13"/><StraightVertex x="22" y="13"/><StraightVertex x="34" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c5"><StraightVertex x="54" y="-13"/><StraightVertex x="66" y="-13"/><StraightVertex x="78" y="0"/><StraightVertex x="66" y="13"/><StraightVertex x="54" y="13"/><StraightVertex x="66" y="0"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="-80" startY="0" endX="80" endY="0" name="Gradient">
+                            <GradientStop colorValue="26D99A2E" position="0"/>
+                            <GradientStop colorValue="D9E8AE3E" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="End Ticks" id="0:2137">
+                    <Rectangle x="-104" y="0" width="3" height="38" name="a"/>
+                    <Rectangle x="104" y="0" width="3" height="38" name="b"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="8C40D8E8" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape name="Plate" id="0:2138">
+                    <Rectangle width="196" height="40" cornerRadiusTL="4" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF06101B" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="1" name="Stroke">
+                        <SolidColor colorValue="4052D6E6" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+            <Node x="900" y="150" rotation="1.5707964" name="Chevrons North" id="0:2139">
+                <Shape name="Arrows" id="0:2140">
+                    <PointsPath isClosed="true" name="c1"><StraightVertex x="-74" y="-13"/><StraightVertex x="-62" y="-13"/><StraightVertex x="-50" y="0"/><StraightVertex x="-62" y="13"/><StraightVertex x="-74" y="13"/><StraightVertex x="-62" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c2"><StraightVertex x="-42" y="-13"/><StraightVertex x="-30" y="-13"/><StraightVertex x="-18" y="0"/><StraightVertex x="-30" y="13"/><StraightVertex x="-42" y="13"/><StraightVertex x="-30" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c3"><StraightVertex x="-10" y="-13"/><StraightVertex x="2" y="-13"/><StraightVertex x="14" y="0"/><StraightVertex x="2" y="13"/><StraightVertex x="-10" y="13"/><StraightVertex x="2" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c4"><StraightVertex x="22" y="-13"/><StraightVertex x="34" y="-13"/><StraightVertex x="46" y="0"/><StraightVertex x="34" y="13"/><StraightVertex x="22" y="13"/><StraightVertex x="34" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c5"><StraightVertex x="54" y="-13"/><StraightVertex x="66" y="-13"/><StraightVertex x="78" y="0"/><StraightVertex x="66" y="13"/><StraightVertex x="54" y="13"/><StraightVertex x="66" y="0"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="-80" startY="0" endX="80" endY="0" name="Gradient">
+                            <GradientStop colorValue="26D99A2E" position="0"/>
+                            <GradientStop colorValue="D9E8AE3E" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="End Ticks" id="0:2141">
+                    <Rectangle x="-104" y="0" width="3" height="38" name="a"/>
+                    <Rectangle x="104" y="0" width="3" height="38" name="b"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="8C40D8E8" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape name="Plate" id="0:2142">
+                    <Rectangle width="196" height="40" cornerRadiusTL="4" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF06101B" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="1" name="Stroke">
+                        <SolidColor colorValue="4052D6E6" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+            <Node x="900" y="1050" rotation="-1.5707964" name="Chevrons South" id="0:2143">
+                <Shape name="Arrows" id="0:2144">
+                    <PointsPath isClosed="true" name="c1"><StraightVertex x="-74" y="-13"/><StraightVertex x="-62" y="-13"/><StraightVertex x="-50" y="0"/><StraightVertex x="-62" y="13"/><StraightVertex x="-74" y="13"/><StraightVertex x="-62" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c2"><StraightVertex x="-42" y="-13"/><StraightVertex x="-30" y="-13"/><StraightVertex x="-18" y="0"/><StraightVertex x="-30" y="13"/><StraightVertex x="-42" y="13"/><StraightVertex x="-30" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c3"><StraightVertex x="-10" y="-13"/><StraightVertex x="2" y="-13"/><StraightVertex x="14" y="0"/><StraightVertex x="2" y="13"/><StraightVertex x="-10" y="13"/><StraightVertex x="2" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c4"><StraightVertex x="22" y="-13"/><StraightVertex x="34" y="-13"/><StraightVertex x="46" y="0"/><StraightVertex x="34" y="13"/><StraightVertex x="22" y="13"/><StraightVertex x="34" y="0"/></PointsPath>
+                    <PointsPath isClosed="true" name="c5"><StraightVertex x="54" y="-13"/><StraightVertex x="66" y="-13"/><StraightVertex x="78" y="0"/><StraightVertex x="66" y="13"/><StraightVertex x="54" y="13"/><StraightVertex x="66" y="0"/></PointsPath>
+                    <Fill name="Fill">
+                        <LinearGradient startX="-80" startY="0" endX="80" endY="0" name="Gradient">
+                            <GradientStop colorValue="26D99A2E" position="0"/>
+                            <GradientStop colorValue="D9E8AE3E" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+                <Shape name="End Ticks" id="0:2145">
+                    <Rectangle x="-104" y="0" width="3" height="38" name="a"/>
+                    <Rectangle x="104" y="0" width="3" height="38" name="b"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="8C40D8E8" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape name="Plate" id="0:2146">
+                    <Rectangle width="196" height="40" cornerRadiusTL="4" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF06101B" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="1" name="Stroke">
+                        <SolidColor colorValue="4052D6E6" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+        </Node>
+
+        <!-- ============================== CORNER BOLTS (at seam crossings) ============================== -->
+        <Node name="Bolts" id="0:2150">
+            <Shape name="Bolt Glints" id="0:2151">
+                <Ellipse x="434.5" y="434.5" width="3" height="3" name="a1"/>
+                <Ellipse x="462.5" y="434.5" width="3" height="3" name="a2"/>
+                <Ellipse x="434.5" y="462.5" width="3" height="3" name="a3"/>
+                <Ellipse x="462.5" y="462.5" width="3" height="3" name="a4"/>
+                <Ellipse x="1334.5" y="434.5" width="3" height="3" name="b1"/>
+                <Ellipse x="1362.5" y="434.5" width="3" height="3" name="b2"/>
+                <Ellipse x="1334.5" y="462.5" width="3" height="3" name="b3"/>
+                <Ellipse x="1362.5" y="462.5" width="3" height="3" name="b4"/>
+                <Ellipse x="434.5" y="734.5" width="3" height="3" name="c1"/>
+                <Ellipse x="462.5" y="734.5" width="3" height="3" name="c2"/>
+                <Ellipse x="434.5" y="762.5" width="3" height="3" name="c3"/>
+                <Ellipse x="462.5" y="762.5" width="3" height="3" name="c4"/>
+                <Ellipse x="1334.5" y="734.5" width="3" height="3" name="d1"/>
+                <Ellipse x="1362.5" y="734.5" width="3" height="3" name="d2"/>
+                <Ellipse x="1334.5" y="762.5" width="3" height="3" name="d3"/>
+                <Ellipse x="1362.5" y="762.5" width="3" height="3" name="d4"/>
+                <Ellipse x="162.5" y="134.5" width="3" height="3" name="e1"/>
+                <Ellipse x="134.5" y="162.5" width="3" height="3" name="e2"/>
+                <Ellipse x="462.5" y="134.5" width="3" height="3" name="f1"/>
+                <Ellipse x="434.5" y="162.5" width="3" height="3" name="f2"/>
+                <Ellipse x="762.5" y="134.5" width="3" height="3" name="g1"/>
+                <Ellipse x="734.5" y="162.5" width="3" height="3" name="g2"/>
+                <Ellipse x="1062.5" y="134.5" width="3" height="3" name="h1"/>
+                <Ellipse x="1034.5" y="162.5" width="3" height="3" name="h2"/>
+                <Ellipse x="1362.5" y="134.5" width="3" height="3" name="i1"/>
+                <Ellipse x="1334.5" y="162.5" width="3" height="3" name="i2"/>
+                <Ellipse x="1662.5" y="134.5" width="3" height="3" name="j1"/>
+                <Ellipse x="1634.5" y="162.5" width="3" height="3" name="j2"/>
+                <Ellipse x="162.5" y="1034.5" width="3" height="3" name="k1"/>
+                <Ellipse x="134.5" y="1062.5" width="3" height="3" name="k2"/>
+                <Ellipse x="462.5" y="1034.5" width="3" height="3" name="l1"/>
+                <Ellipse x="434.5" y="1062.5" width="3" height="3" name="l2"/>
+                <Ellipse x="762.5" y="1034.5" width="3" height="3" name="m1"/>
+                <Ellipse x="734.5" y="1062.5" width="3" height="3" name="m2"/>
+                <Ellipse x="1062.5" y="1034.5" width="3" height="3" name="n1"/>
+                <Ellipse x="1034.5" y="1062.5" width="3" height="3" name="n2"/>
+                <Ellipse x="1362.5" y="1034.5" width="3" height="3" name="o1"/>
+                <Ellipse x="1334.5" y="1062.5" width="3" height="3" name="o2"/>
+                <Ellipse x="1662.5" y="1034.5" width="3" height="3" name="p1"/>
+                <Ellipse x="1634.5" y="1062.5" width="3" height="3" name="p2"/>
+                <Ellipse x="162.5" y="434.5" width="3" height="3" name="q1"/>
+                <Ellipse x="134.5" y="462.5" width="3" height="3" name="q2"/>
+                <Ellipse x="162.5" y="734.5" width="3" height="3" name="r1"/>
+                <Ellipse x="134.5" y="762.5" width="3" height="3" name="r2"/>
+                <Ellipse x="1662.5" y="434.5" width="3" height="3" name="s1"/>
+                <Ellipse x="1634.5" y="462.5" width="3" height="3" name="s2"/>
+                <Ellipse x="1662.5" y="734.5" width="3" height="3" name="t1"/>
+                <Ellipse x="1634.5" y="762.5" width="3" height="3" name="t2"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="99BFEFFF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Bolt Heads" id="0:2152">
+                <Polygon x="436" y="436" width="11" height="11" points="6" name="a1"/>
+                <Polygon x="464" y="436" width="11" height="11" points="6" name="a2"/>
+                <Polygon x="436" y="464" width="11" height="11" points="6" name="a3"/>
+                <Polygon x="464" y="464" width="11" height="11" points="6" name="a4"/>
+                <Polygon x="1336" y="436" width="11" height="11" points="6" name="b1"/>
+                <Polygon x="1364" y="436" width="11" height="11" points="6" name="b2"/>
+                <Polygon x="1336" y="464" width="11" height="11" points="6" name="b3"/>
+                <Polygon x="1364" y="464" width="11" height="11" points="6" name="b4"/>
+                <Polygon x="436" y="736" width="11" height="11" points="6" name="c1"/>
+                <Polygon x="464" y="736" width="11" height="11" points="6" name="c2"/>
+                <Polygon x="436" y="764" width="11" height="11" points="6" name="c3"/>
+                <Polygon x="464" y="764" width="11" height="11" points="6" name="c4"/>
+                <Polygon x="1336" y="736" width="11" height="11" points="6" name="d1"/>
+                <Polygon x="1364" y="736" width="11" height="11" points="6" name="d2"/>
+                <Polygon x="1336" y="764" width="11" height="11" points="6" name="d3"/>
+                <Polygon x="1364" y="764" width="11" height="11" points="6" name="d4"/>
+                <Polygon x="164" y="136" width="11" height="11" points="6" name="e1"/>
+                <Polygon x="136" y="164" width="11" height="11" points="6" name="e2"/>
+                <Polygon x="464" y="136" width="11" height="11" points="6" name="f1"/>
+                <Polygon x="436" y="164" width="11" height="11" points="6" name="f2"/>
+                <Polygon x="764" y="136" width="11" height="11" points="6" name="g1"/>
+                <Polygon x="736" y="164" width="11" height="11" points="6" name="g2"/>
+                <Polygon x="1064" y="136" width="11" height="11" points="6" name="h1"/>
+                <Polygon x="1036" y="164" width="11" height="11" points="6" name="h2"/>
+                <Polygon x="1364" y="136" width="11" height="11" points="6" name="i1"/>
+                <Polygon x="1336" y="164" width="11" height="11" points="6" name="i2"/>
+                <Polygon x="1664" y="136" width="11" height="11" points="6" name="j1"/>
+                <Polygon x="1636" y="164" width="11" height="11" points="6" name="j2"/>
+                <Polygon x="164" y="1036" width="11" height="11" points="6" name="k1"/>
+                <Polygon x="136" y="1064" width="11" height="11" points="6" name="k2"/>
+                <Polygon x="464" y="1036" width="11" height="11" points="6" name="l1"/>
+                <Polygon x="436" y="1064" width="11" height="11" points="6" name="l2"/>
+                <Polygon x="764" y="1036" width="11" height="11" points="6" name="m1"/>
+                <Polygon x="736" y="1064" width="11" height="11" points="6" name="m2"/>
+                <Polygon x="1064" y="1036" width="11" height="11" points="6" name="n1"/>
+                <Polygon x="1036" y="1064" width="11" height="11" points="6" name="n2"/>
+                <Polygon x="1364" y="1036" width="11" height="11" points="6" name="o1"/>
+                <Polygon x="1336" y="1064" width="11" height="11" points="6" name="o2"/>
+                <Polygon x="1664" y="1036" width="11" height="11" points="6" name="p1"/>
+                <Polygon x="1636" y="1064" width="11" height="11" points="6" name="p2"/>
+                <Polygon x="164" y="436" width="11" height="11" points="6" name="q1"/>
+                <Polygon x="136" y="464" width="11" height="11" points="6" name="q2"/>
+                <Polygon x="164" y="736" width="11" height="11" points="6" name="r1"/>
+                <Polygon x="136" y="764" width="11" height="11" points="6" name="r2"/>
+                <Polygon x="1664" y="436" width="11" height="11" points="6" name="s1"/>
+                <Polygon x="1636" y="464" width="11" height="11" points="6" name="s2"/>
+                <Polygon x="1664" y="736" width="11" height="11" points="6" name="t1"/>
+                <Polygon x="1636" y="764" width="11" height="11" points="6" name="t2"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF1C374B" name="Color"/>
+                </Fill>
+                <Stroke thickness="1.4" name="Rim">
+                    <SolidColor colorValue="FF050C15" name="Color"/>
+                </Stroke>
+            </Shape>
+        </Node>
+
+        <!-- ============================== CIRCUIT TRACES ============================== -->
+        <Node name="Circuits" id="0:2160">
+            <Shape name="Pads" id="0:2161">
+                <Ellipse x="210" y="276" width="10" height="10" name="p1"/>
+                <Ellipse x="210" y="298" width="10" height="10" name="p2"/>
+                <Ellipse x="340" y="580" width="10" height="10" name="p3"/>
+                <Ellipse x="1590" y="276" width="10" height="10" name="p4"/>
+                <Ellipse x="1590" y="298" width="10" height="10" name="p5"/>
+                <Ellipse x="1460" y="700" width="10" height="10" name="p6"/>
+                <Ellipse x="260" y="970" width="10" height="10" name="p7"/>
+                <Ellipse x="1540" y="970" width="10" height="10" name="p8"/>
+                <Ellipse x="780" y="96" width="10" height="10" name="p9"/>
+                <Ellipse x="1020" y="96" width="10" height="10" name="p10"/>
+                <Ellipse x="780" y="1104" width="10" height="10" name="p11"/>
+                <Ellipse x="1020" y="1104" width="10" height="10" name="p12"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF071420" name="Color"/>
+                </Fill>
+                <Stroke thickness="1.6" name="Ring">
+                    <SolidColor colorValue="CC52DCEA" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Vias" id="0:2162">
+                <Ellipse x="380" y="326" width="5" height="5" name="v1"/>
+                <Ellipse x="1420" y="326" width="5" height="5" name="v2"/>
+                <Ellipse x="420" y="930" width="5" height="5" name="v3"/>
+                <Ellipse x="1380" y="930" width="5" height="5" name="v4"/>
+                <Ellipse x="470" y="540" width="5" height="5" name="v5"/>
+                <Ellipse x="1330" y="660" width="5" height="5" name="v6"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="B347DCEA" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Traces" id="0:2163">
+                <PointsPath name="t1"><StraightVertex x="624" y="420"/><StraightVertex x="530" y="326"/><StraightVertex x="380" y="326"/><StraightVertex x="330" y="276"/><StraightVertex x="215" y="276"/></PointsPath>
+                <PointsPath name="t1b"><StraightVertex x="612" y="440"/><StraightVertex x="520" y="348"/><StraightVertex x="372" y="348"/><StraightVertex x="322" y="298"/><StraightVertex x="215" y="298"/></PointsPath>
+                <PointsPath name="t2"><StraightVertex x="556" y="540"/><StraightVertex x="470" y="540"/><StraightVertex x="430" y="580"/><StraightVertex x="345" y="580"/></PointsPath>
+                <PointsPath name="t3"><StraightVertex x="1176" y="420"/><StraightVertex x="1270" y="326"/><StraightVertex x="1420" y="326"/><StraightVertex x="1470" y="276"/><StraightVertex x="1585" y="276"/></PointsPath>
+                <PointsPath name="t3b"><StraightVertex x="1188" y="440"/><StraightVertex x="1280" y="348"/><StraightVertex x="1428" y="348"/><StraightVertex x="1478" y="298"/><StraightVertex x="1585" y="298"/></PointsPath>
+                <PointsPath name="t4"><StraightVertex x="1244" y="660"/><StraightVertex x="1330" y="660"/><StraightVertex x="1370" y="700"/><StraightVertex x="1455" y="700"/></PointsPath>
+                <PointsPath name="t5"><StraightVertex x="640" y="850"/><StraightVertex x="560" y="930"/><StraightVertex x="420" y="930"/><StraightVertex x="380" y="970"/><StraightVertex x="265" y="970"/></PointsPath>
+                <PointsPath name="t6"><StraightVertex x="1160" y="850"/><StraightVertex x="1240" y="930"/><StraightVertex x="1380" y="930"/><StraightVertex x="1420" y="970"/><StraightVertex x="1535" y="970"/></PointsPath>
+                <PointsPath name="t7"><StraightVertex x="840" y="252"/><StraightVertex x="840" y="200"/><StraightVertex x="780" y="140"/><StraightVertex x="780" y="101"/></PointsPath>
+                <PointsPath name="t8"><StraightVertex x="960" y="252"/><StraightVertex x="960" y="200"/><StraightVertex x="1020" y="140"/><StraightVertex x="1020" y="101"/></PointsPath>
+                <PointsPath name="t9"><StraightVertex x="840" y="948"/><StraightVertex x="840" y="1000"/><StraightVertex x="780" y="1060"/><StraightVertex x="780" y="1099"/></PointsPath>
+                <PointsPath name="t10"><StraightVertex x="960" y="948"/><StraightVertex x="960" y="1000"/><StraightVertex x="1020" y="1060"/><StraightVertex x="1020" y="1099"/></PointsPath>
+                <Stroke thickness="5" join="round" name="Glow">
+                    <SolidColor colorValue="3829C6D6" name="Color"/>
+                    <Feather strength="6" name="Feather"/>
+                </Stroke>
+                <Stroke thickness="1.6" join="round" name="Crisp">
+                    <SolidColor colorValue="8C3FD8E6" name="Color"/>
+                </Stroke>
+            </Shape>
+        </Node>
+
+        <!-- ============================== PANEL SEAMS & PLATES ============================== -->
+        <Node name="Plates" id="0:2170">
+            <Shape name="Seam Highlights" id="0:2171">
+                <Rectangle x="152.5" y="600" width="1" height="1200" name="v1"/>
+                <Rectangle x="452.5" y="600" width="1" height="1200" name="v2"/>
+                <Rectangle x="752.5" y="600" width="1" height="1200" name="v3"/>
+                <Rectangle x="1052.5" y="600" width="1" height="1200" name="v4"/>
+                <Rectangle x="1352.5" y="600" width="1" height="1200" name="v5"/>
+                <Rectangle x="1652.5" y="600" width="1" height="1200" name="v6"/>
+                <Rectangle x="900" y="152.5" width="1800" height="1" name="h1"/>
+                <Rectangle x="900" y="452.5" width="1800" height="1" name="h2"/>
+                <Rectangle x="900" y="752.5" width="1800" height="1" name="h3"/>
+                <Rectangle x="900" y="1052.5" width="1800" height="1" name="h4"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="1F8FDDEB" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Seams" id="0:2172">
+                <Rectangle x="150" y="600" width="3" height="1200" name="v1"/>
+                <Rectangle x="450" y="600" width="3" height="1200" name="v2"/>
+                <Rectangle x="750" y="600" width="3" height="1200" name="v3"/>
+                <Rectangle x="1050" y="600" width="3" height="1200" name="v4"/>
+                <Rectangle x="1350" y="600" width="3" height="1200" name="v5"/>
+                <Rectangle x="1650" y="600" width="3" height="1200" name="v6"/>
+                <Rectangle x="900" y="150" width="1800" height="3" name="h1"/>
+                <Rectangle x="900" y="450" width="1800" height="3" name="h2"/>
+                <Rectangle x="900" y="750" width="1800" height="3" name="h3"/>
+                <Rectangle x="900" y="1050" width="1800" height="3" name="h4"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="D902070E" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Sub Seams" id="0:2173">
+                <Rectangle x="300" y="300" width="1.5" height="296" name="a"/>
+                <Rectangle x="1500" y="900" width="1.5" height="296" name="b"/>
+                <Rectangle x="1500" y="300" width="296" height="1.5" name="c"/>
+                <Rectangle x="300" y="900" width="296" height="1.5" name="d"/>
+                <Rectangle x="600" y="1200" width="1.5" height="296" name="e"/>
+                <Rectangle x="1200" y="0" width="1.5" height="296" name="f"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="8C02070E" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape name="Inset Panels" id="0:2174">
+                <Rectangle x="1500" y="600" width="250" height="250" cornerRadiusTL="10" name="a"/>
+                <Rectangle x="300" y="600" width="250" height="250" cornerRadiusTL="10" name="b"/>
+                <Rectangle x="600" y="0" width="250" height="250" cornerRadiusTL="10" name="c"/>
+                <Rectangle x="1200" y="1200" width="250" height="250" cornerRadiusTL="10" name="d"/>
+                <Stroke thickness="1" name="Stroke">
+                    <SolidColor colorValue="2478C8DC" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape name="Light Plates" id="0:2175">
+                <Rectangle x="300" y="300" width="297" height="297" name="p1"/>
+                <Rectangle x="1500" y="300" width="297" height="297" name="p2"/>
+                <Rectangle x="600" y="600" width="297" height="297" name="p3"/>
+                <Rectangle x="1200" y="600" width="297" height="297" name="p4"/>
+                <Rectangle x="300" y="900" width="297" height="297" name="p5"/>
+                <Rectangle x="1500" y="900" width="297" height="297" name="p6"/>
+                <Rectangle x="900" y="300" width="297" height="297" name="p7"/>
+                <Rectangle x="900" y="900" width="297" height="297" name="p8"/>
+                <Rectangle x="600" y="0" width="297" height="297" name="p9"/>
+                <Rectangle x="1200" y="0" width="297" height="297" name="p10"/>
+                <Rectangle x="600" y="1200" width="297" height="297" name="p11"/>
+                <Rectangle x="1200" y="1200" width="297" height="297" name="p12"/>
+                <Rectangle x="0" y="600" width="297" height="297" name="p13"/>
+                <Rectangle x="1800" y="600" width="297" height="297" name="p14"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="0E7FD0E0" name="Color"/>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- ============================== SHEEN, CORE GLOW, BASE ============================== -->
+        <Shape x="900" y="600" name="Diagonal Sheen" id="0:2180">
+            <Rectangle width="1800" height="1200" name="Path"/>
+            <Fill name="Fill">
+                <LinearGradient startX="-900" startY="-600" endX="900" endY="600" name="Gradient">
+                    <GradientStop colorValue="009FE8F5" position="0"/>
+                    <GradientStop colorValue="0D9FE8F5" position="0.32"/>
+                    <GradientStop colorValue="009FE8F5" position="0.5"/>
+                    <GradientStop colorValue="0A9FE8F5" position="0.68"/>
+                    <GradientStop colorValue="009FE8F5" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="900" y="600" name="Core Glow" id="0:2181">
+            <Ellipse width="1300" height="1000" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="600" endY="0" name="Gradient">
+                    <GradientStop colorValue="3321B3C2" position="0"/>
+                    <GradientStop colorValue="1421B3C2" position="0.55"/>
+                    <GradientStop colorValue="0021B3C2" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="900" y="600" name="Base" id="0:2182">
+            <Rectangle width="1800" height="1200" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="1100" endY="0" name="Gradient">
+                    <GradientStop colorValue="FF0F2439" position="0"/>
+                    <GradientStop colorValue="FF0A192B" position="0.45"/>
+                    <GradientStop colorValue="FF050C17" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+    </Artboard>
+</Rive>

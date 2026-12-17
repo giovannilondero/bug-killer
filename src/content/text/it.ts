@@ -256,6 +256,7 @@ export const it: Strings = {
     killCount: (progress, goal) => `🐞 ${progress}/${goal} bug chiusi`
   },
   menu: {
+    play: "Gioca",
     subtitle: "Il backlog non si chiude da solo.",
     openBugs: (n) => `${n} bug aperti · un boss`,
     locked: "🔒 chiudi lo sprint precedente",

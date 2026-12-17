@@ -16,6 +16,10 @@
     "serve:cloudflare": "pnpm build && wrangler dev"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/oxanium": "^5.3.1",
+    "@rive-app/canvas-advanced": "2.60.0",
+    "@rive-app/webgl2-advanced": "2.60.0",
     "@typeonce/ritmo": "^0.14.0",
     "@typeonce/ritmo-browser": "^0.14.0",
     "@typeonce/ritmo-math": "^0.14.0",

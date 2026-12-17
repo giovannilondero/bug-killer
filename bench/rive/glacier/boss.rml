@@ -1,0 +1,110 @@
+<Rive version="1" kind="fragment">
+  <Artboard name="Dispenser" id="0:1" width="360" height="360" styleId="0:2" defaultStateMachineId="0:10">
+    <LayoutComponentStyle id="0:2"/>
+    <Node name="Hull" x="180" y="175" id="0:3">
+      <Node name="Damage" scaleX="0" scaleY="0" id="0:6">
+        <Shape><Ellipse width="234" height="234"/><Fill><RadialGradient startX="0" startY="0" endX="114" endY="0"><GradientStop position="0" colorValue="F0FFFFFF"/><GradientStop position="0.72" colorValue="DDE8FEFF"/><GradientStop position="1" colorValue="00DBFAFF"/></RadialGradient></Fill></Shape>
+      </Node>
+      <Node name="Reactor" y="31">
+        <Node name="Hourglass" id="0:5">
+          <Shape><Rectangle y="-21" width="42" height="6" cornerRadiusTL="3"/><Rectangle y="21" width="42" height="6" cornerRadiusTL="3"/><Fill><SolidColor colorValue="FFFFFAE2"/></Fill></Shape>
+          <Shape>
+            <PointsPath isClosed="true"><StraightVertex x="-16" y="-17"/><StraightVertex x="16" y="-17"/><StraightVertex x="14" y="-10"/><StraightVertex x="4" y="0"/><StraightVertex x="14" y="10"/><StraightVertex x="16" y="17"/><StraightVertex x="-16" y="17"/><StraightVertex x="-14" y="10"/><StraightVertex x="-4" y="0"/><StraightVertex x="-14" y="-10"/></PointsPath>
+            <Fill><LinearGradient startY="-18" endY="18"><GradientStop colorValue="FFFFF498" position="0"/><GradientStop colorValue="FFFF792D" position=".5"/><GradientStop colorValue="FFFFCF59" position="1"/></LinearGradient></Fill>
+          </Shape>
+        </Node>
+        <Shape name="Cold light" id="0:4" opacity="0"><Ellipse width="68" height="68"/><Fill><SolidColor colorValue="FF035360"/></Fill><Stroke thickness="7"><SolidColor colorValue="FF70FFD1"/></Stroke></Shape>
+        <Shape><Ellipse width="68" height="68"/><Fill><RadialGradient startY="-7" endY="42"><GradientStop colorValue="FF792524" position="0"/><GradientStop colorValue="FF130F21" position=".86"/></RadialGradient></Fill><Stroke thickness="6"><SolidColor colorValue="FFFF9738"/></Stroke></Shape>
+        <Shape><Ellipse width="89" height="89"/><Fill><LinearGradient startY="-44" endY="44"><GradientStop colorValue="FF112034" position="0"/><GradientStop colorValue="FF326384" position=".64"/><GradientStop colorValue="FFBAF4FF" position="1"/></LinearGradient></Fill><Stroke thickness="6"><SolidColor colorValue="FF06162B"/></Stroke></Shape>
+      </Node>
+      <Node name="Visor" y="-44">
+        <Node id="0:7" name="Frown">
+          <Shape><Rectangle x="-27" rotation=".25" width="34" height="10" cornerRadiusTL="4"/><Rectangle x="27" rotation="-.25" width="34" height="10" cornerRadiusTL="4"/><Fill><SolidColor colorValue="FFFFF5BC"/></Fill></Shape>
+          <Shape><Rectangle x="-27" rotation=".25" width="38" height="16" cornerRadiusTL="5"/><Rectangle x="27" rotation="-.25" width="38" height="16" cornerRadiusTL="5"/><Fill><SolidColor colorValue="FFFF521A"/></Fill></Shape>
+        </Node>
+        <Shape><Rectangle width="118" height="45" cornerRadiusTL="20"/><Fill><LinearGradient startY="-22" endY="20"><GradientStop position="0" colorValue="FF295376"/><GradientStop position=".33" colorValue="FF071429"/><GradientStop position="1" colorValue="FF121127"/></LinearGradient></Fill><Stroke thickness="6"><SolidColor colorValue="FF04162D"/></Stroke></Shape>
+        <Shape y="-2"><Rectangle width="130" height="57" cornerRadiusTL="24"/><Fill><LinearGradient startY="-27" endY="28"><GradientStop position="0" colorValue="FFFFFFFF"/><GradientStop position=".4" colorValue="FF80E7FF"/><GradientStop position="1" colorValue="FF14678D"/></LinearGradient></Fill></Shape>
+      </Node>
+      <Shape y="-86"><Rectangle width="27" height="6" cornerRadiusTL="3"/><Fill><SolidColor colorValue="FFFFFFFF"/></Fill></Shape>
+      <NestedArtboard name="Starboard" artboardId="0:100" y="-160"/>
+      <NestedArtboard name="Port" artboardId="0:100" y="-160" scaleX="-1"/>
+      <Shape><Rectangle width="146" height="202" cornerRadiusTL="60"/><Fill><LinearGradient startY="-100" endY="101"><GradientStop colorValue="FFE4FCFF" position="0"/><GradientStop colorValue="FF399EBE" position=".15"/><GradientStop colorValue="FF164571" position=".65"/><GradientStop colorValue="FF061530" position="1"/></LinearGradient></Fill><Stroke thickness="9"><SolidColor colorValue="FF041327"/></Stroke></Shape>
+      <Node name="Right pincer" x="68" y="-25" id="0:8"><NestedArtboard artboardId="0:101" y="-42"/></Node>
+      <Node name="Left pincer" x="-68" y="-25" id="0:9" scaleX="-1"><NestedArtboard artboardId="0:101" y="-42"/></Node>
+      <Shape y="14"><Ellipse width="320" height="310"/><Fill><RadialGradient endX="156"><GradientStop colorValue="9600BCF4" position=".2"/><GradientStop colorValue="000097D3" position="1"/></RadialGradient></Fill></Shape>
+    </Node>
+    <StateMachine name="Coolant" id="0:10">
+      <StateMachineBool name="Timeout" id="0:11"/>
+      <StateMachineLayer name="Suspension">
+        <AnyState x="160" y="-130"/><ExitState x="360" y="-130"/>
+        <EntryState><StateTransition stateToId="0:12"/></EntryState>
+        <AnimationState x="180" animationId="0:20" id="0:12"/>
+      </StateMachineLayer>
+      <StateMachineLayer name="Pressure">
+        <AnyState x="160" y="-130"/><ExitState x="360" y="-130"/>
+        <EntryState><StateTransition stateToId="0:13"/></EntryState>
+        <AnimationState x="180" animationId="0:21" id="0:13">
+          <StateTransition stateToId="0:14" duration="140"><TransitionBoolCondition inputId="0:11" opValue="equal"/></StateTransition>
+        </AnimationState>
+        <AnimationState x="410" animationId="0:22" id="0:14">
+          <StateTransition stateToId="0:13" duration="110"><TransitionBoolCondition inputId="0:11" opValue="notEqual"/></StateTransition>
+        </AnimationState>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation name="Hover" duration="72" loopValue="1" id="0:20">
+      <KeyedObject objectId="0:3"><KeyedProperty propertyKey="14">
+        <KeyFrameDouble frame="0" value="175" interpolationType="1"/><KeyFrameDouble frame="18" value="179" interpolationType="1"/><KeyFrameDouble frame="36" value="183" interpolationType="1"/><KeyFrameDouble frame="54" value="179" interpolationType="1"/><KeyFrameDouble frame="72" value="175"/>
+      </KeyedProperty></KeyedObject>
+      <KeyedObject objectId="0:8"><KeyedProperty propertyKey="15">
+        <KeyFrameDouble frame="0" value="-.09" interpolationType="1"/><KeyFrameDouble frame="22" value=".09" interpolationType="1"/><KeyFrameDouble frame="36" value="-.09" interpolationType="1"/><KeyFrameDouble frame="58" value=".09" interpolationType="1"/><KeyFrameDouble frame="72" value="-.09"/>
+      </KeyedProperty></KeyedObject>
+      <KeyedObject objectId="0:9"><KeyedProperty propertyKey="15">
+        <KeyFrameDouble frame="0" value=".09" interpolationType="1"/><KeyFrameDouble frame="22" value="-.09" interpolationType="1"/><KeyFrameDouble frame="36" value=".09" interpolationType="1"/><KeyFrameDouble frame="58" value="-.09" interpolationType="1"/><KeyFrameDouble frame="72" value=".09"/>
+      </KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Flow" duration="12" id="0:21">
+      <KeyedObject objectId="0:4"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="0:7"><KeyedProperty propertyKey="17"><KeyFrameDouble value="1"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Venting" duration="12" id="0:22">
+      <KeyedObject objectId="0:4"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="0:7"><KeyedProperty propertyKey="17"><KeyFrameDouble value=".26"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+
+  <Artboard name="Carapace" isComponent="true" id="0:100" width="180" height="320" x="420" styleId="0:102">
+    <LayoutComponentStyle id="0:102"/>
+    <Shape name="Coolant vents">
+      <Rectangle x="64" y="166" width="19" height="7" rotation="-.38" cornerRadiusTL="3"/>
+      <Rectangle x="64" y="180" width="19" height="7" rotation="-.38" cornerRadiusTL="3"/>
+      <Rectangle x="64" y="194" width="19" height="7" rotation="-.38" cornerRadiusTL="3"/>
+      <Fill><SolidColor colorValue="FF104771"/></Fill>
+    </Shape>
+    <Shape name="Ice bevel">
+      <PointsPath isClosed="true"><StraightVertex x="44" y="145"/><StraightVertex x="91" y="124"/><StraightVertex x="85" y="193"/><StraightVertex x="49" y="235"/><StraightVertex x="41" y="198"/></PointsPath>
+      <Fill><LinearGradient startX="45" startY="134" endX="74" endY="215"><GradientStop position="0" colorValue="FFEDFFFF"/><GradientStop position=".5" colorValue="FF7DEBFA"/><GradientStop position="1" colorValue="FF2792C5"/></LinearGradient></Fill>
+    </Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="46" y="141"/><StraightVertex x="91" y="122"/><StraightVertex x="86" y="144"/><StraightVertex x="46" y="156"/></PointsPath><Fill><SolidColor colorValue="FFF7FFFF"/></Fill></Shape>
+    <Shape name="Frost armour"><PointsPath isClosed="true"><StraightVertex x="41" y="138"/><StraightVertex x="96" y="112" radius="7"/><StraightVertex x="93" y="202" radius="14"/><StraightVertex x="49" y="253" radius="6"/><StraightVertex x="22" y="234"/></PointsPath>
+      <Fill><LinearGradient startX="90" startY="110" endX="73" endY="253"><GradientStop position="0" colorValue="FFC8F9FF"/><GradientStop position=".48" colorValue="FF329EC5"/><GradientStop position="1" colorValue="FF123F70"/></LinearGradient></Fill><Stroke thickness="7" join="round"><SolidColor colorValue="FF061D39"/></Stroke>
+    </Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="48" y="83"/><StraightVertex x="91" y="23"/><StraightVertex x="84" y="96"/></PointsPath><Fill><SolidColor colorValue="FFC7FCFF"/></Fill></Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="91" y="23"/><StraightVertex x="86" y="99"/><StraightVertex x="56" y="110"/></PointsPath><Fill><SolidColor colorValue="FF3393BF"/></Fill></Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="24" y="85"/><StraightVertex x="94" y="15" radius="4"/><StraightVertex x="90" y="116"/><StraightVertex x="38" y="134"/></PointsPath><Fill><SolidColor colorValue="FF51D4F1"/></Fill><Stroke thickness="8" join="round"><SolidColor colorValue="FF071B35"/></Stroke></Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="72" y="84"/><StraightVertex x="124" y="58"/><StraightVertex x="91" y="124"/></PointsPath><Fill><SolidColor colorValue="FF4AADD5"/></Fill><Stroke thickness="6" join="round"><SolidColor colorValue="FF081E33"/></Stroke></Shape>
+    <Shape rotation="-.5" x="47" y="240"><Rectangle width="18" height="66" cornerRadiusTL="7"/><Fill><SolidColor colorValue="FF43B7DC"/></Fill><Stroke thickness="6"><SolidColor colorValue="FF05152E"/></Stroke></Shape>
+  </Artboard>
+
+  <Artboard name="Pincer" isComponent="true" id="0:101" width="115" height="200" x="660" styleId="0:103">
+    <LayoutComponentStyle id="0:103"/>
+    <Shape x="66" y="88"><Ellipse width="16" height="16"/><Fill><SolidColor colorValue="FFFFBE4A"/></Fill><Stroke thickness="5"><SolidColor colorValue="FF091D36"/></Stroke></Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="51" y="67"/><StraightVertex x="83" y="81"/><StraightVertex x="84" y="109"/><StraightVertex x="67" y="101"/></PointsPath><Fill><SolidColor colorValue="FFE1FEFF"/></Fill></Shape>
+    <Shape><PointsPath isClosed="true"><StraightVertex x="39" y="65"/><StraightVertex x="83" y="74" radius="11"/><StraightVertex x="90" y="115" radius="11"/><StraightVertex x="46" y="161" radius="6"/><StraightVertex x="58" y="111"/><StraightVertex x="28" y="100"/></PointsPath>
+      <Fill><LinearGradient startY="80" endY="154"><GradientStop position="0" colorValue="FF8DF6FF"/><GradientStop position=".5" colorValue="FF299BCE"/><GradientStop position="1" colorValue="FF0A426D"/></LinearGradient></Fill><Stroke thickness="7" join="round"><SolidColor colorValue="FF04142B"/></Stroke>
+    </Shape>
+    <Shape><PointsPath><StraightVertex x="9" y="47"/><StraightVertex x="49" y="16" radius="9"/><StraightVertex x="67" y="81"/></PointsPath><Stroke thickness="15" join="round"><SolidColor colorValue="FF2CBEE4"/></Stroke></Shape>
+    <Shape><PointsPath><StraightVertex x="9" y="47"/><StraightVertex x="49" y="16" radius="9"/><StraightVertex x="67" y="81"/></PointsPath><Stroke thickness="28" join="round"><SolidColor colorValue="FF06172F"/></Stroke></Shape>
+  </Artboard>
+  <ComponentAsset artboardId="0:100" name="Carapace"/>
+  <ComponentAsset artboardId="0:101" name="Pincer"/>
+</Rive>

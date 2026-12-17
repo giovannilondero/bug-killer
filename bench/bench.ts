@@ -2,11 +2,31 @@
 // Draws a crowded arena from a real simulation's view, with the bugs orbiting the player,
 // and records how long each draw takes and how often frames arrive.
 import { endlessLevel } from "../src/content/levels.ts"
-import { createRenderer } from "../src/host/renderer.ts"
 import { createSimulation, idleInput } from "../src/sim/simulation.ts"
 import type { View } from "../src/sim/simulation.ts"
 
 const params = new URLSearchParams(location.search)
+const mode = params.get("renderer") ?? "glacier"
+const timeout = params.has("timeout")
+const host = mode.startsWith("direct-") ? null : await import("../src/host/renderer.ts")
+const fixtures = async () => (await (await fetch(new URL("./fixtures.json", import.meta.url))).json()) as Record<string, View>
+const setup = async (view: View) => {
+  const canvas = document.querySelector<HTMLCanvasElement>("#game")!
+  if (!host) {
+    const { makeDirect } = await import("./rive/direct.ts")
+    return makeDirect(canvas, mode, view.bugs)
+  }
+  if (mode.startsWith("rive-")) {
+    if (mode.endsWith("-boss") && view.bosses.length !== 1) throw new Error("Use ?timeout or the boss-GLC-37 fixture")
+    const { makeRiveBench } = await import("./rive/atlas.ts")
+    return makeRiveBench(canvas, mode, view.bugs.length + view.bosses.length)
+  }
+  const made = await host.createRenderer(canvas, view.bugs)
+  if (mode === "glacier" && made.canvas.dataset.renderer !== "glacier") throw new Error("Unexpected Glacier fallback")
+  if (mode.startsWith("sheet") && !made.canvas.dataset.sheet) throw new Error("Missing sprite sheet")
+  if (mode === "pixi" && made.canvas.getContext("2d")) throw new Error("Unexpected Canvas fallback")
+  return made.renderer
+}
 
 // Seeded randomness, so two renderers (or two versions of one) draw the same frames.
 let seed = 42
@@ -15,10 +35,13 @@ Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
 // `?scene=boss-GLC-37`: draw one saved view still for a few frames, for screenshots.
 const scene = params.get("scene")
 if (scene) {
-  const fixtures = (await (await fetch(new URL("./fixtures.json", import.meta.url))).json()) as Record<string, View>
-  const still = fixtures[scene]
-  if (!still) throw new Error(`no scene ${scene}: ${Object.keys(fixtures).join(", ")}`)
-  const r = (await createRenderer(document.querySelector<HTMLCanvasElement>("#game")!)).renderer
+  const saved = await fixtures()
+  const still = saved[scene]
+  if (!still) throw new Error(`no scene ${scene}: ${Object.keys(saved).join(", ")}`)
+  if (timeout) {
+    for (const boss of still.bosses) boss.hitFlash = 0
+  }
+  const r = await setup(still)
   // The last frame aims at a bug, to show its tooltip.
   for (let i = 0; i < 40; i++) {
     const aimed = i === 39 && still.bugs[0] ? r.toScreen(still.bugs[0].position) : null
@@ -62,7 +85,13 @@ const bugs = Array.from({ length: count }, (_, i) => {
 const shots = Array.from({ length: 40 }, (_, i) => ({ id: templates[0]!.id, position: { ...center }, velocity: { x: Math.cos(i) * 900, y: Math.sin(i) * 900 }, homing: i % 5 === 0, owner: 0 }))
 const view: View = { ...base, player, players: [player], bugs, shots, bosses: [], hostile: [] }
 
-const renderer = (await createRenderer(document.querySelector<HTMLCanvasElement>("#game")!)).renderer
+if (timeout) {
+  const boss = (await fixtures())["boss-GLC-37"]!.bosses[0]!
+  view.bosses.push({ ...boss, position: { x: 1100, y: 540 }, hitFlash: 0 })
+}
+const beforeSetup = performance.now()
+const renderer = await setup(view)
+const setupMs = performance.now() - beforeSetup
 const draws: Array<number> = []
 const intervals: Array<number> = []
 let frame = 0
@@ -72,6 +101,7 @@ let time = 0
 const tick = (now: number) => {
   const dt = 1 / 60
   time += dt
+  for (const boss of view.bosses) boss.age += dt
   intervals.push(now - last)
   last = now
   for (const [i, bug] of bugs.entries()) {
@@ -105,7 +135,10 @@ const stats = (xs: Array<number>) => {
 const done = () => {
   const warm = 60
   const result = {
-    renderer: params.get("renderer") ?? "canvas",
+    renderer: mode,
+    setupMs: +setupMs.toFixed(1),
+    ...("introMs" in renderer && typeof renderer.introMs === "number" && renderer.introMs > 0 ? { introMs: +renderer.introMs.toFixed(1) } : {}),
+    over25ms: intervals.slice(warm).filter(ms => ms > 25).length,
     bugs: count,
     draw: stats(draws.slice(warm)),
     interval: stats(intervals.slice(warm)),
