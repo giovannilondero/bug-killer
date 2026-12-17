@@ -7,7 +7,7 @@ import { BREAKPOINT, EPIC, HOSTILE_SHOT, PICKUP_RADIUS, PLAYER, RESURRECT, ROCKE
 import { Body, Boss, Breakpoint, Bug, Game, HostileShot, Pickup, Player, Position, Rocket, Shot, Turret, Velocity } from "./schema.ts"
 import type { BossValue, PickupKind, TeammateValue, Vec } from "./schema.ts"
 import { basicGun } from "./weapons.ts"
-import { Ops } from "@typeonce/ritmo-math"
+import { Ops } from "@typeonce/ritmo"
 
 /**
  * A developer at `at`; `breakpoints` is how many they start with (none before
@@ -15,10 +15,10 @@ import { Ops } from "@typeonce/ritmo-math"
  */
 export const makePlayer = (at: Vec, teammate: TeammateValue, breakpoints = 0, maxHp: number = PLAYER.maxHp) =>
   Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Velocity, { x: 0, y: 0 }),
-    Game.Command.entry(Body, { radius: PLAYER.radius }),
-    Game.Command.entry(Player, {
+    [Position, at],
+    [Velocity, { x: 0, y: 0 }],
+    [Body, { radius: PLAYER.radius }],
+    [Player, {
       slot: teammate.slot,
       name: teammate.name,
       color: teammate.color,
@@ -37,7 +37,7 @@ export const makePlayer = (at: Vec, teammate: TeammateValue, breakpoints = 0, ma
       revive: 0,
       points: 0,
       fixed: 0
-    })
+    }]
   )
 
 export interface BugSeed {
@@ -74,10 +74,10 @@ export const makeBug = (
   // Before its tier a Deploying ticket is just a bug; an Epic is a still nest whatever its status.
   const trait = type === "epic" || (status === "deploying" && options.deploys === false) ? "plain" : status
   return Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Velocity, { x: 0, y: 0 }),
-    Game.Command.entry(Body, { radius: bugRadius(seed) }),
-    Game.Command.entry(Bug, {
+    [Position, at],
+    [Velocity, { x: 0, y: 0 }],
+    [Body, { radius: bugRadius(seed) }],
+    [Bug, {
       key: seed.key,
       summary: seed.summary,
       priority: seed.priority,
@@ -96,17 +96,17 @@ export const makeBug = (
       fuse: null,
       nest: type === "epic" ? { next: EPIC.every, released: 0 } : null,
       parent: options.parent ?? null
-    })
+    }]
   )
 }
 
 /** A boss as it is mid-fight: what a boss turns into when it changes shape. */
 export const spawnBoss = (boss: BossValue, at: Vec, radius: number) =>
   Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Velocity, { x: 0, y: 0 }),
-    Game.Command.entry(Body, { radius }),
-    Game.Command.entry(Boss, boss)
+    [Position, at],
+    [Velocity, { x: 0, y: 0 }],
+    [Body, { radius }],
+    [Boss, boss]
   )
 
 export const makeBoss = (boss: BossContent, at: Vec, hpFactor = 1) =>
@@ -138,10 +138,10 @@ export const makeBoss = (boss: BossContent, at: Vec, hpFactor = 1) =>
 
 export const makeShot = (at: Vec, direction: Vec, pierce: number, homing: boolean, owner: number) =>
   Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Velocity, { x: direction.x * SHOT.speed, y: direction.y * SHOT.speed }),
-    Game.Command.entry(Body, { radius: SHOT.radius }),
-    Game.Command.entry(Shot, { damage: SHOT.damage, life: homing ? SHOT.life * 1.4 : SHOT.life, pierce, homing, owner })
+    [Position, at],
+    [Velocity, { x: direction.x * SHOT.speed, y: direction.y * SHOT.speed }],
+    [Body, { radius: SHOT.radius }],
+    [Shot, { damage: SHOT.damage, life: homing ? SHOT.life * 1.4 : SHOT.life, pierce, homing, owner }]
   )
 
 /** A rocket from `at` toward `target`, where it explodes if nothing is in the way. */
@@ -150,38 +150,38 @@ export const makeRocket = (at: Vec, target: Vec, owner: number) => {
   const dy = target.y - at.y
   const distance = Math.sqrt(dx * dx + dy * dy) || 1
   return Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Velocity, { x: (dx / distance) * ROCKET.speed, y: (dy / distance) * ROCKET.speed }),
-    Game.Command.entry(Body, { radius: ROCKET.radius }),
-    Game.Command.entry(Rocket, { target, owner })
+    [Position, at],
+    [Velocity, { x: (dx / distance) * ROCKET.speed, y: (dy / distance) * ROCKET.speed }],
+    [Body, { radius: ROCKET.radius }],
+    [Rocket, { target, owner }]
   )
 }
 
 export const makeHostileShot = (at: Vec, angle: number, speed: number, text: string) =>
   Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Velocity, { x: Ops.cos(angle) * speed, y: Ops.sin(angle) * speed }),
-    Game.Command.entry(Body, { radius: HOSTILE_SHOT.radius }),
-    Game.Command.entry(HostileShot, { damage: 1, life: HOSTILE_SHOT.life, text })
+    [Position, at],
+    [Velocity, { x: Ops.cos(angle) * speed, y: Ops.sin(angle) * speed }],
+    [Body, { radius: HOSTILE_SHOT.radius }],
+    [HostileShot, { damage: 1, life: HOSTILE_SHOT.life, text }]
   )
 
 export const makePickup = (kind: PickupKind, at: Vec) =>
   Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Body, { radius: PICKUP_RADIUS }),
-    Game.Command.entry(Pickup, { kind, life: 12 })
+    [Position, at],
+    [Body, { radius: PICKUP_RADIUS }],
+    [Pickup, { kind, life: 12 }]
   )
 
 export const makeTurret = (at: Vec, owner: number) =>
   Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Body, { radius: TURRET.radius }),
-    Game.Command.entry(Turret, { owner, life: TURRET.seconds, cooldown: 0.4, aim: -Math.PI / 2, hallucinateIn: TURRET.hallucinateMax })
+    [Position, at],
+    [Body, { radius: TURRET.radius }],
+    [Turret, { owner, life: TURRET.seconds, cooldown: 0.4, aim: -Math.PI / 2, hallucinateIn: TURRET.hallucinateMax }]
   )
 
 export const makeBreakpoint = (at: Vec, owner: number) =>
   Game.Command.spawn(
-    Game.Command.entry(Position, at),
-    Game.Command.entry(Body, { radius: BREAKPOINT.radius }),
-    Game.Command.entry(Breakpoint, { owner })
+    [Position, at],
+    [Body, { radius: BREAKPOINT.radius }],
+    [Breakpoint, { owner }]
   )

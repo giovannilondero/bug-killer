@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 import { BrowserTickSource } from "@typeonce/ritmo-browser"
 import * as FixedLoop from "@typeonce/ritmo/FixedLoop"
 import * as Result from "@typeonce/ritmo/Result"
@@ -990,7 +991,7 @@ if (import.meta.env.DEV) {
   const drop = (kind: PickupKind) => {
     const at = view?.player?.position
     if (!sim || !at) return
-    const Drop = Game.System("Dev/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+    const Drop = Game.System("Dev/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
       commands.spawn(makePickup(kind, { x: at.x + 60, y: at.y }))
     })
     const ran = sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred()))

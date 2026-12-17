@@ -1,14 +1,15 @@
-import * as Random from "@typeonce/ritmo-math/Random"
+import * as Random from "@typeonce/ritmo/Random"
 
 import { arenaOf } from "../../content/arenas.ts"
 import type { Arena } from "../../content/arenas.ts"
 import { DEPLOY, DT, HOMING, PLAYER } from "../constants.ts"
 import { centreOf, clampToArena, distanceSquared, nearest, normalize } from "../math.ts"
 import { BossRead, BugRead, BugWrite, HostileShotWrite, Moving, PickupWrite, PlayerRead, ShotWrite, standing } from "../queries.ts"
-import { Body, Fx, Game, HostileShot, LevelSpec, Pickup, Position, Rng, Rocket, Run, Shot, Velocity } from "../schema.ts"
+import { Body, Fx, Game, HostileShot, LevelSpec, Pickup, Position, Rng, Rocket, Run, Shot, Velocity, type Vec } from "../schema.ts"
 import { speedFactor } from "../statuses.ts"
 import { detour } from "../walls.ts"
-import { Ops } from "@typeonce/ritmo-math"
+import { Command, Ops } from "@typeonce/ritmo"
+import { matches } from "../matches.ts"
 
 /** Bugs crawl toward the nearest developer still standing; each workflow status moves differently. */
 export const BugBrainSystem = Game.System(
@@ -23,12 +24,12 @@ export const BugBrainSystem = Game.System(
     events: { fx: Game.System.writeEvent(Fx) }
   },
   ({ queries, resources, events }) => {
-    const team = standing(queries.player.each())
+    const team = standing(matches(queries.player, PlayerRead))
     const arena = arenaOf(resources.level.get())
     const centre = centreOf(arena)
     const dead = resources.run.get().phase === "dead"
     const random = Random.draw(resources.rng)
-    const bugs = queries.bugs.each()
+    const bugs = matches(queries.bugs, BugWrite)
     const positions = bugs.map((match) => match.data.position.get())
 
     bugs.forEach((match, index) => {
@@ -108,14 +109,17 @@ export const IntegrateSystem = Game.System(
   },
   ({ queries, resources }) => {
     const arena = arenaOf(resources.level.get())
-    for (const match of queries.moving.each()) {
-      const velocity = match.data.velocity.get()
-      match.data.position.update((p) => ({ x: p.x + velocity.x * DT, y: p.y + velocity.y * DT }))
+    // Each body moves on its own: batch order does not change the outcome.
+    for (const { count, position, velocity } of queries.moving.each()) {
+      for (let i = 0; i < count; i++) {
+        const p = position[i]!
+        const v = velocity[i]!
+        position[i] = { x: p.x + v.x * DT, y: p.y + v.y * DT }
+      }
     }
     // A developer's step here is `glide` in `motion.ts`, which a browser predicting them replays.
-    for (const match of queries.contained.each()) {
-      const radius = match.data.body.get().radius
-      match.data.position.update((p) => clampToArena(p, radius, arena))
+    for (const { count, position, body } of queries.contained.each()) {
+      for (let i = 0; i < count; i++) position[i] = clampToArena(position[i]!, body[i]!.radius, arena)
     }
   }
 )
@@ -129,34 +133,34 @@ export const LifetimeSystem = Game.System(
   {
     queries: { shots: ShotWrite, hostile: HostileShotWrite, pickups: PickupWrite },
     resources: { level: Game.System.readResource(LevelSpec) },
-    commands: Game.System.commands(Game.System.despawns(Shot, HostileShot, Pickup))
+    commands: Command.allow(Command.despawns(Shot, HostileShot, Pickup))
   },
   ({ queries, resources, commands }) => {
     const arena = arenaOf(resources.level.get())
-    for (const match of queries.shots.each()) {
-      const shot = match.data.shot.get()
-      if (shot.life - DT <= 0 || outside(match.data.position.get(), arena)) {
-        commands.despawn(match.entity)
+    queries.shots.eachById((batch, i) => {
+      const shot = batch.shot[i]!
+      if (shot.life - DT <= 0 || outside(batch.position[i]!, arena)) {
+        commands.despawn(batch.entities[i]!)
       } else {
-        match.data.shot.set({ ...shot, life: shot.life - DT })
+        batch.shot[i] = { ...shot, life: shot.life - DT }
       }
-    }
-    for (const match of queries.hostile.each()) {
-      const shot = match.data.shot.get()
-      if (shot.life - DT <= 0 || outside(match.data.position.get(), arena)) {
-        commands.despawn(match.entity)
+    })
+    queries.hostile.eachById((batch, i) => {
+      const shot = batch.shot[i]!
+      if (shot.life - DT <= 0 || outside(batch.position[i]!, arena)) {
+        commands.despawn(batch.entities[i]!)
       } else {
-        match.data.shot.set({ ...shot, life: shot.life - DT })
+        batch.shot[i] = { ...shot, life: shot.life - DT }
       }
-    }
-    for (const match of queries.pickups.each()) {
-      const pickup = match.data.pickup.get()
+    })
+    queries.pickups.eachById((batch, i) => {
+      const pickup = batch.pickup[i]!
       if (pickup.life - DT <= 0) {
-        commands.despawn(match.entity)
+        commands.despawn(batch.entities[i]!)
       } else {
-        match.data.pickup.set({ ...pickup, life: pickup.life - DT })
+        batch.pickup[i] = { ...pickup, life: pickup.life - DT }
       }
-    }
+    })
   }
 )
 
@@ -174,32 +178,42 @@ export const HomingSystem = Game.System(
     }
   },
   ({ queries }) => {
-    const targets = [...queries.bugs.each(), ...queries.bosses.each()].map((match) => match.data.position.get())
+    // Bugs then bosses, each in id order: the first of two equally near targets wins.
+    const targets: Array<Vec> = []
+    queries.bugs.eachById((batch, i) => {
+      targets.push(batch.position[i]!)
+    })
+    queries.bosses.eachById((batch, i) => {
+      targets.push(batch.position[i]!)
+    })
     if (targets.length === 0) {
       return
     }
-    for (const match of queries.shots.each()) {
-      if (!match.data.shot.get().homing) continue
-      const at = match.data.position.get()
-      let nearest: { x: number; y: number } | null = null
-      let best = HOMING.range ** 2
-      for (const target of targets) {
-        const d = (target.x - at.x) ** 2 + (target.y - at.y) ** 2
-        if (d < best) {
-          best = d
-          nearest = target
+    // Each shot turns on its own: batch order does not change the outcome.
+    for (const { count, position, velocity: velocities, shot } of queries.shots.each()) {
+      for (let i = 0; i < count; i++) {
+        if (!shot[i]!.homing) continue
+        const at = position[i]!
+        let nearest: { x: number; y: number } | null = null
+        let best = HOMING.range ** 2
+        for (const target of targets) {
+          const d = (target.x - at.x) ** 2 + (target.y - at.y) ** 2
+          if (d < best) {
+            best = d
+            nearest = target
+          }
         }
+        if (!nearest) continue
+        const velocity = velocities[i]!
+        const speed = Ops.hypot(velocity.x, velocity.y)
+        const heading = Ops.atan2(velocity.y, velocity.x)
+        let turn = Ops.atan2(nearest.y - at.y, nearest.x - at.x) - heading
+        while (turn > Math.PI) turn -= Math.PI * 2
+        while (turn < -Math.PI) turn += Math.PI * 2
+        const max = HOMING.turnRate * DT
+        const next = heading + Math.max(-max, Math.min(max, turn))
+        velocities[i] = { x: Ops.cos(next) * speed, y: Ops.sin(next) * speed }
       }
-      if (!nearest) continue
-      const velocity = match.data.velocity.get()
-      const speed = Ops.hypot(velocity.x, velocity.y)
-      const heading = Ops.atan2(velocity.y, velocity.x)
-      let turn = Ops.atan2(nearest.y - at.y, nearest.x - at.x) - heading
-      while (turn > Math.PI) turn -= Math.PI * 2
-      while (turn < -Math.PI) turn += Math.PI * 2
-      const max = HOMING.turnRate * DT
-      const next = heading + Math.max(-max, Math.min(max, turn))
-      match.data.velocity.set({ x: Ops.cos(next) * speed, y: Ops.sin(next) * speed })
     }
   }
 )

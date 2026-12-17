@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -43,7 +44,7 @@ const scene = (wall: Wall = wallAt()) => {
   const me = { ...sim.view().player!.position }
   assert.deepEqual(me, { x: 900, y: 750 })
   const spawn = (bugs: ReadonlyArray<{ key: string; at: Vec; hp?: number; speed?: number }>, pickups: ReadonlyArray<PickupKind> = [], hostile: ReadonlyArray<{ at: Vec; angle: number }> = []) => {
-    const Place = Game.System("Test/Place", { commands: Game.System.commands(Game.System.spawns(Bug, Pickup, HostileShot)) }, ({ commands }) => {
+    const Place = Game.System("Test/Place", { commands: Command.allow(Command.spawns(Bug, Pickup, HostileShot)) }, ({ commands }) => {
       for (const bug of bugs) {
         commands.spawn(makeBug({ key: bug.key, summary: bug.key, priority: "Medium", status: "Open" }, bug.at, { toughness: { hp: bug.hp ?? 10, speed: bug.speed ?? 0 } }))
       }

@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 import assert from "node:assert/strict"
 
 import type { Level } from "../src/content/levels.ts"
@@ -29,7 +30,7 @@ export const scene = (level: Level, { input = () => idleInput, guarded = true }:
   /** Drops a `kind` pickup at the developer's feet. */
   const drop = (kind: PickupKind) => {
     const at = current!.player!.position
-    const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+    const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
       commands.spawn(makePickup(kind, at))
     })
     assert.ok(sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred())).ok)

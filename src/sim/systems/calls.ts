@@ -1,5 +1,5 @@
-import * as Random from "@typeonce/ritmo-math/Random"
-import { Ops } from "@typeonce/ritmo-math"
+import * as Random from "@typeonce/ritmo/Random"
+import { Command, Ops } from "@typeonce/ritmo"
 
 import { text } from "../../content/i18n.ts"
 import { arenaOf } from "../../content/arenas.ts"
@@ -13,6 +13,7 @@ import { callKinds } from "../../content/clients.ts"
 import { Calls, Chat, Fx, Game, Hardcore, Language, LevelSpec, Pickup, Rng, Run, Tiers } from "../schema.ts"
 import type { CallValue, PickupKind, Vec } from "../schema.ts"
 import { tierOf, unlocked } from "../tiers.ts"
+import { matches } from "../matches.ts"
 
 const rewards: ReadonlyArray<PickupKind> = ["hotfix", "refactor", "coffee", "unitTest", "revert", "pizza", "pairProgramming", "codeFreeze", "memoryLeak", "pushForce", "flameWar", "breakpoint"]
 
@@ -48,14 +49,14 @@ export const CallSystem = Game.System(
       rng: Game.System.writeResource(Rng)
     },
     events: { chat: Game.System.writeEvent(Chat), fx: Game.System.writeEvent(Fx) },
-    commands: Game.System.commands(Game.System.spawns(Pickup))
+    commands: Command.allow(Command.spawns(Pickup))
   },
   ({ queries, resources, events, commands }) => {
     const run = resources.run.get()
     if (run.phase !== "waves" && run.phase !== "boss") {
       return
     }
-    const team = standing(queries.player.each())
+    const team = standing(matches(queries.player, PlayerRead))
     const lead = team[0]
     if (!lead) {
       return

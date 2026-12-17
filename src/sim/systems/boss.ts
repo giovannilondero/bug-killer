@@ -1,4 +1,5 @@
-import * as Random from "@typeonce/ritmo-math/Random"
+import { Command } from "@typeonce/ritmo"
+import * as Random from "@typeonce/ritmo/Random"
 
 import { text } from "../../content/i18n.ts"
 import { arenaOf } from "../../content/arenas.ts"
@@ -11,6 +12,7 @@ import { Boss, Bug, Fx, Game, HostileShot, Language, LevelSpec, Rng } from "../s
 import type { BossValue } from "../schema.ts"
 import { speedFactor } from "../statuses.ts"
 import { detour } from "../walls.ts"
+import { matches } from "../matches.ts"
 
 /**
  * Runs every boss's fight, one tick at a time; how each pattern fights lives
@@ -22,19 +24,19 @@ export const BossBrainSystem = Game.System(
     queries: { player: PlayerRead, bosses: BossWrite, bugs: BugRead },
     resources: { rng: Game.System.writeResource(Rng), language: Game.System.readResource(Language), level: Game.System.readResource(LevelSpec) },
     events: { fx: Game.System.writeEvent(Fx) },
-    commands: Game.System.commands(Game.System.spawns(HostileShot, Bug, Boss))
+    commands: Command.allow(Command.spawns(HostileShot, Bug, Boss))
   },
   ({ queries, resources, events, commands }) => {
-    const team = standing(queries.player.each())
+    const team = standing(matches(queries.player, PlayerRead))
     const arena = arenaOf(resources.level.get())
     if (team.length === 0) {
       return
     }
     const random = Random.draw(resources.rng)
     const strings = text[resources.language.get()]
-    const minions = queries.bugs.each().length
+    const minions = queries.bugs.count()
 
-    const bosses = queries.bosses.each()
+    const bosses = matches(queries.bosses, BossWrite)
     for (const match of bosses) {
       const position = match.data.position.get()
       const target = nearest(position, team) ?? team[0]!
@@ -58,7 +60,7 @@ export const BossBrainSystem = Game.System(
         random,
         strings,
         minions,
-        spawned: (prefix) => queries.bugs.each().filter((bug) => bug.data.bug.get().key.startsWith(prefix)).length,
+        spawned: (prefix) => matches(queries.bugs, BugRead).filter((bug) => bug.data.bug.get().key.startsWith(prefix)).length,
         kin: bosses.filter((other) => other !== match && other.data.boss.get().key === boss.key).length,
         fire,
         ring: (count, speed, offset) => {

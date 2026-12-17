@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 // Plays every level headless with two autopilots and saves views worth drawing:
 // crowds, each boss, both kinds of call, power-ups, turrets, Breakpoints, zombies, a teammate down.
 // `node bench/fixtures.ts` writes bench/fixtures.json, read by the bench's `?scene=` mode.
@@ -70,7 +71,7 @@ for (const level of [...levels, endlessLevel]) {
     if (tick % (60 * 15) === 0 && view.player) {
       const kind = pickupKinds[(tick / 900) % pickupKinds.length]!
       const at = { x: view.player.position.x + 30, y: view.player.position.y }
-      const Drop = Game.System("Bench/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+      const Drop = Game.System("Bench/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
         commands.spawn(makePickup(kind, at))
       })
       sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred()))

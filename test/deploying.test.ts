@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -36,7 +37,7 @@ const scene = (level: Level = { ...levels[3]!, bugs: [] }) => {
   }
   const me = () => sim.view().player!
   const place = (bugs: ReadonlyArray<readonly [BacklogBug, Vec]>) => {
-    const Place = Game.System("Test/Place", { commands: Game.System.commands(Game.System.spawns(Bug)) }, ({ commands }) => {
+    const Place = Game.System("Test/Place", { commands: Command.allow(Command.spawns(Bug)) }, ({ commands }) => {
       for (const [seed, at] of bugs) commands.spawn(makeBug(seed, at))
     })
     assert.ok(sim.runtime.tick(Game.Schedule(Place, Game.Schedule.applyDeferred())).ok)
@@ -47,7 +48,7 @@ const scene = (level: Level = { ...levels[3]!, bugs: [] }) => {
   step(2)
   const bugs = () => sim.view().bugs.filter((bug) => bug.key !== PLACEHOLDER)
   const shoot = (at: Vec) => {
-    const Fire = Game.System("Test/Fire", { commands: Game.System.commands(Game.System.spawns(Shot)) }, ({ commands }) => {
+    const Fire = Game.System("Test/Fire", { commands: Command.allow(Command.spawns(Shot)) }, ({ commands }) => {
       commands.spawn(makeShot(at, { x: 1, y: 0 }, 0, false, 0))
     })
     assert.ok(sim.runtime.tick(Game.Schedule(Fire, Game.Schedule.applyDeferred())).ok)

@@ -1,5 +1,5 @@
-import * as Random from "@typeonce/ritmo-math/Random"
-import { Ops } from "@typeonce/ritmo-math"
+import * as Random from "@typeonce/ritmo/Random"
+import { Command, Ops } from "@typeonce/ritmo"
 
 import { text } from "../../content/i18n.ts"
 import { arenaOf } from "../../content/arenas.ts"
@@ -8,6 +8,7 @@ import { makeBug, makePickup } from "../drafts.ts"
 import { centreOf, clampToArena } from "../math.ts"
 import { BossRead, BugRead, PlayerRead, standing } from "../queries.ts"
 import { Bug, Chat, Fx, Game, Interruptions, Language, LevelSpec, Pickup, Rng, Run } from "../schema.ts"
+import { matches } from "../matches.ts"
 
 /**
  * Every so often a client swears a bug you fixed is not fixed at all: it
@@ -26,7 +27,7 @@ export const ResurrectionSystem = Game.System(
       rng: Game.System.writeResource(Rng)
     },
     events: { chat: Game.System.writeEvent(Chat), fx: Game.System.writeEvent(Fx) },
-    commands: Game.System.commands(Game.System.spawns(Bug))
+    commands: Command.allow(Command.spawns(Bug))
   },
   ({ queries, resources, events, commands }) => {
     const run = resources.run.get()
@@ -56,7 +57,7 @@ export const ResurrectionSystem = Game.System(
     }
 
     // It rises in plain sight, close enough to see but not on top of you.
-    const me = standing(queries.player.each())[0] ?? centreOf(arena)
+    const me = standing(matches(queries.player, PlayerRead))[0] ?? centreOf(arena)
     const angle = random.range(0, Math.PI * 2)
     const at = clampToArena({ x: me.x + Ops.cos(angle) * RESURRECT.distance, y: me.y + Ops.sin(angle) * RESURRECT.distance }, 60, arena)
     // As it was closed: a Story that played as a plain bug comes back as one.
@@ -93,7 +94,7 @@ export const TobiaSystem = Game.System(
       rng: Game.System.writeResource(Rng)
     },
     events: { chat: Game.System.writeEvent(Chat) },
-    commands: Game.System.commands(Game.System.spawns(Pickup))
+    commands: Command.allow(Command.spawns(Pickup))
   },
   ({ queries, resources, events, commands }) => {
     const run = resources.run.get()
@@ -103,10 +104,11 @@ export const TobiaSystem = Game.System(
     const state = { ...resources.interruptions.get() }
     state.tobiaIn = Math.max(0, state.tobiaIn - DT)
 
-    const enemies = queries.bugs.each().length + queries.bosses.each().length
+    const bugCount = queries.bugs.count()
+    const enemies = bugCount + queries.bosses.count()
     const idle = enemies > 0 && run.time - run.lastProgressAt > TOBIA.idle
-    const pileUp = queries.bugs.each().length >= resources.level.get().waveSize * TOBIA.pileUp
-    const me = standing(queries.player.each())[0]
+    const pileUp = bugCount >= resources.level.get().waveSize * TOBIA.pileUp
+    const me = standing(matches(queries.player, PlayerRead))[0]
 
     if (state.tobiaIn === 0 && (idle || pileUp) && me) {
       const random = Random.draw(resources.rng)

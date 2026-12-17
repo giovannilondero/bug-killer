@@ -1,4 +1,4 @@
-import * as Random from "@typeonce/ritmo-math/Random"
+import * as Random from "@typeonce/ritmo/Random"
 
 import { priorities } from "../../content/bugs.ts"
 import type { Priority } from "../../content/bugs.ts"
@@ -15,7 +15,8 @@ import { BugRead, PlayerRead, standing } from "../queries.ts"
 import { Bug, BugFixed, Chat, Fx, Game, Hardcore, Language, LevelSpec, Missions, Pickup, PlayerHurt, Rng, Run, Tiers } from "../schema.ts"
 import type { BugValue, MissionValue, PickupKind } from "../schema.ts"
 import { tierOf, unlocked } from "../tiers.ts"
-import { Ops } from "@typeonce/ritmo-math"
+import { Command, Ops } from "@typeonce/ritmo"
+import { matches } from "../matches.ts"
 
 const MISSION_POINTS = 400
 const ESCALATION_BUGS = 3
@@ -109,7 +110,7 @@ export const MissionDirectorSystem = Game.System(
       chat: Game.System.writeEvent(Chat),
       fx: Game.System.writeEvent(Fx)
     },
-    commands: Game.System.commands(Game.System.spawns(Bug, Pickup))
+    commands: Command.allow(Command.spawns(Bug, Pickup))
   },
   ({ queries, resources, events, commands }) => {
     const fixed = events.fixed.all()
@@ -125,8 +126,8 @@ export const MissionDirectorSystem = Game.System(
     const pickInt = (n: number) => random.integer(0, Math.max(1, n))
     const strings = text[resources.language.get()]
     const say = (client: ClientId, line: string) => strings.people[client].voice(line, pickInt)
-    const playerAt = standing(queries.player.each())[0] ?? centreOf(arena)
-    const bugs = queries.bugs.each().map((match) => match.data.bug.get())
+    const playerAt = standing(matches(queries.player, PlayerRead))[0] ?? centreOf(arena)
+    const bugs = matches(queries.bugs, BugRead).map((match) => match.data.bug.get())
 
     if (state.active === null) {
       state.nextIn -= DT

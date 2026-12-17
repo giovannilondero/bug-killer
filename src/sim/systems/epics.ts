@@ -1,5 +1,5 @@
-import * as Random from "@typeonce/ritmo-math/Random"
-import { Ops } from "@typeonce/ritmo-math"
+import * as Random from "@typeonce/ritmo/Random"
+import { Command, Ops } from "@typeonce/ritmo"
 
 import { arenaOf } from "../../content/arenas.ts"
 import { text } from "../../content/i18n.ts"
@@ -9,6 +9,7 @@ import { clampToArena } from "../math.ts"
 import { BugWrite } from "../queries.ts"
 import { Bug, Fx, Game, Language, LevelSpec, Rng, Run } from "../schema.ts"
 import { speedFactor } from "../statuses.ts"
+import { matches } from "../matches.ts"
 
 /** Turns between one sub-task and the next around the nest, so they don't pile up on one side. */
 const GOLDEN_ANGLE = 2.39996
@@ -30,14 +31,14 @@ export const EpicSystem = Game.System(
       rng: Game.System.writeResource(Rng)
     },
     events: { fx: Game.System.writeEvent(Fx) },
-    commands: Game.System.commands(Game.System.spawns(Bug))
+    commands: Command.allow(Command.spawns(Bug))
   },
   ({ queries, resources, events, commands }) => {
     const phase = resources.run.get().phase
     if (phase === "dead" || phase === "cleared") {
       return
     }
-    const bugs = queries.bugs.each()
+    const bugs = matches(queries.bugs, BugWrite)
     const values = bugs.map((match) => match.data.bug.get())
     if (!values.some((bug) => bug.nest !== null)) {
       return

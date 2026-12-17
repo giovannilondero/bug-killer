@@ -1,5 +1,5 @@
-import * as Random from "@typeonce/ritmo-math/Random"
-import { Ops } from "@typeonce/ritmo-math"
+import * as Random from "@typeonce/ritmo/Random"
+import { Command, Ops } from "@typeonce/ritmo"
 
 import { arenaOf } from "../../content/arenas.ts"
 import { DT, TURRET } from "../constants.ts"
@@ -8,6 +8,13 @@ import { angleTo, nearest } from "../math.ts"
 import { BossRead, BugRead } from "../queries.ts"
 import { Fx, Game, LevelSpec, Position, Rng, Run, Shot, Turret } from "../schema.ts"
 import { blocked } from "../walls.ts"
+import { matches } from "../matches.ts"
+
+const selection = {
+  turrets: Game.Query({ selection: { position: Game.Query.read(Position), turret: Game.Query.write(Turret) } }),
+  bugs: BugRead,
+  bosses: BossRead
+}
 
 /**
  * The "AI" turret: turns toward the nearest bug or boss in range and in sight, and keeps
@@ -17,25 +24,21 @@ import { blocked } from "../walls.ts"
 export const TurretSystem = Game.System(
   "BugKiller/Turret",
   {
-    queries: {
-      turrets: Game.Query({ selection: { position: Game.Query.read(Position), turret: Game.Query.write(Turret) } }),
-      bugs: BugRead,
-      bosses: BossRead
-    },
+    queries: selection,
     resources: { run: Game.System.readResource(Run), rng: Game.System.writeResource(Rng), level: Game.System.readResource(LevelSpec) },
     events: { fx: Game.System.writeEvent(Fx) },
-    commands: Game.System.commands(Game.System.spawns(Shot), Game.System.despawns(Turret))
+    commands: Command.allow(Command.spawns(Shot), Command.despawns(Turret))
   },
   ({ queries, resources, events, commands }) => {
     const phase = resources.run.get().phase
     if (phase !== "waves" && phase !== "boss") {
       return
     }
-    const turrets = queries.turrets.each()
+    const turrets = matches(queries.turrets, selection.turrets)
     if (turrets.length === 0) {
       return
     }
-    const targets = [...queries.bugs.each(), ...queries.bosses.each()].map((match) => match.data.position.get())
+    const targets = [...matches(queries.bugs, selection.bugs), ...matches(queries.bosses, selection.bosses)].map((match) => match.data.position.get())
     const random = Random.draw(resources.rng)
     const arena = arenaOf(resources.level.get())
 
