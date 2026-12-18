@@ -86,6 +86,20 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   window.addEventListener("pagehide", event => { if (!event.persisted) stopWorld() })
   const ctx = canvas.getContext("2d")!
   const hostileOverlay = makeHostileOverlay()
+  // Canvas fallback. Scale one soft footprint in local coordinates.
+  const footprint = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+  footprint.addColorStop(0, "rgba(1,3,10,.62)")
+  footprint.addColorStop(.55, "rgba(1,3,10,.24)")
+  footprint.addColorStop(1, "rgba(1,3,10,0)")
+  const contact = (r: number, heading: number) => {
+    ctx.save()
+    ctx.translate(.28 * r, .4 * r)
+    ctx.rotate(heading)
+    ctx.scale(1.48 * r, 1.16 * r)
+    ctx.fillStyle = footprint
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
+  }
   const camera: Camera = { x: 0, y: 0, scale: 1 }
   const follow = followCamera(camera)
   /** Sparks, debris and smoke: a fixed pool, so a frantic wave never grows the heap or the frame. */
@@ -383,6 +397,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
     ctx.save()
     ctx.translate(x, y)
+    contact(r, heading)
     if (options.trait === "jittery" && Math.sin(t * 40) > 0.6) {
       // Glitchy RGB split for bugs that are "In development".
       ctx.globalAlpha = 0.5
@@ -473,9 +488,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     if (!world) {
       ctx.save()
       ctx.translate(x, y)
-      // Shadow
-      ctx.fillStyle = "rgba(0,0,0,0.35)"
-      ctx.beginPath(); ctx.ellipse(3, 6, 18, 12, 0, 0, Math.PI * 2); ctx.fill()
+      contact(PLAYER.radius, aim)
       ctx.rotate(aim)
       paintPlayer(ctx, color, view.buffs.hotfix > 0)
       ctx.restore()

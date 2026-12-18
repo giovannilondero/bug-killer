@@ -32,6 +32,7 @@ import type { Level } from "../../content/levels.ts"
 import { FLOOR_DENSITY, mixHex, paintFloor, rng, seedOf } from "../arena/arena-floor.ts"
 import { themeOf } from "../arena/arena-theme.ts"
 import type { ArenaTheme } from "../arena/arena-theme.ts"
+import { FLOOR_Z } from "./projection.ts"
 import type { WorldFrame } from "./frame.ts"
 
 /**
@@ -46,7 +47,6 @@ import type { WorldFrame } from "./frame.ts"
 
 /** How far the rim reaches outside the playfield. */
 const RIM = 46
-const FLOOR_Z = -1
 const WALL_HEIGHT = 30
 
 // ── geometry helpers ────────────────────────────────────────────────────────

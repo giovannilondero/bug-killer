@@ -2,7 +2,6 @@ import { reducedMotion } from "../preferences.ts"
 import {
   BoxGeometry,
   BufferGeometry,
-  CanvasTexture,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -26,6 +25,7 @@ import {
 } from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
+import { contactShadow } from "./contact-shadow.ts"
 import type { WorldFrame } from "./frame.ts"
 
 /**
@@ -413,19 +413,6 @@ function commit(mesh: InstancedMesh, count: number): void {
   }
 }
 
-function shadowTexture(): CanvasTexture {
-  const canvas = document.createElement("canvas")
-  canvas.width = canvas.height = 64
-  const ctx = canvas.getContext("2d")!
-  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
-  g.addColorStop(0, "rgba(255,255,255,0.62)")
-  g.addColorStop(0.55, "rgba(255,255,255,0.34)")
-  g.addColorStop(1, "rgba(255,255,255,0)")
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 64, 64)
-  return new CanvasTexture(canvas)
-}
-
 function armorGeometry(): BufferGeometry {
   const k = new Kit()
   k.add(new CylinderGeometry(0.3, 0.34, 0.1, 6), TI, [0, 0, 0.02], [1, 1, 1], [Math.PI / 2, 0, 0])
@@ -487,8 +474,7 @@ export async function createSwarm(scene: Object3D, checkpoint: () => Promise<voi
   const chassisMaterial = new MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.36, flatShading: true })
   const glowMaterial = new MeshBasicMaterial({ vertexColors: true })
   const loMaterial = new MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.4, flatShading: true })
-  const texture = shadowTexture()
-  const shadowMaterial = new MeshBasicMaterial({ color: 0x0a1430, map: texture, transparent: true, depthWrite: false })
+  const shadowMaterial = contactShadow(.6)
 
   const geometries: BufferGeometry[] = []
   const shell: InstancedMesh[] = []
@@ -682,7 +668,7 @@ export async function createSwarm(scene: Object3D, checkpoint: () => Promise<voi
 
       if (shadowCount < CAP) {
         const pulse = 1 - bob / (s * 0.2 + 1)
-        writeMatrix(shadows.instanceMatrix.array as Float32Array, shadowCount * 16, wx - s * 0.06, wy - s * 0.08, 0.4, yaw, 0, s * def.length * 1.08 * pulse, s * 0.98 * pulse, 1)
+        writeMatrix(shadows.instanceMatrix.array as Float32Array, shadowCount * 16, wx + s * 0.19, wy - s * 0.19, 0.4, yaw, 0, s * def.length * 1.24 * pulse, s * 1.16 * pulse, 1)
         shadowCount++
       }
       if (bug.trait === "armored" && armorCount < CAP) {
@@ -723,7 +709,7 @@ export async function createSwarm(scene: Object3D, checkpoint: () => Promise<voi
     for (const child of group.children) (child as InstancedMesh).dispose()
     for (const geometry of geometries) geometry.dispose()
     shellMaterial.dispose(); chassisMaterial.dispose(); glowMaterial.dispose(); loMaterial.dispose(); shadowMaterial.dispose()
-    texture.dispose()
+    shadowMaterial.map?.dispose()
     tracks.clear()
     pool.length = 0
   }

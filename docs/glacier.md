@@ -10,6 +10,7 @@ Both renderers share the static floor art in `src/host/arena/`. The light under 
 
 ## Costs to watch
 
+- Each visible boss projects its opaque moving parts along the key light into a reusable 128 × 128 mask. The two channels separate low and high parts so the shadow softens with height. A split boss uses a second mask. The benchmark counts both the mask and world passes. Pilots and swarms use soft contact textures. Canvas uses a radial gradient.
 - The floor texture is baked when the arena changes. Instanced geometry covers the swarm and volleys. Nameplates and health bars use a shared glyph atlas and two draws. Dense crowds switch to simpler geometry. The case with the most enemies may have fewer draw calls.
 - The world and HUD start at device pixel ratio capped at 2. Only the world can reduce resolution. The governor samples idle display cadence, skips CPU-heavy windows and tests whether reducing pixels helps. It returns to the best measured setting when further reductions fail. Use `?fixedDpr` to disable these adjustments. The benchmark always uses a fixed resolution.
 - Shader compilation and initial GPU uploads can make startup slower than steady play. Include a cold load, a boss entrance, a screen resize and a second run in hardware tests. The synthetic crowd benchmark measures drawing, excluding simulation and networking.

@@ -35,7 +35,7 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     scene.add(group)
     return group
   }
-  const bosses = createBosses(scene, new URLSearchParams(location.search).get("bosses") !== "classic")
+  const bosses = createBosses(scene, new URLSearchParams(location.search).get("bosses") !== "classic", renderer, key.position)
   const arena = createArena(scene)
   const parts: { update(frame: WorldFrame): void; dispose?(): void }[] = [arena]
   await checkpoint()
@@ -72,7 +72,11 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
   }
   const collectStats = import.meta.env.DEV || benchmark
   const stats = { bossModel: bosses.variant, worldMs: 0, calls: 0, triangles: 0, geometries: 0, textures: 0 }
-  if (collectStats) Object.assign(window, { __glacierStats: stats })
+  // Include offscreen shadow passes in the benchmark counters.
+  if (collectStats) {
+    renderer.info.autoReset = false
+    Object.assign(window, { __glacierStats: stats })
+  }
   let lost = false
   const onLoss = () => { lost = true }
   surface.addEventListener("webglcontextlost", onLoss)
@@ -120,6 +124,7 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
       if (first && arena.floorTexture) renderer.initTexture(arena.floorTexture)
       await loading
       if (lost || id !== generation) return
+      if (first) bosses.warmShadow(pattern)
       await renderer.compileAsync(first ? scene : bosses.prepare(pattern).root, camera, scene)
       if (!lost && id === generation) pending = true
     }
@@ -143,6 +148,7 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     const top = follow.y - sy / scale
     projectArena(camera, left, top, width / scale, height / scale)
     const frame = { view, time, chip, left, top, right: left + width / scale, bottom: top + height / scale, scale, pixelRatio: w / width }
+    if (collectStats) renderer.info.reset()
     for (const part of parts) part.update(frame)
     prepare(view.level, view.run.loop, view)
     if (pending && !document.querySelector("dialog[open]")) upload()
