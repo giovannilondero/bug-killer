@@ -477,7 +477,7 @@ function archetypeOf(bug: Bug): number {
   return PRIORITY_INDEX[bug.priority] ?? 0
 }
 
-export function createSwarm(scene: Object3D): { update(frame: WorldFrame): void; dispose(): void } {
+export async function createSwarm(scene: Object3D, checkpoint: () => Promise<void>) {
   const group = new Group()
   group.name = "swarm"
   scene.add(group)
@@ -537,6 +537,7 @@ export function createSwarm(scene: Object3D): { update(frame: WorldFrame): void;
       roots[i * 4 + 3] = side
     }
     legRoots.push(roots)
+    await checkpoint()
   }
 
   const legKit = new Kit()

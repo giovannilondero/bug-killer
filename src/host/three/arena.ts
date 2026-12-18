@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -135,10 +136,8 @@ const block = (w: number, h: number, depth: number, bevel = Math.min(3, depth / 
 }
 
 /** A flat box with no bevel: cheap trims and glow strips. */
-const slab = (w: number, h: number, depth: number): BufferGeometry => {
-  const geo = new ExtrudeGeometry(roundedRect(w, h, 0), { depth, bevelEnabled: false })
-  return geo
-}
+const unitSlab = new BoxGeometry().toNonIndexed().translate(0, 0, 0.5)
+const slab = (w: number, h: number, depth: number) => unitSlab.clone().scale(w, h, depth)
 
 // ── materials and shaders ───────────────────────────────────────────────────
 
@@ -264,13 +263,17 @@ const buildFrame = (metal: Parts, glow: Parts, arena: Arena, c: Palette) => {
   lights(h, (t) => [w + lip, -t, Math.PI / 2])
 
   // Girders reaching out into the dark from the corners and the middles.
+  // Identical clamps recur around the entire platform. Copy their buffers
+  // instead of triangulating the same bevel at each joint.
+  const brace = block(10, 58, 30, 2, 2)
+  const clamp = block(22, RIM + 4, 19, 3, 2)
   const girder = (x: number, y: number, angle: number, len: number) => {
     const dx = Math.cos(angle)
     const dy = Math.sin(angle)
     metal.add(block(len, 46, 22, 4, 3), c.inkDeep, at(x + dx * len / 2, y + dy * len / 2, -150, angle))
     metal.add(slab(len - 20, 6, 2), c.titaniumDark, at(x + dx * len / 2, y + dy * len / 2, -128, angle))
     for (let k = 70; k < len; k += 110) {
-      metal.add(block(10, 58, 30, 2, 2), c.titaniumDark, at(x + dx * k, y + dy * k, -156, angle))
+      metal.add(new BufferGeometry().copy(brace), c.titaniumDark, at(x + dx * k, y + dy * k, -156, angle))
       glow.add(slab(6, 6, 1), c.accent, at(x + dx * (k + 55), y + dy * (k + 55), -127.5, angle))
     }
   }
@@ -289,12 +292,13 @@ const buildFrame = (metal: Parts, glow: Parts, arena: Arena, c: Palette) => {
   const edge = (len: number, place: (t: number) => [number, number], rz: number, outward: [number, number]) => {
     const segments = Math.max(2, Math.round(len / 300))
     const seg = len / segments
+    const bar = block(seg - 6, RIM - 8, 15, 3, 3)
     const [ox, oy] = outward
     const off = (d: number): [number, number] => [ox * d, oy * d]
     for (let i = 0; i < segments; i++) {
       const [mx, my] = place((i + 0.5) * seg)
       const [bx, by] = off(RIM / 2 + 2)
-      metal.add(block(seg - 6, RIM - 8, 15, 3, 3), c.titanium, at(mx + bx, my + by, -5, rz))
+      metal.add(new BufferGeometry().copy(bar), c.titanium, at(mx + bx, my + by, -5, rz))
       // A recessed groove on top of each bar with a ribbed insert.
       const [gx, gy] = off(RIM / 2 + 6)
       metal.add(slab(seg - 60, 7, 1), c.inkDeep, at(mx + gx, my + gy, 9.6, rz))
@@ -315,7 +319,7 @@ const buildFrame = (metal: Parts, glow: Parts, arena: Arena, c: Palette) => {
     for (let i = 1; i < segments; i++) {
       const [jx, jy] = place(i * seg)
       const [kx, ky] = off(RIM / 2 + 1)
-      metal.add(block(22, RIM + 4, 19, 3, 2), c.hot, at(jx + kx, jy + ky, -5, rz))
+      metal.add(new BufferGeometry().copy(clamp), c.hot, at(jx + kx, jy + ky, -5, rz))
       metal.add(slab(14, RIM - 12, 1), c.inkDeep, at(jx + kx, jy + ky, 13.8, rz))
       const [lx2, ly2] = off(RIM - 8)
       glow.add(slab(8, 4, 0.6), c.white, at(jx + lx2, jy + ly2, 14.9, rz))
@@ -595,6 +599,7 @@ export const createArena = (scene: Scene) => {
   }
 
   return {
+    get floorTexture() { return texture },
     update(frame: WorldFrame): void {
       const level = frame.view.level
       const arena = arenaOf(level)

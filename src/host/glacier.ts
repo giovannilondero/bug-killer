@@ -15,8 +15,9 @@ import { warmBuffers, uploadsComplete } from "./three/warmup.ts"
 import { createShowcase } from "./three/showcase.ts"
 import type { WorldFrame } from "./three/frame.ts"
 
-export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2RenderingContext, checkpoint: () => Promise<void>) {
+export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2RenderingContext, checkpoint: () => Promise<void>, benchmark = false) {
   const renderer = new WebGLRenderer({ canvas: surface, context, antialias: true, alpha: true })
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
   renderer.setClearColor(0x040a14)
   const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 1500)
   const scene = new Scene()
@@ -35,16 +36,17 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     return group
   }
   const bosses = createBosses(scene)
-  const parts: { update(frame: WorldFrame): void; dispose?(): void }[] = [createArena(scene)]
+  const arena = createArena(scene)
+  const parts: { update(frame: WorldFrame): void; dispose?(): void }[] = [arena]
   await checkpoint()
-  parts.push(createSwarm(layer(10)), bosses)
+  parts.push(await createSwarm(layer(10), checkpoint), bosses)
   await checkpoint()
-  const pilots = createPilots(layer(50))
+  const pilots = await createPilots(layer(50), checkpoint)
   parts.push(pilots)
   await checkpoint()
   parts.push(createShots(layer(105), pilots.muzzle), createLabels(layer(115)))
   const showcase = createShowcase(renderer, bosses, scene)
-  const adaptive = !location.pathname.startsWith("/bench/") && !new URLSearchParams(location.search).has("fixedDpr")
+  const adaptive = !benchmark && !new URLSearchParams(location.search).has("fixedDpr")
   let resolution = resolutionGovernor()
   let bufferWidth = 0, bufferHeight = 0
   let pending = false, warming = false
@@ -68,8 +70,9 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
       }
     } else resolution.sample(ms, cpuMs)
   }
+  const collectStats = import.meta.env.DEV || benchmark
   const stats = { worldMs: 0, calls: 0, triangles: 0, geometries: 0, textures: 0 }
-  if (import.meta.env.DEV) Object.assign(window, { __glacierStats: stats })
+  if (collectStats) Object.assign(window, { __glacierStats: stats })
   let lost = false
   const onLoss = () => { lost = true }
   surface.addEventListener("webglcontextlost", onLoss)
@@ -78,7 +81,11 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     pending = false
     const id = generation
     warmBuffers(renderer, scene, camera)
-    void uploadsComplete(context).then(() => { if (id === generation) warming = false })
+    void uploadsComplete(context).then(() => {
+      if (lost || id !== generation) return
+      warming = false
+      performance.mark("glacier:warm")
+    })
   }
   // Compile once for each encounter. The preview simulation never ticks.
   function prepare(level: Level, loop = 0, current?: View) {
@@ -89,22 +96,29 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     prepared.add(pattern)
     const rig = bosses.prepare(pattern)
     if (pattern === "mergeConflict" || pattern === "raceCondition") bosses.prepare(pattern, 1)
-    if (first && !current) {
-      const idle = createSimulation({ level, seed: 1, presentation: { fx: () => {}, chat: () => {} } })
-      if (!idle.ok) throw new Error("Cannot prepare the arena")
-      const frame = { view: idle.value.view(), time: 0, chip: null, left: 0, right: 1800, top: 0, bottom: 1200, scale: 1, pixelRatio: 1 }
-      for (const part of parts) part.update(frame)
-      projectArena(camera, 0, 0, 1800, 1200)
-    }
     if (document.body.dataset.mode !== "intro" && document.body.dataset.mode !== "menu") return
     const id = ++generation
     warming = true
     pending = false
     const compile = async () => {
-      // Split building the preview, linking programs and uploading buffers
-      // across paints. The dialog shares the context and owns it while open.
-      if (!current) await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+      // Post-attachment work must never park the renderer on Canvas. If
+      // Play wins this race the real frame already supplies the scene.
+      const afterPaint = () => new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+      if (first && !current) {
+        const idle = createSimulation({ level, seed: 1, presentation: { fx: () => {}, chat: () => {} } })
+        if (!idle.ok) throw new Error("Cannot prepare the arena")
+        const frame = { view: idle.value.view(), time: 0, chip: null, left: 0, right: 1800, top: 0, bottom: 1200, scale: 1, pixelRatio: 1 }
+        await afterPaint()
+        if (lost || id !== generation) return
+        if (document.body.dataset.mode === "menu") {
+          for (const part of parts) part.update(frame)
+          projectArena(camera, 0, 0, 1800, 1200)
+        }
+      }
+      if (!current) await afterPaint()
       if (lost || id !== generation) return
+      // Start the large floor upload before first use of the shaders.
+      if (first && arena.floorTexture) renderer.initTexture(arena.floorTexture)
       await renderer.compileAsync(first ? scene : rig.root, camera, scene)
       if (!lost && id === generation) pending = true
     }
@@ -114,7 +128,7 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
   function draw(view: View, follow: Camera, sx: number, sy: number, canvas: HTMLCanvasElement,
                 chip: WorldFrame["chip"], time: number) {
     if (lost || context.isContextLost()) throw new Error("WebGL context lost")
-    const start = import.meta.env.DEV ? performance.now() : 0
+    const start = collectStats ? performance.now() : 0
     const width = canvas.clientWidth
     const height = canvas.clientHeight
     if (!width || !height) return
@@ -131,7 +145,7 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     prepare(view.level, view.run.loop, view)
     if (pending && !document.querySelector("dialog[open]")) upload()
     renderer.render(scene, camera)
-    if (import.meta.env.DEV) {
+    if (collectStats) {
       stats.worldMs = performance.now() - start
       stats.calls = renderer.info.render.calls
       stats.triangles = renderer.info.render.triangles

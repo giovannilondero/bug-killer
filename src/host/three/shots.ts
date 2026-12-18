@@ -207,7 +207,7 @@ interface Trace {
   seen: number
 }
 
-export function createShots(scene: Object3D, muzzle: ReturnType<typeof createPilots>["muzzle"]) {
+export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof createPilots>>["muzzle"]) {
   const haloTexture = radialTexture()
 
   const additive = (extra: MeshBasicMaterialParameters = {}) =>

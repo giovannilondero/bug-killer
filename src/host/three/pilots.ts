@@ -384,14 +384,18 @@ interface Shared {
   shadowMat: MeshBasicMaterial
 }
 
-function buildShared(): Shared {
+async function buildShared(checkpoint: () => Promise<void>): Promise<Shared> {
   const shadowMap = shadowTexture()
+  const parka = parkaGeometry()
+  await checkpoint()
+  const gear = gearGeometry()
+  await checkpoint()
+  const glow = glowGeometry()
+  const visor = visorGeometry()
+  const leg = legGeometry()
+  await checkpoint()
   return {
-    parka: parkaGeometry(),
-    gear: gearGeometry(),
-    glow: glowGeometry(),
-    visor: visorGeometry(),
-    leg: legGeometry(),
+    parka, gear, glow, visor, leg,
     sleeves: sleeveGeometry(),
     cannon: cannonGeometry(),
     cannonGlow: cannonGlowGeometry(),
@@ -620,8 +624,8 @@ class Pilot {
   }
 }
 
-export function createPilots(scene: Object3D) {
-  const shared = buildShared()
+export async function createPilots(scene: Object3D, checkpoint: () => Promise<void>) {
+  const shared = await buildShared(checkpoint)
   const pilots = new Map<number, Pilot>()
   const seen = new Set<number>()
   let lastTime: number | null = null

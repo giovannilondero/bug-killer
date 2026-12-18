@@ -1,7 +1,7 @@
 import { makeRenderer } from "./render.ts"
 
 /** Install controls immediately. The menu does not wait on WebGL or the Three bundle. */
-export function createRenderer(canvas: HTMLCanvasElement) {
+export function createRenderer(canvas: HTMLCanvasElement, benchmark = false) {
   const renderer = makeRenderer(canvas)
   let resume: (() => void) | undefined
   function betweenRuns() {
@@ -9,9 +9,16 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     resume = undefined
   }
   const afterPaint = () => new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+  // Yield to input without waiting for the next refresh on browsers that
+  // can schedule a continuation. A frame boundary also works on Safari.
+  const scheduler = (window as Window & { scheduler?: { yield?(): Promise<void> } }).scheduler
+  let slice = performance.now()
   async function checkpoint() {
     // Let clicks and the cover paint between the most expensive constructors.
-    if (document.body.dataset.mode === "menu") await afterPaint()
+    if (!benchmark && performance.now() - slice >= 8) {
+      await (scheduler?.yield?.() ?? afterPaint())
+      slice = performance.now()
+    }
     // A slow connection can finish the download during combat. Finish that run
     // on Canvas and resume building the scene at a safe transition.
     if (document.body.dataset.mode === "playing" || document.body.dataset.mode === "paused") {
@@ -22,7 +29,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   async function load() {
     if (new URLSearchParams(location.search).get("renderer") !== "canvas") {
       // Let the browser paint the menu before allocating a GPU context.
-      if (!location.pathname.startsWith("/bench/")) {
+      if (!benchmark) {
         await afterPaint()
       }
       const world = document.createElement("canvas")
@@ -34,7 +41,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         if (context) {
           const { makeGlacier } = await import("./glacier.ts")
           await checkpoint()
-          const layer = await makeGlacier(world, context, checkpoint)
+          const layer = await makeGlacier(world, context, checkpoint, benchmark)
           await checkpoint()
           canvas.before(world)
           renderer.attachWorld(layer)
