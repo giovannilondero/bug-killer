@@ -221,10 +221,8 @@ code { font-family: var(--mono); color: #ffd84a; }
   font-weight: 600;
   transition: background 0.15s ease, transform 0.1s ease;
 }
-.actions button:hover { background: rgba(255, 255, 255, 0.1); }
+.actions button:not(.primary):hover { background: rgba(255, 255, 255, 0.1); }
 .actions button:active { transform: scale(0.97); }
-.actions button.primary { background: #3a6df0; border-color: #3a6df0; }
-.actions button.primary:hover { background: #4f80ff; }
 
 /* ---------- Playing together ---------- */
 
@@ -254,7 +252,6 @@ code { font-family: var(--mono); color: #ffd84a; }
   cursor: pointer;
   font-weight: 600;
 }
-.multi-box button.primary { background: #3a6df0; border-color: #3a6df0; }
 .multi-box button:hover, .share button:hover { filter: brightness(1.15); }
 .multi-error { min-height: 1.5em; margin: 10px 0 0; color: #ff6b81 !important; font-size: 14px; }
 

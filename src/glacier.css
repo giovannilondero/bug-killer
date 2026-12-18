@@ -149,6 +149,7 @@
 .launch .deploy, .actions button.primary, .multi-box button.primary {
   background: linear-gradient(175deg, #ffca60, #ff963d); color: #291908;
   border-color: #ffce80; box-shadow: inset 0 2px #ffffff42, 0 4px #ac491b, 0 8px 18px #ee690f22;
+  transition: filter .15s ease, transform .1s ease;
 }
 .launch .deploy {
   background: linear-gradient(175deg, color-mix(in srgb,var(--jacket) 65%,white), var(--jacket));
