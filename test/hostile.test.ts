@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { projectileFor, projectiles, TILE, COLUMNS } from "../src/host/projectiles.ts"
 import { panelOpacity } from "../src/host/hud-visibility.ts"
 import { levels } from "../src/content/levels.ts"
 import { chooseLabels, createHeadings, HOSTILE_RADIUS, isDebugText, LABEL_GAP, makeHostileOverlay, MAX_LABELS } from "../src/host/hostile.ts"
@@ -16,6 +17,16 @@ test("every boss's shot is told apart: only emoji go untagged", () => {
   assert.equal(texts.length, 8)
   assert.deepEqual(texts.filter(t => !isDebugText(t)), ["💧"])
   for (const t of ["SIGABRT", "401", "f()", "<<<<<<<", ">>>>>>>", "409", "412"]) assert.ok(isDebugText(t), t)
+})
+
+test("every campaign boss and split phase has its own projectile, independent of arena", () => {
+  const designs = levels.map(l => projectileFor(l.boss.shotText))
+  assert.deepEqual(designs.map(p => p.shape), ["ice", "crash", "lock", "void", "merge", "main", "loop", "stack"])
+  assert.deepEqual(["<<<<<<<", ">>>>>>>", "409", "412"].map(t => projectileFor(t).shape), ["ours", "theirs", "main", "worker"])
+  assert.equal(new Set(projectiles.map(p => p.text)).size, projectiles.length)
+  assert.equal(projectileFor("unknown").shape, "orb")
+  assert.equal(projectileFor("💧").aim, true)
+  assert.equal(projectileFor("<<<<<<<").aim, false)
 })
 
 test("a heading falls until the shot moves, then snaps to it and is smoothed", () => {
@@ -73,12 +84,14 @@ test("a dense volley gets a few well spaced tags that stay on the same shots", (
 const recorder = () => {
   const calls: Record<string, number> = {}
   const texts: string[] = []
+  const tiles: number[] = []
   const gradient = { addColorStop: () => undefined }
   const count = (name: string) => () => { calls[name] = (calls[name] ?? 0) + 1 }
   const ctx = new Proxy({} as Record<string | symbol, unknown>, {
     get(target, key) {
       if (key in target) return target[key]
       if (key === "createRadialGradient" || key === "createLinearGradient") return () => gradient
+      if (key === "drawImage") return (_image: unknown, x: number, y: number) => tiles.push((y * COLUMNS + x) / TILE)
       if (key === "fillText") return (text: string) => { texts.push(text); calls.fillText = (calls.fillText ?? 0) + 1 }
       return count(String(key))
     },
@@ -87,23 +100,27 @@ const recorder = () => {
       return true
     }
   })
-  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls, texts }
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls, texts, tiles }
 }
 
 test("Canvas paints a body for every boss shot, emoji included, and tags only debug names", () => {
-  const overlay = makeHostileOverlay()
-  const { ctx, calls, texts } = recorder()
+  const overlay = makeHostileOverlay(() => ({} as HTMLCanvasElement))
+  const { ctx, calls, texts, tiles } = recorder()
   overlay(ctx, [hostile(1, 0, 0, "💧"), hostile(2, 300, 0, "SIGABRT")], false, 1)
-  assert.equal(calls.stroke, 2)
+  assert.deepEqual(tiles.map(i => projectiles[i]?.shape), ["ice", "crash"])
+  assert.equal(calls.transform ?? 0, 0)
+  overlay(ctx, [hostile(1, 0, 10, "💧")], false, 1)
+  assert.equal(calls.transform, 1)
   assert.deepEqual(texts, ["SIGABRT"])
   assert.equal((ctx as unknown as { font: string }).font.includes("9.50px"), true)
 })
 
 test("with Three.js only the tags are painted, sized for the screen", () => {
   const overlay = makeHostileOverlay()
-  const { ctx, calls, texts } = recorder()
+  const { ctx, calls, texts, tiles } = recorder()
   overlay(ctx, [hostile(1, 0, 0, "💧"), hostile(2, 300, 0, "f()")], true, 0.5)
   assert.equal(calls.arc ?? 0, 0)
+  assert.deepEqual(tiles, [])
   assert.deepEqual(texts, ["f()"])
   assert.equal((ctx as unknown as { font: string }).font.includes("19.00px"), true)
   overlay(ctx, [], true, 0.5)

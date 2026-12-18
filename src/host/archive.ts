@@ -3,6 +3,7 @@ import { reducedMotion } from "./preferences.ts"
 // The caller draws the model (see `DrawModel`); this module owns the dialog, its keys and its drag.
 import { levels } from "../content/levels.ts"
 import { t } from "./language.ts"
+import { projectileFor, projectileSheet, stampProjectile } from "./projectiles.ts"
 import "../archive.css"
 
 /** Draws boss `index` into `target` (its backing sized by the caller); false when no model is available. */
@@ -61,6 +62,10 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
     const open = unlocked(index)
     const concept = t().bossConcepts[level.boss.pattern]
     const name = open ? concept : "???"
+    const { pattern, shotText } = level.boss
+    const shots = pattern === "mergeConflict" ? ["<<<<<<<", shotText, ">>>>>>>"]
+      : pattern === "raceCondition" ? [shotText, "412"] : [shotText]
+    const shotName = pattern === "dispenser" ? s.ice : pattern === "mergeConflict" ? "< = >" : shots.join(" / ")
     dialog.style.setProperty("--accent", level.boss.color)
     dialog.classList.toggle("locked", !open)
     dialog.innerHTML = `
@@ -90,7 +95,7 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
               ? escape(s.tactics[level.boss.pattern])
               : escape(s.lockedHint(level.sprint))}</p>
             <dl class="archive-specs">
-              <div><dt>${escape(s.shot)}</dt><dd>${open ? escape(level.boss.shotText) : "—"}</dd></div>
+              <div><dt>${escape(s.shot)}</dt><dd class="archive-shot">${open ? `<canvas aria-hidden="true"></canvas><span>${escape(shotName)}</span>` : "—"}</dd></div>
               <div class="archive-health"><dt>${escape(s.health)}</dt><dd>${open ? level.boss.hp : "—"}<span class="archive-bar" aria-hidden="true"><i style="width:${open ? level.boss.hp / maxHp * 100 : 0}%"></i></span></dd></div>
             </dl>
             ${open ? `<p class="archive-tagline">${escape(t().taglines[level.id])}</p>` : ""}
@@ -101,6 +106,17 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
           <ol class="archive-pager">${levels.map((l, i) => `<li><button type="button" data-archive-go="${i}" aria-label="${escape(l.sprint)}" ${i === index ? `aria-current="true"` : ""} style="--dot:${l.boss.color}"></button></li>`).join("")}</ol>
         </footer>
       </div>`
+    const sample = dialog.querySelector<HTMLCanvasElement>(".archive-shot canvas")
+    if (sample) {
+      sample.width = shots.length * 64
+      sample.height = 64
+      const ctx = sample.getContext("2d")!
+      ctx.translate(32, 32)
+      for (const text of shots) {
+        stampProjectile(ctx, projectileSheet(), projectileFor(text), 32)
+        ctx.translate(64, 0)
+      }
+    }
     readout()
   }
 

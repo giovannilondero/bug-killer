@@ -1,31 +1,14 @@
 import { HOSTILE_SHOT } from "../sim/constants.ts"
 import type { View } from "../sim/simulation.ts"
-
-/**
- * Boss projectiles, as the 2D layer sees them: a hot red-pink orb with a dark rim and a
- * tail streaming back against its heading, plus a small tag naming what the boss fires
- * (SIGABRT, 401, …) on a handful of shots so a dense volley never turns into a wall of text.
- *
- * Bodies are only painted here without Three.js; with it, `three/shots.ts` draws them and
- * this overlay keeps just the tags. Both read headings from the same tracker below.
- */
+import { HALF_TILE, projectileFor, projectileSheet, stampProjectile, type Projectile } from "./projectiles.ts"
 
 type Hostile = View["hostile"][number]
 
 /** The hit radius every boss shot has, so what is drawn is what hurts. */
 export const HOSTILE_RADIUS = HOSTILE_SHOT.radius
 
-/** One colour story for every boss: unmistakably not the cyan/amber friendly bolts. */
-export const HOSTILE_COLORS = {
-  glow: 0xff2d6a,
-  body: 0xff3d6e,
-  hot: 0xffd6e2,
-  rim: 0x1a0209,
-  tail: 0xff4f86
-} as const
-
-/** Emoji projectiles (Glacier's 💧) are a look, not a debug name: they get no tag. */
-export const isDebugText = (text: string): boolean => text.length > 2
+/** Glacier's ice has no debug tag. */
+export const isDebugText = (text: string): boolean => projectileFor(text).shape !== "ice"
 
 export interface Heading {
   x: number
@@ -131,65 +114,53 @@ export const chooseLabels = (shots: ReadonlyArray<Hostile>, out: Int32Array, max
   return n
 }
 
-const css = (hex: number, alpha = 1): string =>
-  `rgba(${(hex >> 16) & 255},${(hex >> 8) & 255},${hex & 255},${alpha})`
-
 const MONO = `"JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace`
 /** Tag size on screen, in CSS pixels, whatever the camera zoom. */
 const LABEL_PX = 9.5
 
-interface Paints {
-  ctx: CanvasRenderingContext2D
-  halo: CanvasGradient
-  tail: CanvasGradient
-  body: CanvasGradient
-}
-
-/** Paths are drawn around the origin with the heading on +x, so gradients are built once per context. */
-const makePaints = (ctx: CanvasRenderingContext2D): Paints => {
+/** Cache the two gradients for each shot type on this canvas. */
+const makePaints = (ctx: CanvasRenderingContext2D, shot: Projectile) => {
   const r = HOSTILE_RADIUS
   const halo = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 2.5)
-  halo.addColorStop(0, css(HOSTILE_COLORS.glow, 0.42))
-  halo.addColorStop(1, css(HOSTILE_COLORS.glow, 0))
+  halo.addColorStop(0, shot.tint + "6b")
+  halo.addColorStop(1, shot.tint + "00")
   const tail = ctx.createLinearGradient(0, 0, -r * 4.2, 0)
-  tail.addColorStop(0, css(HOSTILE_COLORS.tail, 0.9))
-  tail.addColorStop(1, css(HOSTILE_COLORS.tail, 0))
-  // Lit from just ahead of centre: a hot nucleus inside a saturated shell.
-  const body = ctx.createRadialGradient(r * 0.2, -r * 0.15, 0, 0, 0, r)
-  body.addColorStop(0, css(HOSTILE_COLORS.hot))
-  body.addColorStop(0.35, css(0xff8aa8))
-  body.addColorStop(0.7, css(HOSTILE_COLORS.body))
-  body.addColorStop(1, css(0xb0002e))
-  return { ctx, halo, tail, body }
+  tail.addColorStop(0, shot.tint + "de")
+  tail.addColorStop(1, shot.tint + "00")
+  return { ctx, halo, tail }
 }
 
 const TAU = Math.PI * 2
-const RIM = css(HOSTILE_COLORS.rim, 0.9)
-const LABEL_FILL = "rgba(255,206,220,0.92)"
-const LABEL_EDGE = "rgba(18,2,8,0.85)"
+const LABEL_FILL = "rgba(242,248,255,0.94)"
+const LABEL_EDGE = "rgba(6,9,24,0.9)"
 
 /**
  * The per-frame boss shot layer, called after rockets in world coordinates. With `three`
  * the WebGL scene already drew the bodies, so only the tags are painted.
  */
-export function makeHostileOverlay() {
+export function makeHostileOverlay(sheet = projectileSheet) {
   const headings = createHeadings()
   const picked = new Int32Array(MAX_LABELS)
-  let paints: Paints | null = null
+  const paints: ReturnType<typeof makePaints>[] = []
   let font = ""
   let fontScale = 0
 
-  const body = (ctx: CanvasRenderingContext2D, p: Paints, shot: Hostile): void => {
+  const body = (ctx: CanvasRenderingContext2D, shot: Hostile): void => {
+    const art = projectileFor(shot.text)
+    let p = paints[art.index]
+    if (p?.ctx !== ctx) paints[art.index] = p = makePaints(ctx, art)
     const { x, y } = shot.position
     const h = headings.track(shot.id, x, y)
     const r = HOSTILE_RADIUS
     ctx.save()
-    ctx.transform(h.dx, h.dy, -h.dy, h.dx, x, y)
+    ctx.translate(x, y)
     ctx.fillStyle = p.halo
     ctx.beginPath()
     ctx.arc(0, 0, r * 2.5, 0, TAU)
     ctx.fill()
     if (h.moved) {
+      if (!art.aim) ctx.save()
+      ctx.transform(h.dx, h.dy, -h.dy, h.dx, 0, 0)
       ctx.fillStyle = p.tail
       ctx.beginPath()
       ctx.moveTo(-r * 0.3, -r * 0.72)
@@ -197,23 +168,18 @@ export function makeHostileOverlay() {
       ctx.quadraticCurveTo(-r * 2, r * 0.45, -r * 0.3, r * 0.72)
       ctx.closePath()
       ctx.fill()
+      if (!art.aim) ctx.restore()
     }
-    ctx.fillStyle = p.body
-    ctx.strokeStyle = RIM
-    ctx.lineWidth = 2.2
-    ctx.beginPath()
-    ctx.arc(0, 0, r, 0, TAU)
-    ctx.fill()
-    ctx.stroke()
+    ctx.imageSmoothingQuality = "medium"
+    stampProjectile(ctx, sheet(), art, HALF_TILE)
     ctx.restore()
   }
 
   return (ctx: CanvasRenderingContext2D, shots: View["hostile"], three: boolean, scale: number): void => {
     if (!three) {
       if (shots.length > 0) {
-        if (!paints || paints.ctx !== ctx) paints = makePaints(ctx)
         headings.begin()
-        for (const shot of shots) body(ctx, paints, shot)
+        for (const shot of shots) body(ctx, shot)
         headings.end()
       } else if (headings.size > 0) headings.clear()
     }

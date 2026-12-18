@@ -276,6 +276,7 @@ export const it: Strings = {
     next: "Boss successivo",
     counter: (index, total) => `${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
     shot: "Proiettili",
+    ice: "Cristalli di ghiaccio",
     tactics: {
       dispenser: "Gira attorno ai getti. Quando la clessidra diventa verde, avvicinati e spara.",
       crash: "Dopo ogni riavvio cambia posizione e spara in cerchio. Cerca un varco tra i colpi.",

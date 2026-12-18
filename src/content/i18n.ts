@@ -166,6 +166,7 @@ export interface Strings {
     readonly next: string
     readonly counter: (index: number, total: number) => string
     readonly shot: string
+    readonly ice: string
     readonly tactics: Record<BossPattern, string>
     readonly health: string
     readonly locked: string

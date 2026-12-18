@@ -33,10 +33,12 @@ try {
   await page.goto(gameUrl("lang=it"))
   await toggle.click()
   await check(page, "initial load")
+  assert.equal(await dialog.locator(".archive-shot").innerText(), "Cristalli di ghiaccio")
   await preview()
   await page.keyboard.press("ArrowRight")
   assert.equal(await dialog.locator("#archive-name").textContent(), "???")
   assert.match(await dialog.locator(".archive-summary").innerText(), /Sprint 2/i)
+  assert.equal(await dialog.locator(".archive-shot canvas").count(), 0)
   await page.keyboard.press("Escape")
   await dialog.waitFor({ state: "hidden" })
   assert.equal(await toggle.evaluate(b => b === document.activeElement), true)
@@ -47,6 +49,15 @@ try {
   for (const [i, level] of levels.entries()) {
     if (i) await page.keyboard.press("ArrowRight")
     assert.equal(await dialog.locator(".archive-key").innerText(), level.boss.key)
+    const icons = await dialog.locator(".archive-shot canvas").evaluate((el: HTMLCanvasElement) => {
+      const ctx = el.getContext("2d")!
+      let drawn = 0
+      for (let x = 0; x < el.width; x += el.height) {
+        if (ctx.getImageData(x, 0, el.height, el.height).data.some(value => value > 0)) drawn++
+      }
+      return drawn
+    })
+    assert.equal(icons, level.boss.pattern === "mergeConflict" ? 3 : level.boss.pattern === "raceCondition" ? 2 : 1)
     await preview()
     await page.keyboard.press("Shift+ArrowLeft")
     assert.notEqual(await dialog.locator("[data-yaw]").textContent(), "+0.00")

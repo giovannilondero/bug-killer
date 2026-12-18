@@ -276,6 +276,7 @@ export const en: Strings = {
     next: "Next boss",
     counter: (index, total) => `${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
     shot: "Projectiles",
+    ice: "Ice crystals",
     tactics: {
       dispenser: "Circle the streams. When the hourglass turns green, move in and fire.",
       crash: "Each restart moves the boss and fires a ring of crash reports. Slip through the gaps.",

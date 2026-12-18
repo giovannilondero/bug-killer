@@ -34,7 +34,7 @@ Open the **Boss archive** in the menu to inspect each unlocked boss and read its
 | P / Esc | pause |
 | M | audio on/off |
 
-In solo play, the sprint briefing shows the boss and a tactic. Press Esc to return to the menu. In combat, pink projectiles with a dark rim hurt you. Watch for segmented pink arcs around a boss before a heavy attack. A red arc on your pilot points back toward the source of a hit. In co-op, only the player who took the hit hears the damage cue and feels the camera shake.
+In solo play, the sprint briefing shows the boss and a tactic. Press Esc to return to the menu. Dodge the dark-rimmed projectiles. Each boss fires a distinct shape, from Glacier’s blue ice crystals to Production’s stacked frames. Watch for segmented pink arcs around a boss before a heavy attack. A red arc on your pilot points back toward the source of a hit. In co-op, only the player who took the hit hears the damage cue and feels the camera shake.
 
 Hover over a bug to read its ticket. Desktop tooltips step aside during enemy volleys. Open **Settings** from the menu or pause screen to adjust music and effects separately, reduce motion and flashes, or hide hints and ticket details. The browser remembers these choices and respects the system preference for reduced motion.
 
