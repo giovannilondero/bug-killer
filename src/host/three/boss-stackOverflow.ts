@@ -1,6 +1,7 @@
 import { Group } from "three"
+import type { Object3D } from "three"
 import { STACK } from "../../sim/constants.ts"
-import type { BossModel } from "./boss-model.ts"
+import type { Boss, BossModel } from "./boss-model.ts"
 import { angryEyes, block, clamp01, dynamic, finalPalette, glow, place, slab, stud } from "./final-parts.ts"
 
 /**
@@ -15,6 +16,71 @@ const MODEL_RADIUS = 50
 const TOWER_BASE = 40
 const EXTRA = STACK.frames - 1
 const POP = 0.45
+const frameHeight = 12
+
+/** Racks follow the simulation's pitch. The GLB uses one unit per ten model units. */
+export function animateStack(frames: Object3D[], head: Object3D, unit = 1) {
+  let id = -1
+  let standing: number = STACK.frames
+  let shownTop: number = STACK.frames
+  const popped = Array.from({ length: EXTRA }, () => -1)
+  let lastTime = Number.NaN
+
+  return (boss: Boss, time: number) => {
+    const reset = !Number.isFinite(lastTime) || time < lastTime || id !== boss.id
+    id = boss.id
+    const dt = reset ? 0 : Math.min(0.1, time - lastTime)
+    lastTime = time
+    const count = Math.max(1, Math.min(STACK.frames, boss.frames || 1))
+    if (reset) {
+      standing = shownTop = count
+      popped.fill(-1)
+    }
+    // A frame popped: start its launch.
+    if (count < standing) {
+      for (let k = Math.max(1, count); k < standing; k++) popped[k - 1] = time
+    } else if (count > standing) {
+      for (let k = Math.max(1, standing); k < count; k++) popped[k - 1] = -1
+    }
+    standing = count
+    shownTop += (count - shownTop) * (1 - Math.exp(-dt * 9))
+
+    const worn = 1 - clamp01(boss.hp / Math.max(1, boss.maxHp))
+    const rage = 1 + worn * 1.5 + (STACK.frames - count) * 0.12
+    // Real frame pitch: the sim stacks frames STACK.frameHeight apart in world units.
+    const pitch = (STACK.frameHeight * MODEL_RADIUS) / Math.max(1, boss.radius)
+    const sy = pitch / frameHeight
+
+    let swayX = 0
+    for (let j = 0; j < EXTRA; j++) {
+      const f = frames[j]!
+      const sway = Math.sin(time * 1.9 * rage - j * 0.5) * (j + 1) * 0.55
+      const baseY = TOWER_BASE + j * pitch
+      const alive = j + 1 < count
+      const t0 = popped[j]!
+      if (alive) {
+        f.visible = true
+        f.position.set(sway / unit, baseY / unit, 0)
+        f.rotation.z = -sway * 0.006
+        f.scale.set(1, sy, 1)
+        swayX = sway
+      } else if (t0 >= 0 && time - t0 < POP) {
+        // Launched off the top, spinning and shrinking away.
+        const u = (time - t0) / POP
+        f.visible = true
+        f.position.set(sway + Math.sin(j * 2.3) * 14 * u, baseY + 30 * u, 6 * u).divideScalar(unit)
+        f.rotation.z = Math.sin(j * 1.7 + 1) * 1.4 * u
+        const s = 1 - u * 0.85
+        f.scale.set(s, sy * s, s)
+      } else f.visible = false
+    }
+
+    const topY = TOWER_BASE + (shownTop - 1) * pitch
+    head.position.set(swayX * 1.1, topY + Math.max(0, Math.sin(time * 5)) * 0.6, 0).divideScalar(unit)
+    head.rotation.z = Math.sin(time * 1.6) * 0.03
+    return rage
+  }
+}
 
 export function createBoss(): BossModel {
   const p = finalPalette()
@@ -96,7 +162,6 @@ export function createBoss(): BossModel {
 
   // ---- The tower: one rack per extra stack frame.
   const frames: Group[] = []
-  const frameHeight = 12
   for (let j = 0; j < EXTRA; j++) {
     const w = 56 - j * 4.5
     const d = 38 + j * 2.4
@@ -134,63 +199,14 @@ export function createBoss(): BossModel {
   dynamic(block(antenna, topLeds, 10, 2.6, 3, 0, 8.6, 0, 0.9))
   dynamic(block(antenna, topLeds, 3, 4.6, 3, 0, 8.6, 0.6, 0.9))
 
-  // ---- Animation state.
-  let standing: number = STACK.frames
-  let shownTop: number = STACK.frames
-  const popped = Array.from({ length: EXTRA }, () => -1)
-  let lastTime = Number.NaN
-
+  const tower = animateStack(frames, head)
   return {
     group,
     update(boss, time) {
-      const dt = Number.isNaN(lastTime) ? 0 : Math.min(0.1, Math.max(0, time - lastTime))
-      lastTime = time
-      const count = Math.max(1, Math.min(STACK.frames, boss.frames || 1))
-      // A frame popped: start its launch.
-      if (count < standing) {
-        for (let k = Math.max(1, count); k < standing; k++) popped[k - 1] = time
-      } else if (count > standing) {
-        for (let k = Math.max(1, standing); k < count; k++) popped[k - 1] = -1
-      }
-      standing = count
-      shownTop += (count - shownTop) * (1 - Math.exp(-dt * 9))
-
+      const rage = tower(boss, time)
       const worn = 1 - clamp01(boss.hp / Math.max(1, boss.maxHp))
-      const rage = 1 + worn * 1.5 + (STACK.frames - count) * 0.12
-      // Real frame pitch: the sim stacks frames STACK.frameHeight apart in world units.
-      const pitch = (STACK.frameHeight * MODEL_RADIUS) / Math.max(1, boss.radius)
-      const sy = pitch / frameHeight
-
       body.position.set(Math.sin(time * 6.1) * worn * 0.7, Math.abs(Math.sin(time * 2.4 * rage)) * 1.2, 0)
       body.rotation.z = Math.sin(time * 1.3) * 0.015
-
-      let swayX = 0
-      for (let j = 0; j < EXTRA; j++) {
-        const f = frames[j]!
-        const sway = Math.sin(time * 1.9 * rage - j * 0.5) * (j + 1) * 0.55
-        const baseY = TOWER_BASE + j * pitch
-        const alive = j + 1 < count
-        const t0 = popped[j]!
-        if (alive) {
-          f.visible = true
-          f.position.set(sway, baseY, 0)
-          f.rotation.z = -sway * 0.006
-          f.scale.set(1, sy, 1)
-          swayX = sway
-        } else if (t0 >= 0 && time - t0 < POP) {
-          // Launched off the top, spinning and shrinking away.
-          const u = (time - t0) / POP
-          f.visible = true
-          f.position.set(sway + Math.sin(j * 2.3) * 14 * u, baseY + 30 * u, 6 * u)
-          f.rotation.z = Math.sin(j * 1.7 + 1) * 1.4 * u
-          const s = 1 - u * 0.85
-          f.scale.set(s, sy * s, s)
-        } else f.visible = false
-      }
-
-      const topY = TOWER_BASE + (shownTop - 1) * pitch
-      head.position.set(swayX * 1.1, topY + Math.max(0, Math.sin(time * 5)) * 0.6, 0)
-      head.rotation.z = Math.sin(time * 1.6) * 0.03
 
       // Arms pump in counter-phase, harder when cornered.
       for (const { arm, fist, s } of arms) {

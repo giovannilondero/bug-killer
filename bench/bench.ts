@@ -8,6 +8,7 @@
 // the fixtures never ship). Run by hand, a results panel opens once the numbers are in, after the measured frames.
 // `vite build --mode bench` also builds this page, for real devices; the game's own build never includes it.
 import { endlessLevel, levels } from "../src/content/levels.ts"
+import { STACK } from "../src/sim/constants.ts"
 import { createRenderer } from "../src/host/renderer.ts"
 import { createSimulation, idleInput } from "../src/sim/simulation.ts"
 import type { View } from "../src/sim/simulation.ts"
@@ -23,7 +24,7 @@ Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
 const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve))
 
 /** Stats the Three renderer leaves after each draw. */
-type GlacierStats = { worldMs: number; calls: number; triangles: number }
+type GlacierStats = { bossModel?: string; worldMs: number; calls: number; triangles: number }
 const glacierStats = () => Reflect.get(window, "__glacierStats") as GlacierStats | undefined
 
 /** The GPU the page draws with, as WebGL reports it (unmasked when allowed). */
@@ -56,6 +57,7 @@ if (scene) {
   const made = createRenderer(mount, true)
   await made.ready
   const r = made.renderer
+  await r.prepare(still.level)
   // Presented frames, not a tight loop, so a WebGL canvas has really shown the last one.
   for (let i = 0; i < 40; i++) {
     await nextFrame()
@@ -130,19 +132,32 @@ const bugs = Array.from({ length: count }, (_, i) => {
 const shots = Array.from({ length: 40 }, (_, i) => ({ id: count + i + 1, position: { ...center }, velocity: { x: Math.cos(i) * 900, y: Math.sin(i) * 900 }, homing: i % 5 === 0, owner: 0 }))
 // Keep the default crowd comparable with earlier runs. The optional
 // combat scene also exercises the animated boss, recoil and impact sparks.
-const spec = levels[0]!.boss
+const pattern = params.get("boss") ?? levels[0]!.boss.pattern
+const level = levels.find(l => l.boss.pattern === pattern)
+if (!level) throw new Error(`Unknown boss: ${pattern}`)
+const spec = level.boss
 const boss: View["bosses"][number] = {
   ...spec, id: count + 41, position: { x: center.x + 185, y: center.y }, maxHp: spec.hp,
   phase: 1, shield: 0, age: 0, hitFlash: 0, statuses: [], timer: 0, volley: 0,
-  side: null, thread: null, revive: 0, course: 0, frames: 0
+  side: null, thread: null, revive: 0, course: 0, frames: spec.pattern === "stackOverflow" ? STACK.frames : 0
 }
 const view: View = { ...base, player, players: [player], bugs, shots, bosses: combat ? [boss] : [], hostile: [] }
-if (combat) player.aim = boss.position
+if (combat) {
+  player.aim = boss.position
+  view.run = { ...view.run, loop: levels.indexOf(level) }
+  // Race Condition forks on the first tick of the encounter.
+  if (spec.pattern === "raceCondition") {
+    boss.thread = "main"
+    boss.color = "#3ee6c4"
+    view.bosses = [boss, { ...boss, id: boss.id + 1, position: { x: center.x - 185, y: center.y }, thread: "worker", color: "#ff9bd2" }]
+  }
+}
 
 // The real setup: the same factory the game uses, timed, then the first (shader-compiling) draw.
 const setupStart = performance.now()
 const created = createRenderer(mount, true)
 await created.ready
+await created.renderer.prepare(combat ? level : base.level)
 const setupMs = performance.now() - setupStart
 const renderer = created.renderer
 const requested = params.get("renderer") === "canvas" ? "canvas" : "three"
@@ -195,8 +210,10 @@ const tick = (now: number) => {
   }
   if (combat) {
     boss.age = time
-    boss.volley = Math.floor(time / 1.6)
-    boss.timer = 1.6 - time % 1.6
+    const cycle = time % 4.8
+    boss.volley = Math.floor(time / 4.8) * 2 + Number(cycle >= 3.2)
+    boss.timer = cycle < 3.2 ? 3.2 - cycle : 4.8 - cycle
+    boss.course = time * .24
     boss.hitFlash = Math.max(0, 0.1 - (frame % 9) * dt)
     player.fireCooldown = (9 - frame % 9) * dt
     if (frame % 9 === 0) renderer.fx({ type: "hit", ...boss.position, color: boss.color })
@@ -257,6 +274,8 @@ const done = async () => {
   const total = intervals.reduce((a, b) => a + b, 0)
   const result = {
     requested,
+    boss: combat ? pattern : null,
+    bossModel: combat ? glacierStats()?.bossModel : null,
     workload: combat ? "combat" : "crowd",
     idleMs,
     warmupIntervals: stats(samples.slice(1, warmup).map(s => s.interval)),

@@ -35,7 +35,7 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     scene.add(group)
     return group
   }
-  const bosses = createBosses(scene)
+  const bosses = createBosses(scene, new URLSearchParams(location.search).get("bosses") !== "classic")
   const arena = createArena(scene)
   const parts: { update(frame: WorldFrame): void; dispose?(): void }[] = [arena]
   await checkpoint()
@@ -71,7 +71,7 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     } else resolution.sample(ms, cpuMs)
   }
   const collectStats = import.meta.env.DEV || benchmark
-  const stats = { worldMs: 0, calls: 0, triangles: 0, geometries: 0, textures: 0 }
+  const stats = { bossModel: bosses.variant, worldMs: 0, calls: 0, triangles: 0, geometries: 0, textures: 0 }
   if (collectStats) Object.assign(window, { __glacierStats: stats })
   let lost = false
   const onLoss = () => { lost = true }
@@ -94,9 +94,8 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     if (lost || prepared.has(pattern)) return
     const first = !prepared.size
     prepared.add(pattern)
-    const rig = bosses.prepare(pattern)
-    if (pattern === "mergeConflict" || pattern === "raceCondition") bosses.prepare(pattern, 1)
-    if (document.body.dataset.mode !== "intro" && document.body.dataset.mode !== "menu") return
+    const loading = bosses.preload(pattern)
+    if (document.body.dataset.mode !== "intro" && document.body.dataset.mode !== "menu") return loading
     const id = ++generation
     warming = true
     pending = false
@@ -119,10 +118,13 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
       if (lost || id !== generation) return
       // Start the large floor upload before first use of the shaders.
       if (first && arena.floorTexture) renderer.initTexture(arena.floorTexture)
-      await renderer.compileAsync(first ? scene : rig.root, camera, scene)
+      await loading
+      if (lost || id !== generation) return
+      await renderer.compileAsync(first ? scene : bosses.prepare(pattern).root, camera, scene)
       if (!lost && id === generation) pending = true
     }
     void compile().catch(onLoss)
+    return loading
   }
 
   function draw(view: View, follow: Camera, sx: number, sy: number, canvas: HTMLCanvasElement,
@@ -146,6 +148,7 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
     if (pending && !document.querySelector("dialog[open]")) upload()
     renderer.render(scene, camera)
     if (collectStats) {
+      stats.bossModel = bosses.variant
       stats.worldMs = performance.now() - start
       stats.calls = renderer.info.render.calls
       stats.triangles = renderer.info.render.triangles

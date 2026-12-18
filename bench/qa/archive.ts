@@ -13,7 +13,7 @@ try {
   const toggle = page.locator("[data-archive]")
   const dialog = page.locator("dialog.archive")
   const stage = dialog.locator("[data-archive-stage]")
-  const preview = async () => {
+  const preview = async (variant = "baku") => {
     if (expected === "canvas") {
       await dialog.locator(".fallback .portrait").waitFor()
       return
@@ -27,6 +27,7 @@ try {
       return visible > c.width * c.height / 500
     })
     assert.equal(await page.locator("canvas[data-world]").count(), 1)
+    assert.equal(await dialog.locator(".archive-canvas").getAttribute("data-model"), variant)
   }
 
   await page.goto(gameUrl("lang=it"))
@@ -65,6 +66,22 @@ try {
   if (expected === "three") await page.locator("canvas[data-world]").waitFor({ state: "visible" })
   else assert.deepEqual(graphics, [], "Canvas requested the 3D bundle")
   await check(page, "leaving archive")
+  if (expected === "three") {
+    const models: string[] = []
+    await page.route(/\.glb$/, async route => {
+      models.push(route.request().url())
+      await route.fulfill({ contentType: "model/gltf-binary", body: "corrupt" })
+    })
+    await page.goto(gameUrl("bosses=classic"))
+    await toggle.click()
+    await preview("classic")
+    assert.equal(models.length, 0)
+    await page.goto(gameUrl())
+    await toggle.click()
+    await preview("classic")
+    assert.equal(models.length, 1)
+    await check(page, "invalid GLB falls back to original 3D model")
+  }
   console.log(expected, "archive passed for all eight bosses, keyboard, reduced motion and return to play")
 } finally {
   await browser.close()

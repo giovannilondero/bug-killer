@@ -113,6 +113,9 @@ try {
     if (expected === "canvas") url.searchParams.set("renderer", "canvas")
     await scene.goto(url.href)
     await scene.waitForFunction(() => Reflect.get(window, "__ready") === true)
+    if (expected === "three" && name.startsWith("boss-")) {
+      assert.equal(await scene.evaluate(() => Reflect.get(window, "__glacierStats")?.bossModel), "baku", name)
+    }
     await snap(scene, `scene-${name}`)
   }
   console.log(`${expected}: menu, ${levels.length + 1 + bonusLevels.length} levels, co-op, touch and ${names.length} scenes passed; screenshots in ${out}`)

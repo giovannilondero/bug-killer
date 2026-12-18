@@ -40,6 +40,19 @@ node bench/qa/soak.ts
 
 The game check launches each level, exercises touch and a two-browser room and captures the saved scenes. `node bench/fixtures.ts` regenerates those scenes from the autopilot. Compare screenshots against a previous run of the same renderer with `node bench/shots.ts /tmp/new three /tmp/reference`.
 
+## Boss models
+
+The WebGL renderer preloads the upcoming boss from `src/host/three/models/`. The archive and the arena reuse the same rigs. The animation mixer plays the idle clip while combat controls joints such as the lock, clock, zipper and stack. The original procedural model covers a failed asset load or a late join before the download completes. Use `?bosses=classic` to force the original models for an entire session. Canvas uses its existing sprites.
+
+Compare the same encounter after starting the development server. The benchmark waits for the selected boss, includes loading in setup time and reports the model it actually drew. The command-line runner rejects an unexpected fallback.
+
+```sh
+node bench/run.ts --workload=combat --boss=stackOverflow --bosses=classic --cpu=1 --bugs=300
+node bench/run.ts --workload=combat --boss=stackOverflow --bosses=baku --cpu=1 --bugs=300
+```
+
+The same options work at `/bench/?workload=combat&boss=stackOverflow&bosses=classic&bugs=300`. Choose `dispenser`, `crash`, `twoFactor`, `undefined`, `mergeConflict`, `raceCondition`, `infiniteLoop` or `stackOverflow`. The synthetic scene includes both racing threads, a full stack and an intact merge conflict. It measures sustained drawing with scripted hits. It excludes simulation, networking and the cost of the transition into a split.
+
 ## Hardware measurements
 
 ```sh
@@ -80,7 +93,7 @@ pnpm exec vite build --mode bench --outDir .wrangler/bench
 pnpm exec vite preview --outDir .wrangler/bench --port 4173
 ```
 
-Open [the combat benchmark](http://localhost:4173/bench/?workload=combat&bugs=300) on the device running the preview, or use the equivalent path on a hosted benchmark build. Leave the tab in front at a fixed size. After 120 warm-up frames and 600 measured frames the page displays the result. Use the controls to repeat at 60, 300, 1,000 or 3,000 enemies. Crowd keeps the original workload. Combat adds the animated Dispenser, recoil and hits. A backgrounded tab or a resized viewport invalidates a run. Copy summary includes the browser user agent. The page never transmits the results.
+Open [the combat benchmark](http://localhost:4173/bench/?workload=combat&bugs=300) on the device running the preview, or use the equivalent path on a hosted benchmark build. Leave the tab in front at a fixed size. After 120 warm-up frames and 600 measured frames the page displays the result. Use the controls to repeat at 60, 300, 1,000 or 3,000 enemies. Crowd keeps the original workload. Combat adds the selected boss (Dispenser by default), recoil and hits. A backgrounded tab or a resized viewport invalidates a run. Copy summary includes the browser user agent. The page never transmits the results.
 
 Compare runs at the same canvas size and display cadence. The GPU name is browser-reported and may be generic. A missing GPU timer is normal on some browsers. The CPU mean can be more useful than an individual frame time on coarse clocks. Verify Three.js was actually selected. On an M1, test both Safari and Chromium on the same display and include a cold start in the actual game.
 
