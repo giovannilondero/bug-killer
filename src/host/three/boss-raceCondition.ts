@@ -20,6 +20,47 @@ interface Flame {
   seed: number
 }
 
+/** Both racers bank into their actual velocity, including in network games. */
+export function steerRacer(ship: Group) {
+  let lastTime = Number.NaN
+  let lastX = 0
+  let lastY = 0
+  let vx = 0
+  let vy = 0
+  let heading = 0
+  let bank = 0
+
+  return (boss: Boss, time: number) => {
+    // Velocity from where the boss went since the last frame; jumps (forks, restarts) are ignored.
+    const dt = time - lastTime
+    if (dt > 0 && dt < 0.25) {
+      const dx = boss.position.x - lastX
+      const dy = boss.position.y - lastY
+      if (Math.hypot(dx, dy) < 60) {
+        const k = Math.min(1, dt * 6)
+        vx += (dx / dt - vx) * k
+        vy += (-dy / dt - vy) * k
+      }
+    }
+    lastTime = time
+    lastX = boss.position.x
+    lastY = boss.position.y
+
+    // Nose into the motion, leaning diagonally when it idles.
+    const speed = Math.hypot(vx, vy)
+    const lean = boss.thread === "worker" ? -0.38 : 0.38
+    const want = speed > 25 ? Math.atan2(vy, vx) - Math.PI / 2 : lean
+    let turn = want - heading
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn))
+    const step = Math.min(1, Math.max(0, dt) * 5)
+    if (Number.isFinite(step)) heading += turn * step
+    else heading = want
+    bank += (Math.max(-0.3, Math.min(0.3, -turn * 1.2)) - bank) * (Number.isFinite(step) ? step : 1)
+    ship.rotation.set(0, bank, heading)
+    return speed
+  }
+}
+
 export function createBoss(): BossModel {
   const root = new Group()
   /** Heading and bank. */
@@ -143,13 +184,7 @@ export function createBoss(): BossModel {
   const white = new Color(P.white)
   let colorKey = ""
   let thread: Boss["thread"] | "" = ""
-  let lastTime = Number.NaN
-  let lastX = 0
-  let lastY = 0
-  let vx = 0
-  let vy = 0
-  let heading = 0
-  let bank = 0
+  const steer = steerRacer(ship)
 
   const update = (boss: Boss, time: number): void => {
     const rage = rageOf(boss.hp, boss.maxHp)
@@ -166,32 +201,7 @@ export function createBoss(): BossModel {
       dimTint.copy(tint).multiplyScalar(0.22)
     }
 
-    // Velocity from where the boss went since the last frame; jumps (forks, restarts) are ignored.
-    const dt = time - lastTime
-    if (dt > 0 && dt < 0.25) {
-      const dx = boss.position.x - lastX
-      const dy = boss.position.y - lastY
-      if (Math.hypot(dx, dy) < 60) {
-        const k = Math.min(1, dt * 6)
-        vx += (dx / dt - vx) * k
-        vy += (-dy / dt - vy) * k
-      }
-    }
-    lastTime = time
-    lastX = boss.position.x
-    lastY = boss.position.y
-
-    // Nose into the motion, leaning diagonally when it idles.
-    const speed = Math.hypot(vx, vy)
-    const lean = thread === "worker" ? -0.38 : 0.38
-    const want = speed > 25 ? Math.atan2(vy, vx) - Math.PI / 2 : lean
-    let turn = want - heading
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn))
-    const step = Math.min(1, Math.max(0, dt) * 5)
-    if (Number.isFinite(step)) heading += turn * step
-    else heading = want
-    bank += (Math.max(-0.3, Math.min(0.3, -turn * 1.2)) - bank) * (Number.isFinite(step) ? step : 1)
-    ship.rotation.set(0, bank, heading)
+    const speed = steer(boss, time)
     ship.position.set(Math.sin(time * 9.5) * 0.6, Math.sin(time * 3.1) * 1.4, 2 + Math.sin(time * 2.3) * 1.2)
 
     // The restart clock: counts down on the dial while its twin is fixed.

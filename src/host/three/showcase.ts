@@ -22,7 +22,7 @@ export function createShowcase(renderer: WebGLRenderer, bosses: ReturnType<typeo
   kick.position.set(65, -44, 43)
   scene.add(icy, kick)
 
-  return (target: HTMLCanvasElement, index: number, time: number, yaw: number, pitch: number) => {
+  return (target: HTMLCanvasElement, index: number, time: number, yaw: number, pitch: number, redraw?: () => void) => {
     const level = levels[index]
     const ctx = target.getContext("2d")
     if (!level || !ctx || !target.clientWidth || !target.clientHeight) return false
@@ -33,7 +33,14 @@ export function createShowcase(renderer: WebGLRenderer, bosses: ReturnType<typeo
       target.height = h
     }
     const { pattern } = level.boss
+    const loading = bosses.preload(pattern)
+    if (loading) {
+      if (redraw) void loading.then(redraw)
+      return false
+    }
     const rig = bosses.prepare(pattern)
+    if (target.dataset.model !== rig.variant) target.dataset.model = rig.variant
+    for (const material of rig.metal) material.emissive.setScalar(0)
     const portion = time % 4.8
     const state: Boss = {
       ...level.boss, id: 0, position: { x: 0, y: 0 }, maxHp: level.boss.hp,
@@ -46,7 +53,7 @@ export function createShowcase(renderer: WebGLRenderer, bosses: ReturnType<typeo
     rig.model.update(state, time)
     // The rack stands taller than the other machines.
     const tall = pattern === "stackOverflow"
-    const extent = Math.max((tall ? 109 : 86), 94 * h / w)
+    const extent = Math.max(tall ? 114 : 86, 94 * h / w)
     camera.left = -extent * w / h
     camera.right = -camera.left
     camera.top = extent
@@ -54,7 +61,7 @@ export function createShowcase(renderer: WebGLRenderer, bosses: ReturnType<typeo
     camera.updateProjectionMatrix()
     icy.position.set(-61 + 20 * Math.sin(time * .65), 66, 58)
     pivot.rotation.set(pitch - .1, yaw + .17 * Math.sin(time * .67), 0)
-    stage.position.set(0, tall ? -30 : -6, -24)
+    stage.position.set(0, tall ? -42 : -4, -(rig.model.centerZ ?? 24))
     stage.add(rig.model.group)
     try {
       renderer.domElement.style.visibility = "hidden"

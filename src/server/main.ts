@@ -18,6 +18,7 @@ const types: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json",
   ".webmanifest": "application/manifest+json",
+  ".glb": "model/gltf-binary",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".webp": "image/webp",

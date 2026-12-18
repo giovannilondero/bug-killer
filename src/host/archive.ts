@@ -5,7 +5,7 @@ import { t } from "./language.ts"
 import "../archive.css"
 
 /** Draws boss `index` into `target` (its backing sized by the caller); false when no model is available. */
-export type DrawModel = (target: HTMLCanvasElement, index: number, seconds: number, yaw: number, pitch: number) => boolean
+export type DrawModel = (target: HTMLCanvasElement, index: number, seconds: number, yaw: number, pitch: number, redraw?: () => void) => boolean
 
 const YAW = 0.68
 const PITCH = 0.4
@@ -117,7 +117,7 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
     const canvas = dialog.querySelector<HTMLCanvasElement>(".archive-canvas")
     const stage = canvas?.parentElement
     if (canvas && stage) {
-      const ok = drawModel(canvas, index, reduced ? 0 : (now - start) / 1000, yaw, pitch)
+      const ok = drawModel(canvas, index, reduced ? 0 : (now - start) / 1000, yaw, pitch, reduced ? redraw : undefined)
       stage.classList.toggle("fallback", !ok)
     }
     // Reduced motion: the model holds still; redraw only when something changes.

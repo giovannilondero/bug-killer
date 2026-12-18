@@ -57,7 +57,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   }
   function prepare(level: View["level"]) {
     try {
-      world?.prepare(level)
+      return world?.prepare(level)
     } catch (error) {
       fallback(error)
     }

@@ -2,6 +2,7 @@
 // `pnpm dev` first, then `node bench/run.ts [flags]`:
 //   --renderers=three,canvas  (default three)       --bugs=60,300,1000,3000 (default)
 //   --cpu=1,4  CPU throttle rates (default 1,4; 4x stands in for a mid-range phone)
+//   --boss=stackOverflow --bosses=classic (combat only, defaults to dispenser and baku)
 //   --workload=crowd (default) or combat (boss, hits and recoil)
 //   --frames=600 --warmup=120 --repeat=3  measured frames, discarded frames, runs pooled per row
 //   --width=1280 --height=720 --dpr=2     --uncapped  (no vsync cap: frame times show throughput)
@@ -49,6 +50,8 @@ const browser = await chromium.launch({ headless, executablePath: process.env.CH
 type Stats = { median: number; p95: number; p99: number; max: number; mean: number } | null
 type Bench = {
   workload: string
+  boss: string | null
+  bossModel?: string | null
   valid: boolean
   invalid: string[]
   requested: string
@@ -92,6 +95,7 @@ for (const throttle of throttles) {
         const url = new URL(base)
         if (renderer !== "three") url.searchParams.set("renderer", renderer)
         url.searchParams.set("workload", workload)
+        for (const key of ["boss", "bosses"]) if (flags.has(key)) url.searchParams.set(key, flags.get(key)!)
         url.searchParams.set("bugs", String(count))
         url.searchParams.set("frames", String(frames))
         url.searchParams.set("warmup", String(warmup))
@@ -102,6 +106,10 @@ for (const throttle of throttles) {
         if (!r.valid) throw new Error(`Invalid benchmark run: ${r.invalid.join(", ")}`)
         if (r.workload !== workload || r.samples.interval.length !== frames) throw new Error("Benchmark configuration mismatch")
         if (r.renderer !== renderer) throw new Error(`asked for ${renderer}, the page drew with ${r.renderer} (WebGL unavailable?)`)
+        if (workload === "combat" && renderer === "three" &&
+            (r.boss !== (url.searchParams.get("boss") ?? "dispenser") || r.bossModel !== (url.searchParams.get("bosses") ?? "baku"))) {
+          throw new Error(`Unexpected boss model: ${r.boss} (${r.bossModel})`)
+        }
         gpus.add(`${r.gpu.vendor} · ${r.gpu.renderer}`)
         runs.push(r)
       }
@@ -116,6 +124,7 @@ for (const throttle of throttles) {
         cpu: `${throttle}x`,
         bugs: count,
         renderer,
+        ...(first.boss ? { boss: first.boss, model: first.bossModel ?? renderer } : {}),
         "frame ms med/p95": cell(interval),
         ">25ms frames": `${over} (${((over / frameCount) * 100).toFixed(1)}%)`,
         "draw CPU med/p95": cell(draw),
@@ -132,6 +141,8 @@ for (const throttle of throttles) {
         cpu: throttle,
         bugs: count,
         renderer,
+        boss: first.boss,
+        bossModel: first.bossModel,
         runs: runs.length,
         frames: frameCount,
         gpu: `${first.gpu.vendor} · ${first.gpu.renderer}`,

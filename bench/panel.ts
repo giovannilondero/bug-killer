@@ -12,6 +12,8 @@ type Size = { width: number; height: number } | null
 /** The part of `window.__bench` the panel reads. */
 export type BenchResult = {
   workload: string
+  boss: string | null
+  bossModel: string | null | undefined
   idleMs: number
   warmupIntervals: Stats
   calls: Stats
@@ -67,6 +69,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
 
 const rendererLabel = (r: BenchResult) => {
   const actual = r.renderer ?? "unknown"
+  if (r.bossModel) return `Three.js · ${r.boss} (${r.bossModel})`
   if (actual === r.requested) return actual === "three" ? "Three.js (WebGL 2)" : "Canvas 2D"
   return `Canvas 2D fallback (asked for ${r.requested})`
 }
