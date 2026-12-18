@@ -6,6 +6,8 @@ The orthographic camera projects the floor onto the same coordinates used for ai
 
 The menu loads Three.js asynchronously. A late download waits until the next safe screen transition. The boss archive borrows the same models and WebGL context. It displays the original portraits on Canvas. The reduced-motion setting disables automatic rotation, camera shake, entrance zoom and the impact scale animation.
 
+Both renderers share the static floor art in `src/host/arena/`. The light under the local pilot follows the aim direction in Three.js. The solid core of a hostile shot uses the collision radius. Its trail appears after the first observed movement. The HUD fades panels individually when they would obscure an actor or a projectile.
+
 ## Costs to watch
 
 - The floor texture is baked when the arena changes. Instanced geometry covers the swarm and volleys. Nameplates and health bars use a shared glyph atlas and two draws. Dense crowds switch to simpler geometry. The case with the most enemies may have fewer draw calls.
@@ -23,7 +25,7 @@ pnpm build
 pnpm exec wrangler deploy --dry-run --outdir .wrangler/dry-run
 ```
 
-The baseline comes from the original Ritmo 0.14 simulation. It covers the eight campaign sprints, both bonus levels and a three-player run. The script replays each case twice with seed 7 for up to 240 seconds of simulated play. Each second's hash includes the previous hash, every step's view, effects and chat. Investigate the first differing second before replacing any reference data. World snapshots are outside the game's save format. Local storage contains progress and records.
+The baseline comes from the original Ritmo 0.14 simulation. It covers the eight campaign sprints, both bonus levels and a three-player run. The script replays each case twice with seed 7 for up to 240 seconds of simulated play. Each second's hash includes the previous hash, every step's view, effects and chat. The original hashes retain the original shape of the hurt event. A separate `impacts` hash covers the tick, event index, recipient and incoming direction of each hit. Investigate the first differing second before replacing any reference data. World snapshots are outside the game's save format. Local storage contains progress and records.
 
 Run `pnpm dev` and leave it running for the browser checks. Set `CHROMIUM_PATH` to a Chromium executable if Playwright's browser is unavailable. Use `BASE_URL` for the game root and `BENCH_URL` for its `/bench/` page when testing a different port.
 
@@ -31,12 +33,17 @@ Run `pnpm dev` and leave it running for the browser checks. Set `CHROMIUM_PATH` 
 node bench/qa/check-game.ts
 RENDERER=canvas node bench/qa/check-game.ts
 node bench/qa/check-motion.ts
+node bench/qa/comfort.ts
+RENDERER=canvas node bench/qa/comfort.ts
+node bench/qa/audio.ts
 node bench/qa/archive.ts
 RENDERER=canvas node bench/qa/archive.ts
 node bench/qa/late-load.ts
 node bench/qa/context.ts
 node bench/qa/soak.ts
 ```
+
+The comfort check exercises double clicks and taps, keyboard focus, saved settings and touch inventory. The audio check uses Chromium’s offline audio context at 48 kHz to measure a boss encounter with overlapping weapons, explosions and damage. It checks for silence and clipping. Listen on speakers and headphones to evaluate the balance.
 
 The game check launches each level, exercises touch and a two-browser room and captures the saved scenes. `node bench/fixtures.ts` regenerates those scenes from the autopilot. Compare screenshots against a previous run of the same renderer with `node bench/shots.ts /tmp/new three /tmp/reference`.
 
