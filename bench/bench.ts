@@ -1,11 +1,13 @@
-// Renderer benchmark (dev only: `pnpm dev`, then /bench/?bugs=300, or /bench/?renderer=canvas&bugs=300).
+// Renderer benchmark (`pnpm dev`, then /bench/?bugs=300, or /bench/?renderer=canvas&bugs=300).
 // Three.js is the default renderer; `?renderer=canvas` picks the Canvas 2D fallback.
 // Draws a crowded arena from a real simulation's view, with the bugs orbiting the player, and records
 // per frame: the whole draw on the CPU, the Three world part of it (from `window.__glacierStats`, which the
-// renderer fills in dev builds; the rest is the HUD and overlays), draw calls, triangles, the GPU time when the
+// renderer fills for this benchmark; the rest is the HUD and overlays), draw calls, triangles, the GPU time when the
 // browser exposes a timer query, and the time between frames. Results land in `window.__bench`.
-// `?scene=<fixture>` instead draws one saved view still and sets `window.__ready`, for screenshots.
-import { endlessLevel } from "../src/content/levels.ts"
+// `?scene=<fixture>` instead draws one saved view still and sets `window.__ready`, for screenshots (dev only:
+// the fixtures never ship). Run by hand, a results panel opens once the numbers are in, after the measured frames.
+// `vite build --mode bench` also builds this page, for real devices; the game's own build never includes it.
+import { endlessLevel, levels } from "../src/content/levels.ts"
 import { createRenderer } from "../src/host/renderer.ts"
 import { createSimulation, idleInput } from "../src/sim/simulation.ts"
 import type { View } from "../src/sim/simulation.ts"
@@ -20,13 +22,18 @@ Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
 
 const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve))
 
-/** Stats the Three renderer leaves after each draw in dev builds. */
+/** Stats the Three renderer leaves after each draw. */
 type GlacierStats = { worldMs: number; calls: number; triangles: number }
 const glacierStats = () => Reflect.get(window, "__glacierStats") as GlacierStats | undefined
 
 /** The GPU the page draws with, as WebGL reports it (unmasked when allowed). */
 const gpuName = (gl: WebGLRenderingContext | WebGL2RenderingContext | null) => {
-  const probe = gl ?? document.createElement("canvas").getContext("webgl2") ?? document.createElement("canvas").getContext("webgl")
+  let probe: WebGLRenderingContext | WebGL2RenderingContext | null = gl
+  try {
+    probe ??= document.createElement("canvas").getContext("webgl2") ?? document.createElement("canvas").getContext("webgl")
+  } catch {
+    probe = null
+  }
   if (!probe) return { vendor: "none", renderer: "no WebGL" }
   const info = probe.getExtension("WEBGL_debug_renderer_info")
   return {
@@ -39,11 +46,14 @@ const mount = document.querySelector<HTMLCanvasElement>("#game")!
 
 // `?scene=boss-GLC-37`: draw one saved view still for a few frames, for screenshots.
 const scene = params.get("scene")
+if (scene && !import.meta.env.DEV) throw new Error("?scene= needs the dev server: the fixtures are not part of a build")
 if (scene) {
-  const fixtures = (await (await fetch(new URL("./fixtures.json", import.meta.url))).json()) as Record<string, View>
+  // Not a literal `new URL("…", import.meta.url)`, which a build would copy into the output as an asset.
+  const fixturesPath = "./fixtures.json"
+  const fixtures = (await (await fetch(new URL(fixturesPath, import.meta.url))).json()) as Record<string, View>
   const still = fixtures[scene]
   if (!still) throw new Error(`no scene ${scene}: ${Object.keys(fixtures).join(", ")}`)
-  const made = createRenderer(mount)
+  const made = createRenderer(mount, true)
   await made.ready
   const r = made.renderer
   // Presented frames, not a tight loop, so a WebGL canvas has really shown the last one.
@@ -59,9 +69,33 @@ if (scene) {
   await new Promise(() => {})
 }
 
-const count = Number(params.get("bugs") ?? 300)
-const frames = Number(params.get("frames") ?? 600)
-const warmup = Number(params.get("warmup") ?? 120)
+/** A whole number from the query within [min, max], or the fallback when missing or not a number. */
+const intParam = (key: string, fallback: number, min: number, max: number) => {
+  const raw = params.get(key)
+  const n = raw === null || raw.trim() === "" ? NaN : Number(raw)
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback
+}
+const count = intParam("bugs", 300, 1, 5000)
+const frames = intParam("frames", 600, 30, navigator.webdriver ? 100000 : 6000)
+const warmup = intParam("warmup", 120, params.get("workload") === "combat" ? 1 : 0, 1200)
+
+// A run by hand (not a driven browser) gets the results panel; `?panel=0` turns it off.
+const manual = params.get("panel") === "1" || (!navigator.webdriver && params.get("panel") !== "0")
+const combat = params.get("workload") === "combat"
+
+// Anything that makes the frame times say less about the device: flagged, never silently mixed in.
+const invalid = new Set<string>()
+let measuring = false
+const startSize = { width: innerWidth, height: innerHeight, dpr: devicePixelRatio }
+const onResize = () => {
+  if (measuring && (innerWidth !== startSize.width || innerHeight !== startSize.height || devicePixelRatio !== startSize.dpr)) invalid.add("resized")
+}
+const onVisibility = () => {
+  if (measuring && document.visibilityState === "hidden") invalid.add("hidden")
+}
+addEventListener("resize", onResize)
+document.addEventListener("visibilitychange", onVisibility)
+if (document.visibilityState === "hidden") invalid.add("hidden")
 
 // A real simulation's view after twelve seconds of endless play, as the template for the crowd.
 let current: View | null = null
@@ -94,11 +128,20 @@ const bugs = Array.from({ length: count }, (_, i) => {
   return { ...t, id: i + 1, key: `${t.key.split("-")[0]}-${100 + i}`, age: 1 + i * 0.13, hp: i % 3 === 0 ? t.maxHp / 2 : t.maxHp, resurrectedBy: i % 17 === 0 ? ("ugo" as const) : null }
 })
 const shots = Array.from({ length: 40 }, (_, i) => ({ id: count + i + 1, position: { ...center }, velocity: { x: Math.cos(i) * 900, y: Math.sin(i) * 900 }, homing: i % 5 === 0, owner: 0 }))
-const view: View = { ...base, player, players: [player], bugs, shots, bosses: [], hostile: [] }
+// Keep the default crowd comparable with earlier runs. The optional
+// combat scene also exercises the animated boss, recoil and impact sparks.
+const spec = levels[0]!.boss
+const boss: View["bosses"][number] = {
+  ...spec, id: count + 41, position: { x: center.x + 185, y: center.y }, maxHp: spec.hp,
+  phase: 1, shield: 0, age: 0, hitFlash: 0, statuses: [], timer: 0, volley: 0,
+  side: null, thread: null, revive: 0, course: 0, frames: 0
+}
+const view: View = { ...base, player, players: [player], bugs, shots, bosses: combat ? [boss] : [], hostile: [] }
+if (combat) player.aim = boss.position
 
 // The real setup: the same factory the game uses, timed, then the first (shader-compiling) draw.
 const setupStart = performance.now()
-const created = createRenderer(mount)
+const created = createRenderer(mount, true)
 await created.ready
 const setupMs = performance.now() - setupStart
 const renderer = created.renderer
@@ -109,12 +152,12 @@ const gl = document.querySelector<HTMLCanvasElement>("canvas[data-world]")?.getC
 const gpu = gpuName(gl)
 
 // GPU time per draw, where the browser exposes EXT_disjoint_timer_query_webgl2 (often only with a real GPU).
-const timer = gl instanceof WebGL2RenderingContext ? gl.getExtension("EXT_disjoint_timer_query_webgl2") : null
+const timer = gl ? gl.getExtension("EXT_disjoint_timer_query_webgl2") : null
 const pendingQueries: Array<{ frame: number; query: WebGLQuery }> = []
 const gpuMs: Array<number> = []
 const gpuFrames: Array<number> = []
 const collectQueries = () => {
-  if (!gl || !(gl instanceof WebGL2RenderingContext) || !timer) return
+  if (!gl || !timer) return
   const disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT) as boolean
   while (pendingQueries.length > 0) {
     const head = pendingQueries[0]!
@@ -150,17 +193,29 @@ const tick = (now: number) => {
     const d = (time * 900 + i * 40) % 500
     shot.position = { x: center.x + Math.cos(i) * d, y: center.y + Math.sin(i) * d }
   }
+  if (combat) {
+    boss.age = time
+    boss.volley = Math.floor(time / 1.6)
+    boss.timer = 1.6 - time % 1.6
+    boss.hitFlash = Math.max(0, 0.1 - (frame % 9) * dt)
+    player.fireCooldown = (9 - frame % 9) * dt
+    if (frame % 9 === 0) renderer.fx({ type: "hit", ...boss.position, color: boss.color })
+    if (frame % 3 === 0) {
+      const shot = shots[frame % shots.length]!
+      renderer.fx({ type: "hit", x: shot.position.x + shot.velocity.x * dt, y: shot.position.y + shot.velocity.y * dt, color: "#7fdcff" })
+    }
+  }
   if (frame % 6 === 0) {
     const bug = bugs[frame % bugs.length]!
     renderer.fx({ type: "kill", x: bug.position.x, y: bug.position.y, color: "#ffd84a", boss: false, key: bug.key, summary: frame % 12 === 0 ? bug.summary : "", points: 3 })
   }
   collectQueries()
-  const query = gl instanceof WebGL2RenderingContext && timer && pendingQueries.length < 8 ? gl.createQuery() : null
-  if (query && gl instanceof WebGL2RenderingContext && timer) gl.beginQuery(timer.TIME_ELAPSED_EXT, query)
+  const query = gl && timer && pendingQueries.length < 8 ? gl.createQuery() : null
+  if (query && gl && timer) gl.beginQuery(timer.TIME_ELAPSED_EXT, query)
   const start = performance.now()
   renderer.draw(view, { x: innerWidth * 0.6, y: innerHeight * 0.4 }, dt)
   const draw = performance.now() - start
-  if (query && gl instanceof WebGL2RenderingContext && timer) {
+  if (query && gl && timer) {
     gl.endQuery(timer.TIME_ELAPSED_EXT)
     pendingQueries.push({ frame, query })
   }
@@ -168,6 +223,7 @@ const tick = (now: number) => {
   if (frame === 0) firstDrawMs = draw
   samples.push({ interval, draw, world: stats ? stats.worldMs : null, calls: stats ? stats.calls : null, triangles: stats ? stats.triangles : null })
   frame++
+  if (frame === warmup) measuring = true
   if (frame < warmup + frames) requestAnimationFrame(tick)
   else void done()
 }
@@ -181,6 +237,10 @@ const stats = (xs: Array<number>) => {
 }
 
 const done = async () => {
+  onResize()
+  measuring = false
+  removeEventListener("resize", onResize)
+  document.removeEventListener("visibilitychange", onVisibility)
   // Let the last timer queries resolve.
   for (let i = 0; i < 10 && pendingQueries.length > 0; i++) {
     await nextFrame()
@@ -197,12 +257,19 @@ const done = async () => {
   const total = intervals.reduce((a, b) => a + b, 0)
   const result = {
     requested,
+    workload: combat ? "combat" : "crowd",
+    idleMs,
+    warmupIntervals: stats(samples.slice(1, warmup).map(s => s.interval)),
     renderer: created.canvas.dataset.renderer,
     gpu,
     bugs: count,
     frames: measured.length,
     warmup,
     viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
+    // The backing stores the browser actually drew into, after any resolution cap.
+    canvas: canvasSizes(),
+    valid: invalid.size === 0,
+    invalid: [...invalid],
     setupMs: +setupMs.toFixed(2),
     firstDrawMs: +firstDrawMs.toFixed(2),
     draw: stats(draws),
@@ -221,9 +288,28 @@ const done = async () => {
   Object.assign(window, { __bench: result })
   const { samples: _, ...summary } = result
   console.log(JSON.stringify(summary))
+  if (manual) {
+    // Loaded only now, so the panel costs the measured frames nothing.
+    const { showResults } = await import("./panel.ts")
+    showResults(result, { choices: [60, 300, 1000, 3000] })
+  }
 }
 
-// Two settled frames before the clock starts.
-await nextFrame()
+const canvasSizes = () => {
+  const world = document.querySelector<HTMLCanvasElement>("canvas[data-world]")
+  const size = (c: HTMLCanvasElement | null) => (c ? { width: c.width, height: c.height } : null)
+  return { world: size(world), hud: size(mount) }
+}
+
+// Measure the display cadence without rendering a crowd. The browser
+// may cap rAF well below the panel's native refresh rate.
+const idle: number[] = []
 last = await nextFrame()
+for (let i = 0; i < 12; i++) {
+  const now = await nextFrame()
+  idle.push(now - last)
+  last = now
+}
+const idleMs = stats(idle)!.median
+if (warmup === 0) measuring = true
 requestAnimationFrame(tick)

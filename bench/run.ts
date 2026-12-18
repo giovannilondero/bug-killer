@@ -2,6 +2,7 @@
 // `pnpm dev` first, then `node bench/run.ts [flags]`:
 //   --renderers=three,canvas  (default three)       --bugs=60,300,1000,3000 (default)
 //   --cpu=1,4  CPU throttle rates (default 1,4; 4x stands in for a mid-range phone)
+//   --workload=crowd (default) or combat (boss, hits and recoil)
 //   --frames=600 --warmup=120 --repeat=3  measured frames, discarded frames, runs pooled per row
 //   --width=1280 --height=720 --dpr=2     --uncapped  (no vsync cap: frame times show throughput)
 //   --headless  (SwiftShader WebGL: checks the bench runs, its timings say nothing about a real GPU)
@@ -26,6 +27,8 @@ const throttles = list("cpu", "1,4").map(Number)
 const frames = num("frames", 600)
 const warmup = num("warmup", 120)
 const repeat = num("repeat", 3)
+const workload = flags.get("workload") ?? "crowd"
+if (workload !== "crowd" && workload !== "combat") throw new Error("Expected --workload=crowd or --workload=combat")
 const viewport = { width: num("width", 1280), height: num("height", 720) }
 const dpr = num("dpr", 2)
 const headless = flags.has("headless")
@@ -45,6 +48,9 @@ const browser = await chromium.launch({ headless, executablePath: process.env.CH
 
 type Stats = { median: number; p95: number; p99: number; max: number; mean: number } | null
 type Bench = {
+  workload: string
+  valid: boolean
+  invalid: string[]
   requested: string
   renderer: string
   gpu: { vendor: string; renderer: string }
@@ -74,7 +80,7 @@ for (const throttle of throttles) {
     for (const renderer of renderers) {
       const runs: Array<Bench> = []
       for (let run = 0; run < repeat; run++) {
-        // A fresh context per run: no shader cache or GC debt carried over between rows.
+        // Each run gets a fresh page. The GPU process can reuse shaders.
         const context = await browser.newContext({ viewport, deviceScaleFactor: dpr })
         const page = await context.newPage()
         const cdp = await context.newCDPSession(page)
@@ -85,6 +91,7 @@ for (const throttle of throttles) {
         })
         const url = new URL(base)
         if (renderer !== "three") url.searchParams.set("renderer", renderer)
+        url.searchParams.set("workload", workload)
         url.searchParams.set("bugs", String(count))
         url.searchParams.set("frames", String(frames))
         url.searchParams.set("warmup", String(warmup))
@@ -92,6 +99,8 @@ for (const throttle of throttles) {
         const handle = await page.waitForFunction(() => Reflect.get(window, "__bench"), null, { timeout: 300_000 })
         const r = (await handle.jsonValue()) as Bench
         await context.close()
+        if (!r.valid) throw new Error(`Invalid benchmark run: ${r.invalid.join(", ")}`)
+        if (r.workload !== workload || r.samples.interval.length !== frames) throw new Error("Benchmark configuration mismatch")
         if (r.renderer !== renderer) throw new Error(`asked for ${renderer}, the page drew with ${r.renderer} (WebGL unavailable?)`)
         gpus.add(`${r.gpu.vendor} · ${r.gpu.renderer}`)
         runs.push(r)
@@ -145,12 +154,12 @@ for (const throttle of throttles) {
 await browser.close()
 
 console.log(`GPU: ${[...gpus].join(" | ")}${headless ? "  (headless SwiftShader: not representative)" : ""}`)
-console.log(`viewport ${viewport.width}x${viewport.height} @${dpr}x, ${repeat} run(s) × ${frames} frames after ${warmup} warm-up, ${uncapped ? "uncapped" : "vsync-capped"}`)
-if (full.some((r) => !r.glacierStats && r.renderer === "three")) console.log("note: no window.__glacierStats (not a dev build?), so no world/HUD split")
+console.log(`${workload}, viewport ${viewport.width}x${viewport.height} @${dpr}x, ${repeat} run(s) × ${frames} frames after ${warmup} warm-up, ${uncapped ? "uncapped" : "vsync-capped"}`)
+if (full.some((r) => !r.glacierStats && r.renderer === "three")) console.log("note: no window.__glacierStats, so no world/HUD split")
 if (full.some((r) => !r.timerQuery && r.renderer !== "canvas")) console.log("note: no EXT_disjoint_timer_query_webgl2, so no GPU time")
 console.table(rows)
 const out = flags.get("json")
 if (out && out !== "true") {
-  writeFileSync(out, JSON.stringify({ base, viewport, dpr, headless, uncapped, frames, warmup, repeat, gpus: [...gpus], rows: full }, null, 2))
+  writeFileSync(out, JSON.stringify({ base, workload, viewport, dpr, headless, uncapped, frames, warmup, repeat, gpus: [...gpus], rows: full }, null, 2))
   console.log(`wrote ${out}`)
 }

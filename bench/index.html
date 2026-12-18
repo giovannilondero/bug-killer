@@ -2,12 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05111f" />
+    <meta name="robots" content="noindex" />
     <title>Bug Killer · renderer bench</title>
-    <!-- Three.js by default; ?renderer=canvas for the Canvas 2D fallback. ?bugs=, ?frames=, ?warmup=, ?scene=. -->
+    <!-- Three.js by default; ?renderer=canvas for the Canvas 2D fallback. ?bugs= (1–5000), ?frames= (30–6000), ?warmup= (0–1200),
+         ?workload=combat (boss and impacts), ?panel=0 (no results panel), ?scene= (dev server only). Build it for devices with `vite build --mode bench`. -->
     <style>
       html, body { margin: 0; height: 100%; background: #05060a; overflow: hidden; }
-      #game { display: block; width: 100vw; height: 100vh; }
+      #game { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
     </style>
   </head>
   <body>

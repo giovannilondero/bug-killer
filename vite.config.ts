@@ -14,12 +14,15 @@ const runs = (): Plugin => ({
   }
 })
 
-export default defineConfig({
+// `vite build --mode bench` adds the renderer bench page (bench/index.html) as a second entry, for measuring on
+// real devices. The game's own build has a single entry and carries none of the bench.
+export default defineConfig(({ mode }) => ({
   plugins: [runs()],
   server: { port: 5199 },
   // Keep the engine cacheable across art updates, behind the same dynamic import.
   build: {
     rolldownOptions: {
+      ...(mode === "bench" ? { input: { main: "index.html", bench: "bench/index.html" } } : {}),
       output: {
         codeSplitting: {
           groups: [
@@ -30,4 +33,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))
