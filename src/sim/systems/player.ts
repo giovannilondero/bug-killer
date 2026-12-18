@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 import { arenaOf } from "../../content/arenas.ts"
 import { breakpointSpot } from "../breakpoints.ts"
 import { DT, PARTY, PLAYER, ROCKET } from "../constants.ts"
@@ -10,6 +11,7 @@ import type { InputValue } from "../schema.ts"
 import { bulletsOf, flameOf, pull, wearOff } from "../trigger.ts"
 import type { Trigger } from "../trigger.ts"
 import type { WeaponKind } from "../weapons.ts"
+import { matches } from "../matches.ts"
 
 const still: InputValue = { move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, fire: false, dash: false, bomb: false, breakpoint: false }
 
@@ -32,12 +34,12 @@ export const PlayerControlSystem = Game.System(
       bomb: Game.System.writeEvent(BombBlast),
       flame: Game.System.writeEvent(FlameBurst)
     },
-    commands: Game.System.commands(Game.System.spawns(Shot, Rocket, Breakpoint))
+    commands: Command.allow(Command.spawns(Shot, Rocket, Breakpoint))
   },
   ({ queries, resources, events, commands }) => {
     const phase = resources.run.get().phase
     const inputs = resources.input.get()
-    const team = queries.player.each()
+    const team = matches(queries.player, PlayerWrite)
     const arena = arenaOf(resources.level.get())
     const up = team.filter((match) => match.data.player.get().hp > 0).map((match) => match.data.position.get())
 

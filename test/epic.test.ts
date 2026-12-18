@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -34,7 +35,7 @@ const scene = (input: (view: () => View) => InputValue = () => idleInput) => {
   const sim = made.value
   current = sim.view()
   const place = (seeds: ReadonlyArray<readonly [BacklogBug, Vec]>) => {
-    const Place = Game.System("Test/Place", { commands: Game.System.commands(Game.System.spawns(Bug)) }, ({ commands }) => {
+    const Place = Game.System("Test/Place", { commands: Command.allow(Command.spawns(Bug)) }, ({ commands }) => {
       for (const [seed, at] of seeds) commands.spawn(makeBug(seed, at))
     })
     assert.ok(sim.runtime.tick(Game.Schedule(Place, Game.Schedule.applyDeferred())).ok)

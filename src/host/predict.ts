@@ -138,14 +138,20 @@ export const makePrediction = () => {
       }
       predicted = next
     },
-    /** Where to draw the developer now, and the crosshair they aim at; null when there is nothing to predict. */
-    draw: (now = performance.now()): { readonly position: Vec; readonly aim: Vec } | null => {
+    /** Keep the local pose, recoil and dash on the same clock as its predicted shots. */
+    draw: (now = performance.now()): Pick<Developer, "position" | "aim" | "fireCooldown" | keyof Motion> | null => {
       const elapsed = Math.max(0, now - drawnAt) / 1000
       drawnAt = now
       if (!predicted || !confirmed) return null
       const fade = Math.exp(-SETTLE * elapsed)
       error = { x: error.x * fade, y: error.y * fade }
-      return { position: { x: predicted.position.x + error.x, y: predicted.position.y + error.y }, aim: aim ?? confirmed.developer.aim }
+      const { dashTime, dashCooldown, dashDirection } = predicted.motion
+      return {
+        position: { x: predicted.position.x + error.x, y: predicted.position.y + error.y },
+        aim: aim ?? confirmed.developer.aim,
+        fireCooldown: predicted.fireCooldown,
+        dashTime, dashCooldown, dashDirection
+      }
     }
   }
 }

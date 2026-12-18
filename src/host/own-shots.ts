@@ -6,8 +6,6 @@
  * bullet stops at the first bug or wall it touches, a little before the
  * server says so; the server still decides what it hits.
  */
-import { makeEntityId } from "@typeonce/ritmo/Entity"
-
 import type { Arena } from "../content/arenas.ts"
 import { SHOT } from "../sim/constants.ts"
 import type { Vec } from "../sim/schema.ts"
@@ -58,7 +56,7 @@ export const makeOwnShots = () => {
     },
     fire: (bullets: ReadonlyArray<OwnBullet>, now = performance.now()) => {
       for (const bullet of bullets) {
-        const id: Shot["id"] = makeEntityId(nextId--)
+        const id: Shot["id"] = nextId--
         local.push({ ...bullet, id, born: now, hidden: false })
       }
     },

@@ -1,4 +1,5 @@
-import * as Random from "@typeonce/ritmo-math/Random"
+import { Command } from "@typeonce/ritmo"
+import * as Random from "@typeonce/ritmo/Random"
 
 import { arenaOf } from "../../content/arenas.ts"
 import { ticketsOf } from "../../content/levels.ts"
@@ -8,6 +9,7 @@ import { centreOf, clampToArena, edgePoint, openPoint } from "../math.ts"
 import { BossRead, BugRead, PlayerWrite, standing } from "../queries.ts"
 import { Boss, Bug, Fx, Game, LevelSpec, Rng, Run, Tiers } from "../schema.ts"
 import { isUnlocked, ticketTypeAt, tierOf } from "../tiers.ts"
+import { matches } from "../matches.ts"
 
 /**
  * The sprint's pacing: releases the level's backlog in waves, brings in the
@@ -18,8 +20,7 @@ import { isUnlocked, ticketTypeAt, tierOf } from "../tiers.ts"
  * the whole backlog, each at most once, then calls its boss. A bigger team
  * gets bigger waves and a tougher boss; the run is lost when every developer
  * is down. When Endless reaches the tier that brings Breakpoints in, every
- * developer gets the sprint's starting charges. Also runs the combo timer and
- * the clocks.
+ * developer gets the sprint's starting charges.
  */
 export const WavesSystem = Game.System(
   "BugKiller/Waves",
@@ -32,22 +33,15 @@ export const WavesSystem = Game.System(
       rng: Game.System.writeResource(Rng)
     },
     events: { fx: Game.System.writeEvent(Fx) },
-    commands: Game.System.commands(Game.System.spawns(Bug, Boss))
+    commands: Command.allow(Command.spawns(Bug, Boss))
   },
   ({ queries, resources, events, commands }) => {
     const level = resources.level.get()
     const arena = arenaOf(level)
     const run = { ...resources.run.get() }
-    const team = queries.player.each()
+    const team = matches(queries.player, PlayerWrite)
     const up = standing(team)
     const extra = Math.max(0, team.length - 1)
-
-    run.time += DT
-    run.phaseTime += DT
-    run.comboTimer = Math.max(0, run.comboTimer - DT)
-    if (run.comboTimer === 0) {
-      run.combo = 0
-    }
 
     const setPhase = (phase: typeof run.phase) => {
       run.phase = phase
@@ -58,7 +52,7 @@ export const WavesSystem = Game.System(
       setPhase("dead")
     }
 
-    const aliveBugs = queries.bugs.each().length
+    const aliveBugs = queries.bugs.count()
     const random = Random.draw(resources.rng)
 
     const endless = level.endless
@@ -76,7 +70,7 @@ export const WavesSystem = Game.System(
         const tier = tierOf(level, run.wave + 1)
         const deploys = isUnlocked("deploying", tier, resources.tiers.get())
         // A bonus level never draws a ticket that is open or already closed this run.
-        const drawn = new Set([...run.fixed.map((f) => f.key), ...queries.bugs.each().map((b) => b.data.bug.get().key)])
+        const drawn = new Set([...run.fixed.map((f) => f.key), ...matches(queries.bugs, BugRead).map((b) => b.data.bug.get().key)])
         for (let i = 0; i < count; i++) {
           const seed = endless
             ? random.pick(level.bugs)
@@ -112,7 +106,7 @@ export const WavesSystem = Game.System(
         events.fx.emit({ type: "spawn", x: at.x, y: at.y })
       }
     } else if (run.phase === "boss") {
-      if (queries.bosses.each().length === 0 && run.phaseTime > 0.5) {
+      if (queries.bosses.count() === 0 && run.phaseTime > 0.5) {
         if (endless) {
           // Next round: the backlog refills, a little meaner.
           run.loop += 1

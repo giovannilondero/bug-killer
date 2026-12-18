@@ -256,6 +256,7 @@ export const en: Strings = {
     killCount: (progress, goal) => `🐞 ${progress}/${goal} bugs closed`
   },
   menu: {
+    play: "Play",
     subtitle: "The backlog won't close itself.",
     openBugs: (n) => `${n} open bugs · one boss`,
     locked: "🔒 close the previous sprint",
@@ -273,6 +274,31 @@ export const en: Strings = {
     bonusTag: "BONUS",
     bonusMeta: (tickets) => `${tickets} tickets from every project · one boss`,
     bonusLocked: (sprint) => `🔒 close sprint ${sprint}`
+  },
+  archive: {
+    button: "Boss archive",
+    title: "Boss archive",
+    close: "Close",
+    previous: "Previous boss",
+    next: "Next boss",
+    counter: (index, total) => `${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
+    shot: "Projectiles",
+    tactics: {
+      dispenser: "Circle the streams. When the hourglass turns green, move in and fire.",
+      crash: "Each restart moves the boss and fires a ring of crash reports. Slip through the gaps.",
+      twoFactor: "Save a dash for the second login. The lock regains all its health and raises a shield.",
+      undefined: "Dodge the fan of shots and clear an escape route before the ring closes in.",
+      mergeConflict: "The file splits at half health. Wear both sides down before you close either one.",
+      raceCondition: "Get both threads close to zero. Finish them in quick succession or the first will restart.",
+      infiniteLoop: "Follow the figure eight at a distance. The trail hurts and each lap gets faster.",
+      stackOverflow: "Shoot each loose frame as soon as it pops off. The stack deflects shots until you do."
+    },
+    health: "Health",
+    locked: "Classified",
+    lockedHint: (sprint) => `Reach ${sprint} to declassify this file.`,
+    model: (name) => `${name}, 3D model. Drag, or Shift + arrow keys, to turn it.`,
+    rotateHint: "← → browse · Shift + arrows turn · Esc close",
+    touchHint: "Drag to turn · ‹ › to browse"
   },
   intro: { clientsOnline: "clients online", start: "Click or press any key to start", startTouch: "Tap to start" },
   touch: {

@@ -1,5 +1,5 @@
 import { Descriptor, Schema } from "@typeonce/ritmo"
-import * as Random from "@typeonce/ritmo-math/Random"
+import type * as Random from "@typeonce/ritmo/Random"
 
 import type { Priority, StatusTrait, TicketType } from "../content/bugs.ts"
 import type { CallKind, ClientId, MissionKind } from "../content/clients.ts"
@@ -13,9 +13,9 @@ export type Vec = { x: number; y: number }
 
 // --- Components ---------------------------------------------------------
 
-export const Position = Descriptor.Component<Vec>()("BugKiller/Position")
-export const Velocity = Descriptor.Component<Vec>()("BugKiller/Velocity")
-export const Body = Descriptor.Component<{ radius: number }>()("BugKiller/Body")
+export const Position = Descriptor.TransientComponent<Vec>()("BugKiller/Position")
+export const Velocity = Descriptor.TransientComponent<Vec>()("BugKiller/Velocity")
+export const Body = Descriptor.TransientComponent<{ radius: number }>()("BugKiller/Body")
 
 export interface PlayerValue {
   /** Seat in the party: index into the input array and the roster. */
@@ -45,7 +45,7 @@ export interface PlayerValue {
   points: number
   fixed: number
 }
-export const Player = Descriptor.Component<PlayerValue>()("BugKiller/Player")
+export const Player = Descriptor.TransientComponent<PlayerValue>()("BugKiller/Player")
 
 export interface BugValue {
   key: string
@@ -74,7 +74,7 @@ export interface BugValue {
   /** Seconds left before a Deploying bug goes off; `null` until its fuse is lit. */
   fuse: number | null
 }
-export const Bug = Descriptor.Component<BugValue>()("BugKiller/Bug")
+export const Bug = Descriptor.TransientComponent<BugValue>()("BugKiller/Bug")
 
 export interface BossValue {
   key: string
@@ -104,18 +104,18 @@ export interface BossValue {
   /** How many frames a stack overflow's tower has left, counting the one at the bottom; 0 for any other boss. */
   frames: number
 }
-export const Boss = Descriptor.Component<BossValue>()("BugKiller/Boss")
+export const Boss = Descriptor.TransientComponent<BossValue>()("BugKiller/Boss")
 
 /** `homing` shots, fired while using the _strumenti_, steer toward the nearest bug. */
-export const Shot = Descriptor.Component<{ damage: number; life: number; pierce: number; homing: boolean; owner: number }>()("BugKiller/Shot")
-export const HostileShot = Descriptor.Component<{ damage: number; life: number; text: string }>()("BugKiller/HostileShot")
+export const Shot = Descriptor.TransientComponent<{ damage: number; life: number; pierce: number; homing: boolean; owner: number }>()("BugKiller/Shot")
+export const HostileShot = Descriptor.TransientComponent<{ damage: number; life: number; text: string }>()("BugKiller/HostileShot")
 
 /** A slow rocket flying to the point it was aimed at, where it explodes unless a bug or a boss is in the way first. */
-export const Rocket = Descriptor.Component<{ target: Vec; owner: number }>()("BugKiller/Rocket")
+export const Rocket = Descriptor.TransientComponent<{ target: Vec; owner: number }>()("BugKiller/Rocket")
 
 export const pickupKinds = ["hotfix", "refactor", "coffee", "unitTest", "revert", "pizza", "tools", "ai", "pairProgramming", "codeFreeze", "memoryLeak", "pushForce", "flameWar", "breakpoint"] as const
 export type PickupKind = (typeof pickupKinds)[number]
-export const Pickup = Descriptor.Component<{ kind: PickupKind; life: number }>()("BugKiller/Pickup")
+export const Pickup = Descriptor.TransientComponent<{ kind: PickupKind; life: number }>()("BugKiller/Pickup")
 
 /**
  * The rare "AI" drop: a turret that shoots the nearest bug on its own for a
@@ -130,10 +130,10 @@ export interface TurretValue {
   aim: number
   hallucinateIn: number
 }
-export const Turret = Descriptor.Component<TurretValue>()("BugKiller/Turret")
+export const Turret = Descriptor.TransientComponent<TurretValue>()("BugKiller/Turret")
 
 /** A Breakpoint a developer set down: it waits for a bug to come close, then goes off for its owner. */
-export const Breakpoint = Descriptor.Component<{ owner: number }>()("BugKiller/Breakpoint")
+export const Breakpoint = Descriptor.TransientComponent<{ owner: number }>()("BugKiller/Breakpoint")
 
 // --- Resources ----------------------------------------------------------
 
@@ -158,16 +158,17 @@ export interface TeammateValue {
   name: string
   color: string
 }
-export const Party = Descriptor.Resource<Array<TeammateValue>>()("BugKiller/Party")
+export const Party = Descriptor.TransientResource<Array<TeammateValue>>()("BugKiller/Party")
 
-export const LevelSpec = Descriptor.Resource<Level>()("BugKiller/Level")
+export const LevelSpec = Descriptor.TransientResource<Level>()("BugKiller/Level")
 /** The language clients write in, fixed for the whole level. */
-export const Language = Descriptor.Resource<Locale>()("BugKiller/Language")
+export const Language = Descriptor.TransientResource<Locale>()("BugKiller/Language")
 /** Hardcore: one sanity and no Pizza, fixed for the whole run like the language. */
-export const Hardcore = Descriptor.Resource<boolean>()("BugKiller/Hardcore")
+export const Hardcore = Descriptor.TransientResource<boolean>()("BugKiller/Hardcore")
 /** Which content tier each pickup belongs to: the table in `tiers.ts`, unless a test tiers something up. */
-export const Tiers = Descriptor.Resource<TierTable>()("BugKiller/Tiers")
-export const Rng = Descriptor.ConstructedResource(Random.codec)("BugKiller/Rng")
+export const Tiers = Descriptor.TransientResource<TierTable>()("BugKiller/Tiers")
+// Progress saves unlocks and records only. The RNG shares the run lifetime.
+export const Rng = Descriptor.TransientResource<ReturnType<typeof Random.seed>>()("BugKiller/Rng")
 
 export type Phase = "waves" | "boss" | "cleared" | "dead"
 
@@ -199,7 +200,7 @@ export interface RunValue {
   loop: number
   nextBossAt: number
 }
-export const Run = Descriptor.Resource<RunValue>()("BugKiller/Run")
+export const Run = Descriptor.TransientResource<RunValue>()("BugKiller/Run")
 
 export interface MissionValue {
   client: ClientId
@@ -219,7 +220,7 @@ export interface MissionsValue {
   /** Index into the level's client rotation. */
   turn: number
 }
-export const Missions = Descriptor.Resource<MissionsValue>()("BugKiller/Missions")
+export const Missions = Descriptor.TransientResource<MissionsValue>()("BugKiller/Missions")
 
 /** Unscheduled visits: clients resurrecting fixed bugs, and Tobia checking on you. */
 export interface InterruptionsValue {
@@ -229,7 +230,7 @@ export interface InterruptionsValue {
   tobiaLine: number
   resurrections: number
 }
-export const Interruptions = Descriptor.Resource<InterruptionsValue>()("BugKiller/Interruptions")
+export const Interruptions = Descriptor.TransientResource<InterruptionsValue>()("BugKiller/Interruptions")
 
 /**
  * Bonus calls: a client starts a Meet (stand in the meeting room for a few
@@ -258,7 +259,7 @@ export interface CallsValue {
   answered: number
   missed: number
 }
-export const Calls = Descriptor.Resource<CallsValue>()("BugKiller/Calls")
+export const Calls = Descriptor.TransientResource<CallsValue>()("BugKiller/Calls")
 
 // --- Events -------------------------------------------------------------
 
@@ -317,6 +318,9 @@ export const Presentation = Descriptor.Service<{
   chat: (event: ChatValue) => void
 }>()("BugKiller/Presentation")
 
+/** The game's root: what brands its entities, queries, and systems. */
+export const Root = Schema.defineRoot("BugKiller")
+
 export const Game = Schema.bind(
   Schema.fragment({
     components: { Position, Velocity, Body, Player, Bug, Boss, Shot, HostileShot, Pickup, Turret, Rocket, Breakpoint },
@@ -333,5 +337,6 @@ export const Game = Schema.bind(
     ],
     resources: { Input, Party, LevelSpec, Language, Tiers, Hardcore, Rng, Run, Missions, Interruptions, Calls },
     events: { Fx, Chat, BugFixed, PlayerHurt, BombBlast, FlameBurst }
-  })
+  }),
+  Root
 )

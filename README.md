@@ -6,17 +6,21 @@ A top-down shooter where the enemies are the **open bugs in your backlog**. Ever
 
 **Play it at [bug-killer.giovannilondero.dev](https://bug-killer.giovannilondero.dev/)**, on desktop or on the phone.
 
-![Sprint 4: the FND-2245 boss fills the arena with undefined while Ugo asks for no hits during a live demo](docs/gameplay.webp)
+![Two pilots dodge a volley from Timeout on the Glacier deck](docs/gameplay.webp)
 
 ```sh
 pnpm install
-pnpm dev        # http://127.0.0.1:5199
+pnpm dev        # http://localhost:5199
 pnpm check      # typecheck + oxlint (Ritmo rules) + ritmo-devtools lint + headless tests
 pnpm build && pnpm serve   # production on Node: game + run server on a single port (PORT, default 8080)
 pnpm serve:cloudflare      # production as deployed, locally: the Worker and its Durable Object (http://localhost:8787)
 ```
 
-`?tutti` in the URL unlocks every sprint for the session.
+Open the **Boss archive** in the menu to inspect each unlocked boss and read its attack pattern. Drag the model to rotate it, use the arrow keys to browse or hold Shift while pressing the arrows to turn it. Shift+Home resets the angle. Press Escape to return to the menu.
+
+[`?tutti&lang=it`](http://localhost:5199/?tutti&lang=it) unlocks every sprint for this session and selects Italian. Omit `lang=it` to keep your current language.
+
+![Timeout and its hourglass in the boss archive](docs/archive.webp)
 
 ## How to play
 
@@ -59,7 +63,7 @@ Hover the crosshair over a bug to read its ticket.
 
 ## Architecture
 
-The simulation is a fixed-step (60 Hz) [Ritmo](https://github.com/typeonce-dev/ritmo) ECS, deterministic and headless; the browser is just a host.
+The simulation runs headlessly at 60 Hz with [Ritmo](https://github.com/typeonce-dev/ritmo) 0.30. Solo and multiplayer share position interpolation between simulation frames.
 
 - `src/sim/` — schema (components, resources, events), systems (`player`, `waves`, `movement`, `boss`, which runs every boss's fight by its pattern, `combat`, `missions`, `interruptions`, `epics`), schedule, and the `View` inspector the renderer reads. Randomness only from the seeded `Random`, trigonometry from `Ops`: same seed + same input = same game. `tiers.ts` holds the content tiers: the one table saying which sprint introduces each pickup, read by drops, missions and calls, which Endless climbs a tier every 3 waves. Per-kind tuning tables live here too, next to the systems that read them: `weapons.ts` (`WEAPONS`, `FLAME`), `statuses.ts` (`statusEffects`), `tiers.ts` (`contentTiers`), `constants.ts` (`ticketScales`, `STORY_SUBTASKS`, `EPIC`, `DEPLOY`, and the per-boss `RACE`, `LOOP`, `STACK`). `bosses.ts` holds the boss patterns: `bossRules`, one entry per pattern saying how it fights and what a hit turns it into, plus the key prefixes of the minions bosses drop. `walls.ts` answers every question about walls (is a body in one, push it out, does one stand between two points, the way round it); `hardcore.ts` holds the hardcore rules (`HARDCORE`, and which pickups it leaves out).
 - `src/content/` — data (game tuning tables excepted, see `src/sim/`): the made-up backlog, levels, clients, and `arenas.ts` (each floor a level is played on, `ArenaId`, and its walls, the cubicle partitions built by `cubicle`). Closed tables with `satisfies Record<...>`. All text lives in `src/content/text/{en,it}.ts`, typed by `Strings` in `i18n.ts`; the simulation reads the language from the `Language` resource, fixed for the whole level.
@@ -67,8 +71,9 @@ The simulation is a fixed-step (60 Hz) [Ritmo](https://github.com/typeonce-dev/r
 - `src/host/` — input (keyboard + mouse + touch sticks → intents), renderer, client chat (DOM), WebAudio-synthesized audio (sound effects in `audio.ts`, music in the `music.ts` sequencer).
 - `src/net/protocol.ts` — the messages between the browser and the run server (JSON over WebSocket, path `/runs`), with validation of everything that comes from the browser.
 - `src/server/` — multiplayer runs: `rooms.ts` (rooms, lobby, names, each run's simulation, no networking), `socket.ts` (WebSocket with `ws` on any Node HTTP server), `main.ts` (production server on Node), `worker.ts` (the Cloudflare deploy: a Worker and one Durable Object holding every run). In development the plugin in `vite.config.ts` attaches runs to the dev server itself: `pnpm dev` is all you need.
-- Rendering: `render-pixi.ts` draws with [Pixi](https://pixijs.com/) (WebGL). Every shape is painted once by the Canvas 2D painters in `paint.ts` into a texture, glow included, and each frame only places sprites: it looks the same as the Canvas renderer and keeps 60 fps with hundreds of bugs. `render.ts`, the Canvas 2D renderer drawing with the same painters every frame, is the fallback without WebGL and is forced with `?renderer=canvas`. Both draw only from the `View`, so solo and multiplayer render the same way.
-- `bench/` (dev only) — `node bench/fixtures.ts` saves real views from headless play; with `pnpm dev` running, `node bench/shots.ts` screenshots them with both renderers and reports the differing pixels, and `node bench/run.ts` measures frame rates with crowds of 30–300 bugs (`CHROMIUM_PATH` picks the browser).
+- `src/host/glacier.ts` uses Three.js and WebGL2. The arena, articulated pilots, seven enemy shapes and eight bosses are meshes built in TypeScript. The [cover and portraits](docs/hero-art.md) are static menu artwork. The project requires no Rive runtime or asset compiler.
+- `src/host/render.ts` draws the HUD, combat cues, pickups and effects on a transparent Canvas layer. Both layers use one camera. Without WebGL2 or after context loss, Canvas draws the entire game. Use `?renderer=canvas` to skip downloading Three.js.
+- The [renderer and simulation checks](docs/glacier.md) cover camera alignment, movement, the archive, multiplayer, GPU resource counts and repeatable stress tests.
 - The server is authoritative: it runs the same simulation at 60 Hz and sends the view at 30 Hz; browsers only send input (30 times a second) and draw by interpolating between two frames (`src/host/net.ts`).
 - `test/simulation.test.ts` — an autopilot plays the levels headless with the same intents as a player, in teams too. `test/rooms.test.ts` — the rooms with fake browsers. `test/progress.test.ts` — unlocks and best scores, from saved JSON and back.
 

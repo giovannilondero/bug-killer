@@ -1,4 +1,4 @@
-import * as Random from "@typeonce/ritmo-math/Random"
+import * as Random from "@typeonce/ritmo/Random"
 
 import { arenaOf } from "../../content/arenas.ts"
 import { bugKinds } from "../../content/bugs.ts"
@@ -42,7 +42,8 @@ import type { BugSeed } from "../drafts.ts"
 import { isUnlocked, tierOf } from "../tiers.ts"
 import { blocked, inWall } from "../walls.ts"
 import { FLAME, inCone, isWeapon, pickUp } from "../weapons.ts"
-import { Ops } from "@typeonce/ritmo-math"
+import { Command, Ops } from "@typeonce/ritmo"
+import { matches } from "../matches.ts"
 
 const REOPEN_CHANCE = 0.4
 /** Who a fix is credited to when no developer made it, as when a Deploying bug goes off by itself. */
@@ -75,6 +76,19 @@ const hitFx = (at: Vec, color: string, hit: Hit) =>
 const inflictAll = (statuses: ReadonlyArray<StatusValue>, hit: Hit, by: number): Array<StatusValue> =>
   (hit.inflict ?? []).reduce<Array<StatusValue>>((next, kind) => applyStatus(next, kind, by), [...statuses])
 
+const selection = {
+  player: PlayerWrite,
+  bugs: BugWrite,
+  bosses: BossWrite,
+  shots: ShotWrite,
+  hostile: HostileShotWrite,
+  pickups: PickupWrite,
+  rockets: Game.Query({
+    selection: { position: Game.Query.read(Position), velocity: Game.Query.read(Velocity), body: Game.Query.read(Body), rocket: Game.Query.read(Rocket) }
+  }),
+  breakpoints: Game.Query({ selection: { position: Game.Query.read(Position), breakpoint: Game.Query.read(Breakpoint) } })
+}
+
 /**
  * Every collision in the arena: shots fix bugs, bugs and their projectiles
  * hurt the developers, pickups apply, and `git reset --hard` clears the
@@ -83,18 +97,7 @@ const inflictAll = (statuses: ReadonlyArray<StatusValue>, hit: Hit, by: number):
 export const CombatSystem = Game.System(
   "BugKiller/Combat",
   {
-    queries: {
-      player: PlayerWrite,
-      bugs: BugWrite,
-      bosses: BossWrite,
-      shots: ShotWrite,
-      hostile: HostileShotWrite,
-      pickups: PickupWrite,
-      rockets: Game.Query({
-        selection: { position: Game.Query.read(Position), velocity: Game.Query.read(Velocity), body: Game.Query.read(Body), rocket: Game.Query.read(Rocket) }
-      }),
-      breakpoints: Game.Query({ selection: { position: Game.Query.read(Position), breakpoint: Game.Query.read(Breakpoint) } })
-    },
+    queries: selection,
     resources: {
       run: Game.System.writeResource(Run),
       rng: Game.System.writeResource(Rng),
@@ -110,9 +113,9 @@ export const CombatSystem = Game.System(
       fixed: Game.System.writeEvent(BugFixed),
       hurt: Game.System.writeEvent(PlayerHurt)
     },
-    commands: Game.System.commands(
-      Game.System.spawns(Bug, Boss, Pickup, Turret),
-      Game.System.despawns(Bug, Boss, Shot, HostileShot, Pickup, Rocket, Breakpoint)
+    commands: Command.allow(
+      Command.spawns(Bug, Boss, Pickup, Turret),
+      Command.despawns(Bug, Boss, Shot, HostileShot, Pickup, Rocket, Breakpoint)
     )
   },
   ({ queries, resources, events, commands }) => {
@@ -126,9 +129,9 @@ export const CombatSystem = Game.System(
     const blasts: Array<Vec> = []
     const playing = run.phase === "waves" || run.phase === "boss"
 
-    const bugs = queries.bugs.each()
-    const bosses = queries.bosses.each()
-    const team = queries.player.each()
+    const bugs = matches(queries.bugs, selection.bugs)
+    const bosses = matches(queries.bosses, selection.bosses)
+    const team = matches(queries.player, selection.player)
     // Each developer's state, changed here and written back once at the end.
     const states = new Map<number, PlayerValue>(team.map((match) => [match.data.player.get().slot, { ...match.data.player.get() }]))
     const credit = (slot: number, points: number, fixed: number) => {
@@ -137,7 +140,7 @@ export const CombatSystem = Game.System(
     }
 
     const fixBug = (match: (typeof bugs)[number], bug: BugValue, at: Vec, by: number) => {
-      gone.add(match.entity.id)
+      gone.add(match.entity)
       commands.despawn(match.entity)
       const kind = bugKinds[bug.priority]
       const points = Math.round(kind.points * ticketScales[bug.type].points * 10 * comboMultiplier(run.combo))
@@ -151,7 +154,7 @@ export const CombatSystem = Game.System(
       // Memory leak: the poison moves on to the nearest bug, still owned by whoever applied it.
       const leak = bug.statuses.find((status) => status.kind === "poison")
       if (leak) {
-        const left = bugs.filter((other) => !gone.has(other.entity.id))
+        const left = bugs.filter((other) => !gone.has(other.entity))
         const spots = left.map((other) => other.data.position.get())
         const spot = nearest(at, spots)
         const heir = spot && left[spots.indexOf(spot)]
@@ -229,10 +232,10 @@ export const CombatSystem = Game.System(
       blasts.push(at)
       events.fx.emit({ type: "deploy", x: at.x, y: at.y })
       for (const other of bugs) {
-        if (gone.has(other.entity.id) || distanceSquared(other.data.position.get(), at) >= DEPLOY.radius ** 2 || blocked(arena, at, other.data.position.get())) continue
+        if (gone.has(other.entity) || distanceSquared(other.data.position.get(), at) >= DEPLOY.radius ** 2 || blocked(arena, at, other.data.position.get())) continue
         damageBug(other, DEPLOY.damage, by)
         const left = other.data.bug.get()
-        if (!gone.has(other.entity.id) && left.trait === "deploying" && (left.fuse === null || left.fuse > DEPLOY.chainFuse)) {
+        if (!gone.has(other.entity) && left.trait === "deploying" && (left.fuse === null || left.fuse > DEPLOY.chainFuse)) {
           other.data.bug.set({ ...left, fuse: DEPLOY.chainFuse })
         }
       }
@@ -241,8 +244,8 @@ export const CombatSystem = Game.System(
     // Deploying bugs whose fuse ran out go to production by themselves: nobody gets the fix.
     for (const match of bugs) {
       const bug = match.data.bug.get()
-      if (gone.has(match.entity.id) || bug.trait !== "deploying" || bug.fuse === null || bug.fuse > 0) continue
-      gone.add(match.entity.id)
+      if (gone.has(match.entity) || bug.trait !== "deploying" || bug.fuse === null || bug.fuse > 0) continue
+      gone.add(match.entity)
       commands.despawn(match.entity)
       deploy(match.data.position.get(), NOBODY)
     }
@@ -260,7 +263,7 @@ export const CombatSystem = Game.System(
       // Some bosses change shape instead of taking the hit: a second phase, or a split.
       const turn = bossRules[boss.pattern].turn(boss, hp, match.data.body.get().radius)
       if (turn) {
-        gone.add(match.entity.id)
+        gone.add(match.entity)
         commands.despawn(match.entity)
         for (const shape of turn.into) {
           commands.spawn(spawnBoss(shape.boss, clampToArena({ x: at.x + shape.offset.x, y: at.y + shape.offset.y }, shape.radius, arena), shape.radius))
@@ -272,12 +275,12 @@ export const CombatSystem = Game.System(
         match.data.boss.set({ ...boss, hp, hitFlash: hit.overTime ? boss.hitFlash : 0.08, statuses: inflictAll(boss.statuses, hit, by) })
         return
       }
-      gone.add(match.entity.id)
+      gone.add(match.entity)
       commands.despawn(match.entity)
       const bossPoints = Math.round(BOSS_POINTS * 10 * comboMultiplier(run.combo))
       run.score += bossPoints
       // Part of a boss that split: the ticket is fixed only with its last piece.
-      const rest = bosses.some((other) => !gone.has(other.entity.id) && other.data.boss.get().key === boss.key)
+      const rest = bosses.some((other) => !gone.has(other.entity) && other.data.boss.get().key === boss.key)
       if (rest) {
         credit(by, bossPoints, 0)
         events.fx.emit({ type: "kill", x: at.x, y: at.y, color: boss.color, key: boss.key, summary: strings.bossPhase[bossRules[boss.pattern].piece ?? "halfResolved"], points: BOSS_POINTS * 10, boss: false })
@@ -288,9 +291,9 @@ export const CombatSystem = Game.System(
       events.fixed.emit({ key: boss.key, priority: "Highest" })
       events.fx.emit({ type: "kill", x: at.x, y: at.y, color: boss.color, key: boss.key, summary: boss.title, points: BOSS_POINTS * 10, boss: true })
       // The boss's projectiles die with it.
-      for (const shot of queries.hostile.each()) {
-        if (!gone.has(shot.entity.id)) {
-          gone.add(shot.entity.id)
+      for (const shot of matches(queries.hostile, selection.hostile)) {
+        if (!gone.has(shot.entity)) {
+          gone.add(shot.entity)
           commands.despawn(shot.entity)
         }
       }
@@ -301,16 +304,16 @@ export const CombatSystem = Game.System(
       const ticked = tickStatuses(match.data.bug.get().statuses, DT, false)
       match.data.bug.set({ ...match.data.bug.get(), statuses: ticked.statuses })
       for (const damage of ticked.damage) {
-        if (!gone.has(match.entity.id)) damageBug(match, damage.amount, damage.by, { overTime: true })
+        if (!gone.has(match.entity)) damageBug(match, damage.amount, damage.by, { overTime: true })
       }
     }
     // This is fine 🔥: a status that spreads catches on to the bugs touching one that carries it, for the same developer,
     // with only the time the carrier has left: touching bugs never re-light one another.
     for (const kind of statusKinds.filter((k) => spreads(k))) {
-      const carriers = bugs.filter((match) => !gone.has(match.entity.id) && hasStatus(match.data.bug.get().statuses, kind))
+      const carriers = bugs.filter((match) => !gone.has(match.entity) && hasStatus(match.data.bug.get().statuses, kind))
       for (const match of bugs) {
         const bug = match.data.bug.get()
-        if (gone.has(match.entity.id) || hasStatus(bug.statuses, kind)) continue
+        if (gone.has(match.entity) || hasStatus(bug.statuses, kind)) continue
         const at = match.data.position.get()
         const radius = match.data.body.get().radius
         const source = carriers.find((other) => overlaps(at, radius, other.data.position.get(), other.data.body.get().radius))
@@ -322,7 +325,7 @@ export const CombatSystem = Game.System(
       const ticked = tickStatuses(match.data.boss.get().statuses, DT, true)
       match.data.boss.set({ ...match.data.boss.get(), statuses: ticked.statuses })
       for (const damage of ticked.damage) {
-        if (!gone.has(match.entity.id)) damageBoss(match, damage.amount, damage.by, { overTime: true })
+        if (!gone.has(match.entity)) damageBoss(match, damage.amount, damage.by, { overTime: true })
       }
     }
 
@@ -334,12 +337,12 @@ export const CombatSystem = Game.System(
     const explode = (at: Vec, radius: number, damage: number, by: number, hit: Hit = {}): void => {
       events.fx.emit({ type: "explosion", x: at.x, y: at.y, radius })
       for (const match of bugs) {
-        if (!gone.has(match.entity.id) && overlaps(at, radius, match.data.position.get(), match.data.body.get().radius) && !blocked(arena, at, match.data.position.get())) {
+        if (!gone.has(match.entity) && overlaps(at, radius, match.data.position.get(), match.data.body.get().radius) && !blocked(arena, at, match.data.position.get())) {
           damageBug(match, damage, by, hit)
         }
       }
       for (const match of bosses) {
-        if (!gone.has(match.entity.id) && overlaps(at, radius, match.data.position.get(), match.data.body.get().radius) && !blocked(arena, at, match.data.position.get())) {
+        if (!gone.has(match.entity) && overlaps(at, radius, match.data.position.get(), match.data.body.get().radius) && !blocked(arena, at, match.data.position.get())) {
           damageBoss(match, damage, by, hit)
         }
       }
@@ -348,16 +351,16 @@ export const CombatSystem = Game.System(
     // git reset --hard: not a weapon, so the hitter's statuses stay out of it. Walls shelter what is behind them.
     for (const blast of events.bombs.all()) {
       for (const match of bugs) {
-        if (!gone.has(match.entity.id) && distanceSquared(match.data.position.get(), blast) < BOMB_RADIUS ** 2 && !blocked(arena, blast, match.data.position.get())) {
+        if (!gone.has(match.entity) && distanceSquared(match.data.position.get(), blast) < BOMB_RADIUS ** 2 && !blocked(arena, blast, match.data.position.get())) {
           damageBug(match, 99, blast.slot)
         }
       }
       for (const match of bosses) {
-        if (!gone.has(match.entity.id) && !blocked(arena, blast, match.data.position.get())) damageBoss(match, 18, blast.slot)
+        if (!gone.has(match.entity) && !blocked(arena, blast, match.data.position.get())) damageBoss(match, 18, blast.slot)
       }
-      for (const shot of queries.hostile.each()) {
-        if (!gone.has(shot.entity.id)) {
-          gone.add(shot.entity.id)
+      for (const shot of matches(queries.hostile, selection.hostile)) {
+        if (!gone.has(shot.entity)) {
+          gone.add(shot.entity)
           commands.despawn(shot.entity)
         }
       }
@@ -369,21 +372,21 @@ export const CombatSystem = Game.System(
       const hit: Hit = { inflict: [...(hitBy(flame.owner).inflict ?? []), "burn"], quiet: true }
       const burns = (at: Vec) => inCone(flame, at) && !blocked(arena, flame.origin, at)
       for (const match of bugs) {
-        if (!gone.has(match.entity.id) && burns(match.data.position.get())) damageBug(match, FLAME.damage, flame.owner, hit)
+        if (!gone.has(match.entity) && burns(match.data.position.get())) damageBug(match, FLAME.damage, flame.owner, hit)
       }
       for (const match of bosses) {
-        if (!gone.has(match.entity.id) && burns(match.data.position.get())) damageBoss(match, FLAME.damage, flame.owner, hit)
+        if (!gone.has(match.entity) && burns(match.data.position.get())) damageBoss(match, FLAME.damage, flame.owner, hit)
       }
     }
 
     // git push --force: a rocket goes off on the first bug or boss it touches, or where it was aimed.
-    for (const rocket of queries.rockets.each()) {
+    for (const rocket of matches(queries.rockets, selection.rockets)) {
       const at = rocket.data.position.get()
       const radius = rocket.data.body.get().radius
       const velocity = rocket.data.velocity.get()
       const { target, owner } = rocket.data.rocket.get()
       const touches = (match: (typeof bugs)[number] | (typeof bosses)[number]) =>
-        !gone.has(match.entity.id) && overlaps(at, radius, match.data.position.get(), match.data.body.get().radius)
+        !gone.has(match.entity) && overlaps(at, radius, match.data.position.get(), match.data.body.get().radius)
       const hit = bugs.some(touches) || bosses.some(touches)
       // Past the aimed point once the way left to go points backward.
       const arrived = (target.x - at.x) * velocity.x + (target.y - at.y) * velocity.y <= 0
@@ -391,16 +394,16 @@ export const CombatSystem = Game.System(
       const back = { x: at.x - velocity.x * DT, y: at.y - velocity.y * DT }
       const wall = inWall(arena, at, radius) || blocked(arena, back, at)
       if (!hit && !arrived && !wall) continue
-      gone.add(rocket.entity.id)
+      gone.add(rocket.entity)
       commands.despawn(rocket.entity)
       explode(wall ? back : hit ? at : target, ROCKET.blastRadius, ROCKET.damage, owner, hitBy(owner))
     }
 
     // A Breakpoint goes off when a bug or a boss comes close, for whoever set it, and freezes what it does not fix.
-    for (const trap of queries.breakpoints.each()) {
+    for (const trap of matches(queries.breakpoints, selection.breakpoints)) {
       const at = trap.data.position.get()
       const near = (match: (typeof bugs)[number] | (typeof bosses)[number]) =>
-        !gone.has(match.entity.id) && overlaps(at, BREAKPOINT.trigger, match.data.position.get(), match.data.body.get().radius)
+        !gone.has(match.entity) && overlaps(at, BREAKPOINT.trigger, match.data.position.get(), match.data.body.get().radius)
       if (!bugs.some(near) && !bosses.some(near)) continue
       commands.despawn(trap.entity)
       events.fx.emit({ type: "breakpoint", x: at.x, y: at.y })
@@ -409,16 +412,16 @@ export const CombatSystem = Game.System(
 
     /** Whether a projectile at `at` flew into a wall this tick: it stops there, whoever fired it. */
     const walled = (at: Vec, velocity: Vec): boolean => inWall(arena, at) || blocked(arena, { x: at.x - velocity.x * DT, y: at.y - velocity.y * DT }, at)
-    for (const shot of [...queries.shots.each(), ...queries.hostile.each()]) {
-      if (!gone.has(shot.entity.id) && walled(shot.data.position.get(), shot.data.velocity.get())) {
-        gone.add(shot.entity.id)
+    for (const shot of [...matches(queries.shots, selection.shots), ...matches(queries.hostile, selection.hostile)]) {
+      if (!gone.has(shot.entity) && walled(shot.data.position.get(), shot.data.velocity.get())) {
+        gone.add(shot.entity)
         commands.despawn(shot.entity)
       }
     }
 
     // Shots against bugs and bosses.
-    for (const shot of queries.shots.each()) {
-      if (gone.has(shot.entity.id)) continue
+    for (const shot of matches(queries.shots, selection.shots)) {
+      if (gone.has(shot.entity)) continue
       const at = shot.data.position.get()
       const radius = shot.data.body.get().radius
       let state = shot.data.shot.get()
@@ -428,20 +431,20 @@ export const CombatSystem = Game.System(
           state = { ...state, pierce: state.pierce - 1 }
           shot.data.shot.set(state)
         } else {
-          gone.add(shot.entity.id)
+          gone.add(shot.entity)
           commands.despawn(shot.entity)
         }
       }
       for (const match of bugs) {
-        if (gone.has(shot.entity.id)) break
-        if (gone.has(match.entity.id)) continue
+        if (gone.has(shot.entity)) break
+        if (gone.has(match.entity)) continue
         if (overlaps(at, radius, match.data.position.get(), match.data.body.get().radius)) {
           hit(() => damageBug(match, state.damage, state.owner, hitBy(state.owner)))
         }
       }
       for (const match of bosses) {
-        if (gone.has(shot.entity.id)) break
-        if (gone.has(match.entity.id)) continue
+        if (gone.has(shot.entity)) break
+        if (gone.has(match.entity)) continue
         if (overlaps(at, radius, match.data.position.get(), match.data.body.get().radius)) {
           hit(() => damageBoss(match, state.damage, state.owner, hitBy(state.owner)))
         }
@@ -475,32 +478,32 @@ export const CombatSystem = Game.System(
         if (overlaps(at, radius, blast, DEPLOY.radius) && !blocked(arena, blast, at)) hurt(blast)
       }
       for (const match of bugs) {
-        if (!gone.has(match.entity.id) && overlaps(at, radius * 0.8, match.data.position.get(), match.data.body.get().radius * 0.8)) {
+        if (!gone.has(match.entity) && overlaps(at, radius * 0.8, match.data.position.get(), match.data.body.get().radius * 0.8)) {
           hurt(match.data.position.get())
         }
       }
       for (const match of bosses) {
-        if (!gone.has(match.entity.id) && overlaps(at, radius * 0.8, match.data.position.get(), match.data.body.get().radius * 0.85)) {
+        if (!gone.has(match.entity) && overlaps(at, radius * 0.8, match.data.position.get(), match.data.body.get().radius * 0.85)) {
           hurt(match.data.position.get())
         }
       }
-      for (const shot of queries.hostile.each()) {
-        if (gone.has(shot.entity.id)) continue
+      for (const shot of matches(queries.hostile, selection.hostile)) {
+        if (gone.has(shot.entity)) continue
         const shotAt = shot.data.position.get()
         if (overlaps(at, radius * 0.7, shotAt, shot.data.body.get().radius)) {
           if (hurt(shotAt) || player.buffs.unitTest > 0) {
-            gone.add(shot.entity.id)
+            gone.add(shot.entity)
             commands.despawn(shot.entity)
           }
         }
       }
 
-      for (const pickup of queries.pickups.each()) {
-        if (gone.has(pickup.entity.id)) continue
+      for (const pickup of matches(queries.pickups, selection.pickups)) {
+        if (gone.has(pickup.entity)) continue
         const pickupAt = pickup.data.position.get()
         if (!overlaps(at, radius + 10, pickupAt, pickup.data.body.get().radius)) continue
         const kind = pickup.data.pickup.get().kind
-        gone.add(pickup.entity.id)
+        gone.add(pickup.entity)
         commands.despawn(pickup.entity)
         events.fx.emit({ type: "pickup", x: pickupAt.x, y: pickupAt.y, kind })
         if (kind === "ai") {

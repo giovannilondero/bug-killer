@@ -67,40 +67,6 @@ code { font-family: var(--mono); color: #ffd84a; }
 .overlay.menu { background: radial-gradient(ellipse at 50% 20%, #1a1030 0%, #05060a 70%); }
 .overlay.intro-overlay { background: rgba(5, 6, 10, 0.6); cursor: pointer; }
 
-.title { text-align: center; max-width: 1100px; width: 100%; }
-
-.logo {
-  position: relative;
-  font: 900 clamp(56px, 11vw, 132px) / 0.9 var(--sans);
-  letter-spacing: -0.04em;
-  background: linear-gradient(180deg, #ffffff 30%, #ff4d6d);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  display: inline-block;
-  filter: drop-shadow(0 0 30px rgba(255, 77, 109, 0.35));
-}
-.logo::before, .logo::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  pointer-events: none;
-}
-.logo::before { background: #00e5ff; animation: glitch 2.6s infinite steps(1); }
-.logo::after { background: #ff00c8; animation: glitch 2.6s infinite steps(1) reverse; }
-
-@keyframes glitch {
-  0%, 86%, 100% { clip-path: inset(100% 0 0 0); transform: none; }
-  88% { clip-path: inset(20% 0 55% 0); transform: translate(-6px, 2px); }
-  91% { clip-path: inset(60% 0 10% 0); transform: translate(5px, -2px); }
-  94% { clip-path: inset(40% 0 35% 0); transform: translate(-3px, 1px); }
-}
-
-.subtitle { font: 500 18px var(--mono); color: var(--muted); margin: 12px 0 34px; }
-
 .levels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -127,20 +93,6 @@ code { font-family: var(--mono); color: #ffd84a; }
   box-shadow: 0 10px 40px -10px var(--accent);
 }
 .level.locked { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.7); }
-/* The campaign on top, the other modes below it: two labelled groups. */
-.group + .group { margin-top: 26px; }
-.group-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 12px;
-  font: 700 12px var(--mono);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.group-title::after { content: ""; flex: 1; height: 1px; background: var(--line); order: 1; }
-.group-progress { order: 2; letter-spacing: 0.04em; text-transform: none; font-weight: 500; }
 .levels.extras { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 /* Endless's arena picker, under its card: locked arenas say what opens them. */
 .arena-picker { --gold: #ffd84a; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font: 12px var(--mono); }

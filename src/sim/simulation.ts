@@ -1,3 +1,4 @@
+import { Command, Inspector } from "@typeonce/ritmo"
 /**
  * One level of Bug Killer without a browser: the schedules, the runtime
  * factory, and the read-only view the renderer draws from.
@@ -6,14 +7,14 @@
  * only the party, the input source, and the presentation sink differ.
  */
 import { InputCapture } from "@typeonce/ritmo-browser"
-import * as Random from "@typeonce/ritmo-math/Random"
+import * as Random from "@typeonce/ritmo/Random"
 import * as Result from "@typeonce/ritmo/Result"
 
 import { defaultLocale } from "../content/i18n.ts"
 import type { Locale } from "../content/i18n.ts"
 import { arenaOf, arenas } from "../content/arenas.ts"
 import type { Level } from "../content/levels.ts"
-import { BREAKPOINT, CALLS, FIRST_CLIENT_DELAY, TOBIA, PARTY, PLAYER, RESURRECT, WAVE_INTERVAL } from "./constants.ts"
+import { BREAKPOINT, CALLS, DT, FIRST_CLIENT_DELAY, TOBIA, PARTY, PLAYER, RESURRECT, WAVE_INTERVAL } from "./constants.ts"
 import { makePlayer } from "./drafts.ts"
 import { HARDCORE } from "./hardcore.ts"
 import { clampToArena } from "./math.ts"
@@ -32,6 +33,7 @@ import { BugBrainSystem, HomingSystem, IntegrateSystem, LifetimeSystem } from ".
 import { PlayerControlSystem } from "./systems/player.ts"
 import { TurretSystem } from "./systems/turret.ts"
 import { WavesSystem } from "./systems/waves.ts"
+import { projectRows } from "./matches.ts"
 
 const CaptureInputSystem = InputCapture.system(Game, {
   name: "BugKiller/CaptureInput",
@@ -49,7 +51,7 @@ const SetupSystem = Game.System(
       tiers: Game.System.readResource(Tiers),
       hardcore: Game.System.readResource(Hardcore)
     },
-    commands: Game.System.commands(Game.System.spawns(Player))
+    commands: Command.allow(Command.spawns(Player))
   },
   ({ resources, commands }) => {
     const party = resources.party.get()
@@ -80,8 +82,22 @@ const PresentSystem = Game.System(
 
 export const setupSchedule = Game.Schedule(SetupSystem, Game.Schedule.applyDeferred())
 
+// Advance timers before controls read this step's run. Phase changes still
+// happen after movement input, so crossing a wave boundary never eats a shot.
+const RunClock = Game.System(
+  "BugKiller/RunClock",
+  { resources: { run: Game.System.writeResource(Run) } },
+  ({ resources }) => {
+    const run = resources.run.get()
+    const comboTimer = Math.max(0, run.comboTimer - DT)
+    resources.run.set({ ...run, time: run.time + DT, phaseTime: run.phaseTime + DT,
+      comboTimer, combo: comboTimer === 0 ? 0 : run.combo })
+  }
+)
+
 export const updateSchedule = Game.Schedule(
   CaptureInputSystem,
+  RunClock,
   PlayerControlSystem,
   TurretSystem,
   WavesSystem,
@@ -99,6 +115,9 @@ export const updateSchedule = Game.Schedule(
   PresentSystem,
   Game.Schedule.applyDeferred()
 )
+
+/** An entity id as the plain number it is at runtime: what a view, a frame on the wire, and the host key things by. */
+const plainId = (entity: number): number => entity
 
 /** Everything the renderer and the HUD need, as plain data. */
 export const ViewInspector = Game.Inspector(
@@ -126,21 +145,20 @@ export const ViewInspector = Game.Inspector(
     }
   },
   ({ queries, resources }) => {
-    const players = queries.player.each()
-      .map((m) => ({ position: m.data.position.get(), ...m.data.player.get() }))
+    const players = projectRows(queries.player, (batch, i) => ({ position: batch.position[i]!, ...batch.player[i]! }))
       .sort((a, b) => a.slot - b.slot)
     return {
       players,
       /** The developer this screen follows: the first seat here; the multiplayer client picks its own. */
       player: players[0] ?? null,
-      bugs: queries.bugs.each().map((m) => ({ id: m.entity.id, position: m.data.position.get(), radius: m.data.body.get().radius, ...m.data.bug.get() })),
-      bosses: queries.bosses.each().map((m) => ({ id: m.entity.id, position: m.data.position.get(), radius: m.data.body.get().radius, ...m.data.boss.get() })),
-      shots: queries.shots.each().map((m) => ({ id: m.entity.id, position: m.data.position.get(), velocity: m.data.velocity.get(), homing: m.data.shot.get().homing, owner: m.data.shot.get().owner })),
-      hostile: queries.hostile.each().map((m) => ({ id: m.entity.id, position: m.data.position.get(), text: m.data.shot.get().text })),
-      turrets: queries.turrets.each().map((m) => ({ id: m.entity.id, position: m.data.position.get(), ...m.data.turret.get() })),
-      pickups: queries.pickups.each().map((m) => ({ id: m.entity.id, position: m.data.position.get(), ...m.data.pickup.get() })),
-      rockets: queries.rockets.each().map((m) => ({ id: m.entity.id, position: m.data.position.get(), velocity: m.data.velocity.get(), ...m.data.rocket.get() })),
-      breakpoints: queries.breakpoints.each().map((m) => ({ id: m.entity.id, position: m.data.position.get(), ...m.data.breakpoint.get() })),
+      bugs: projectRows(queries.bugs, (batch, i) => ({ id: plainId(batch.entities[i]!), position: batch.position[i]!, radius: batch.body[i]!.radius, ...batch.bug[i]! })),
+      bosses: projectRows(queries.bosses, (batch, i) => ({ id: plainId(batch.entities[i]!), position: batch.position[i]!, radius: batch.body[i]!.radius, ...batch.boss[i]! })),
+      shots: projectRows(queries.shots, (batch, i) => ({ id: plainId(batch.entities[i]!), position: batch.position[i]!, velocity: batch.velocity[i]!, homing: batch.shot[i]!.homing, owner: batch.shot[i]!.owner })),
+      hostile: projectRows(queries.hostile, (batch, i) => ({ id: plainId(batch.entities[i]!), position: batch.position[i]!, text: batch.shot[i]!.text })),
+      turrets: projectRows(queries.turrets, (batch, i) => ({ id: plainId(batch.entities[i]!), position: batch.position[i]!, ...batch.turret[i]! })),
+      pickups: projectRows(queries.pickups, (batch, i) => ({ id: plainId(batch.entities[i]!), position: batch.position[i]!, ...batch.pickup[i]! })),
+      rockets: projectRows(queries.rockets, (batch, i) => ({ id: plainId(batch.entities[i]!), position: batch.position[i]!, velocity: batch.velocity[i]!, ...batch.rocket[i]! })),
+      breakpoints: projectRows(queries.breakpoints, (batch, i) => ({ id: plainId(batch.entities[i]!), position: batch.position[i]!, ...batch.breakpoint[i]! })),
       run: resources.run.get(),
       /** The highest content tier on offer right now. */
       tier: tierOf(resources.level.get(), resources.run.get().wave),
@@ -229,9 +247,6 @@ export const createSimulation = (options: SimulationOptions) => {
     ),
     resources: initialResources(options.level, options.seed, options.locale, options.party, options.tiers, options.hardcore)
   })
-  if (!made.ok) {
-    return Result.failure(made.error)
-  }
   const runtime = made.value
   const setup = runtime.tick(setupSchedule)
   if (!setup.ok) {
@@ -240,6 +255,6 @@ export const createSimulation = (options: SimulationOptions) => {
   return Result.success({
     runtime,
     step: () => runtime.tick(updateSchedule),
-    view: () => runtime.inspect(ViewInspector)
+    view: () => Inspector.run(runtime, ViewInspector)
   })
 }

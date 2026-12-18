@@ -1,6 +1,6 @@
-import type { QueryMatch } from "@typeonce/ritmo/Query"
-
+import type { ReadCell } from "./matches.ts"
 import { Body, Boss, Bug, Game, HostileShot, Pickup, Player, Position, Shot, Velocity } from "./schema.ts"
+import type { PlayerValue, Vec } from "./schema.ts"
 
 export const PlayerWrite = Game.Query({
   selection: {
@@ -20,7 +20,7 @@ export const PlayerRead = Game.Query({
 })
 
 /** Developers still standing, lowest seat first: who bugs chase and where clients drop rewards. Takes reading or writing matches alike. */
-export const standing = (team: ReadonlyArray<Pick<QueryMatch<typeof Game.schema, typeof PlayerRead>, "data">>) =>
+export const standing = (team: ReadonlyArray<{ readonly data: { readonly player: ReadCell<PlayerValue>; readonly position: ReadCell<Vec> } }>) =>
   team
     .filter((match) => match.data.player.get().hp > 0)
     .sort((a, b) => a.data.player.get().slot - b.data.player.get().slot)

@@ -18,7 +18,12 @@ const touches = (wall: Wall, p: Vec, radius: number): boolean => {
 }
 
 /** Whether a circle of `radius` at `p` overlaps any wall of the arena. */
-export const inWall = (arena: Arena, p: Vec, radius = 0): boolean => wallsOf(arena).some((wall) => touches(wall, p, radius))
+export const inWall = (arena: Arena, p: Vec, radius = 0): boolean => {
+  for (const wall of wallsOf(arena)) {
+    if (touches(wall, p, radius)) return true
+  }
+  return false
+}
 
 /** The circle at `p` moved the shortest way out of `wall`, until it just touches it. */
 const pushOut = (wall: Wall, p: Vec, radius: number): Vec => {
@@ -56,19 +61,44 @@ export const outOfWalls = (arena: Arena, p: Vec, radius: number): Vec => {
 const entry = (wall: Wall, a: Vec, b: Vec, pad: number): number | null => {
   const dx = b.x - a.x
   const dy = b.y - a.y
+  // The four sides in a fixed order, unrolled: this runs for every wall on every ray, so no arrays.
   let from = 0
   let to = 1
-  const sides: ReadonlyArray<readonly [number, number]> = [
-    [-dx, a.x - (wall.x - pad)],
-    [dx, wall.x + wall.width + pad - a.x],
-    [-dy, a.y - (wall.y - pad)],
-    [dy, wall.y + wall.height + pad - a.y]
-  ]
-  for (const [p, q] of sides) {
-    if (p === 0) {
-      if (q <= 0) return null
-      continue
-    }
+  let p = -dx
+  let q = a.x - (wall.x - pad)
+  if (p === 0) {
+    if (q <= 0) return null
+  } else {
+    const t = q / p
+    if (p < 0) from = Math.max(from, t)
+    else to = Math.min(to, t)
+    if (from >= to) return null
+  }
+  p = dx
+  q = wall.x + wall.width + pad - a.x
+  if (p === 0) {
+    if (q <= 0) return null
+  } else {
+    const t = q / p
+    if (p < 0) from = Math.max(from, t)
+    else to = Math.min(to, t)
+    if (from >= to) return null
+  }
+  p = -dy
+  q = a.y - (wall.y - pad)
+  if (p === 0) {
+    if (q <= 0) return null
+  } else {
+    const t = q / p
+    if (p < 0) from = Math.max(from, t)
+    else to = Math.min(to, t)
+    if (from >= to) return null
+  }
+  p = dy
+  q = wall.y + wall.height + pad - a.y
+  if (p === 0) {
+    if (q <= 0) return null
+  } else {
     const t = q / p
     if (p < 0) from = Math.max(from, t)
     else to = Math.min(to, t)
@@ -88,7 +118,13 @@ export const firstWall = (arena: Arena, a: Vec, b: Vec, pad = 0): number | null 
 }
 
 /** Whether a wall stands between `a` and `b`: nothing passes, not a shot, not a flame, not a blast. */
-export const blocked = (arena: Arena, a: Vec, b: Vec, pad = 0): boolean => firstWall(arena, a, b, pad) !== null
+export const blocked = (arena: Arena, a: Vec, b: Vec, pad = 0): boolean => {
+  // Any wall will do: no need to find the first.
+  for (const wall of wallsOf(arena)) {
+    if (entry(wall, a, b, pad) !== null) return true
+  }
+  return false
+}
 
 // Not math.ts's distance: see `within`.
 const span = (a: Vec, b: Vec): number => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
@@ -108,14 +144,18 @@ export const detour = (arena: Arena, from: Vec, to: Vec, radius: number): Vec =>
   let best: Vec | null = null
   let bestCost = 0
   for (const wall of walls) {
-    for (const corner of [
-      { x: wall.x - clearance, y: wall.y - clearance },
-      { x: wall.x + wall.width + clearance, y: wall.y - clearance },
-      { x: wall.x - clearance, y: wall.y + wall.height + clearance },
-      { x: wall.x + wall.width + clearance, y: wall.y + wall.height + clearance }
-    ]) {
-      const there = span(from, corner)
-      if (there < 4 || inWall(arena, corner, radius) || blocked(arena, from, corner, pad)) continue
+    const left = wall.x - clearance
+    const right = wall.x + wall.width + clearance
+    const top = wall.y - clearance
+    const bottom = wall.y + wall.height + clearance
+    // The four corners in the same order as ever: top left, top right, bottom left, bottom right; ties keep the first.
+    for (let i = 0; i < 4; i++) {
+      const cx = (i & 1) === 0 ? left : right
+      const cy = i < 2 ? top : bottom
+      const there = Math.sqrt((from.x - cx) ** 2 + (from.y - cy) ** 2)
+      if (there < 4) continue
+      const corner = { x: cx, y: cy }
+      if (inWall(arena, corner, radius) || blocked(arena, from, corner, pad)) continue
       // A corner that still has a wall between it and the goal costs extra: another corner will be needed.
       const on = span(corner, to)
       const cost = there + (blocked(arena, corner, to, pad) ? on * 1.5 + 200 : on)

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { makeEntityId } from "@typeonce/ritmo/Entity"
-
 import { arenaOf } from "../src/content/arenas.ts"
 import { levels } from "../src/content/levels.ts"
 import { makeOwnShots } from "../src/host/own-shots.ts"
@@ -33,7 +31,7 @@ const withShots = (view: View, shots: View["shots"], bugs: View["bugs"] = []): V
 
 type Shot = View["shots"][number]
 const shot = (id: number, position: { x: number; y: number }, velocity: { x: number; y: number }, owner: number): Shot => {
-  const entity: Shot["id"] = makeEntityId(id)
+  const entity: Shot["id"] = id
   return { id: entity, position, velocity, homing: false, owner }
 }
 

@@ -1,35 +1,29 @@
+import type { Glacier } from "./glacier.ts"
+import { drawGlacierHud } from "./glacier-hud.ts"
+import { drawGlacierEffects, drawStatuses } from "./glacier-effects.ts"
+import { drawGlacierPickup } from "./glacier-props.ts"
+import { palettes } from "./palette.ts"
+import { emergingShot } from "./muzzle.ts"
+import { followCamera } from "./camera.ts"
+import { budget, Look, makeParticles } from "./particles.ts"
+import type { Particle } from "./particles.ts"
+import type { Camera } from "./camera.ts"
 import { arenaOf } from "../content/arenas.ts"
-import { ticketsOf } from "../content/levels.ts"
 import type { Arena } from "../content/arenas.ts"
 import { bugKinds } from "../content/bugs.ts"
 import { clients } from "../content/clients.ts"
 import type { BossPattern } from "../content/levels.ts"
-import { comboMultiplier } from "../sim/systems/combat.ts"
 import { lapOf, otherThread, raceSpot } from "../sim/bosses.ts"
-import { BREAKPOINT, BUFF_SECONDS, DEPLOY, PARTY, PLAYER, ROCKET, TURRET } from "../sim/constants.ts"
-import { isUnlocked } from "../sim/tiers.ts"
+import { BREAKPOINT, DEPLOY, PARTY, PLAYER, ROCKET, TURRET } from "../sim/constants.ts"
 import { hasStatus } from "../sim/statuses.ts"
-import { WEAPONS } from "../sim/weapons.ts"
 import type { FxValue, Vec } from "../sim/schema.ts"
 import type { View } from "../sim/simulation.ts"
-import { formatNumber, t } from "./language.ts"
-import { bossHealth, conflictMarkerColors, conflictMarkers, flameColor, floorKey, fuseBlink, fuseProgress, MONO, paintBreakpoint, paintBug, paintFlame, paintFloor, paintFuseRing, paintHeart, paintHostile, paintLabel, paintNest, paintPickup, paintPing, paintPlayer, paintCircuit, paintRestartGhost, paintRocket, paintRocketTarget, paintMinimapWalls, paintStack, paintTooltip, pickupIcons, pickupInfo, roundRect, SANS, shade, shieldLabel, tooltipHeight, TOOLTIP_WIDTH, truncate } from "./paint.ts"
+import { t } from "./language.ts"
+import { conflictMarkerColors, conflictMarkers, flameColor, floorKey, fuseBlink, fuseProgress, MONO, paintBreakpoint, paintBug, paintFlame, paintFloor, paintFuseRing, paintHostile, paintLabel, paintNest, paintPickup, paintPing, paintPlayer, paintCircuit, paintRestartGhost, paintRocket, paintRocketTarget, paintMinimapWalls, paintStack, paintTooltip, pickupInfo, roundRect, SANS, shade, shieldLabel, tooltipHeight, TOOLTIP_WIDTH, truncate } from "./paint.ts"
 import type { BugLook } from "./paint.ts"
 import { touchMode } from "./touch.ts"
 
 type ViewBoss = View["bosses"][number]
-
-interface Particle {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  life: number
-  max: number
-  color: string
-  size: number
-  text?: string
-}
 
 interface Floater {
   x: number
@@ -42,18 +36,57 @@ interface Floater {
   big: boolean
 }
 
-export interface Camera {
-  x: number
-  y: number
-  scale: number
-}
+/** Seconds of travel a spark's streak trails behind it. */
+const STREAK = 0.04
 
 export const makeRenderer = (canvas: HTMLCanvasElement) => {
+  let world: Glacier | undefined
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
+  function attachWorld(layer: Glacier) {
+    world = layer
+    canvas.dataset.renderer = "three"
+    floor = null
+    floorLevel = ""
+  }
+  function timing(ms: number, cpuMs: number) {
+    try {
+      world?.timing(ms, cpuMs, canvas.width, canvas.height)
+    } catch (error) {
+      fallback(error)
+    }
+  }
+  function prepare(level: View["level"]) {
+    try {
+      world?.prepare(level)
+    } catch (error) {
+      fallback(error)
+    }
+  }
+  function drawModel(...args: Parameters<Glacier["drawModel"]>) {
+    try {
+      return world?.drawModel(...args) ?? false
+    } catch (error) {
+      fallback(error)
+      return false
+    }
+  }
+  function fallback(error: unknown) {
+    console.warn("Glacier frame failed, continuing in Canvas", error)
+    stopWorld()
+    canvas.dataset.renderer = "canvas"
+  }
+  function stopWorld() {
+    world?.dispose()
+    world = undefined
+  }
+  window.addEventListener("pagehide", event => { if (!event.persisted) stopWorld() })
   const ctx = canvas.getContext("2d")!
   const camera: Camera = { x: 0, y: 0, scale: 1 }
-  const particles: Array<Particle> = []
+  const follow = followCamera(camera)
+  /** Sparks, debris and smoke: a fixed pool, so a frantic wave never grows the heap or the frame. */
+  const particles = makeParticles(900)
   /** Flame war's puffs: a particle whose colour comes from its age. */
-  const flames: Array<Omit<Particle, "color">> = []
+  const flames = makeParticles(320)
   const floaters: Array<Floater> = []
   let shake = 0
   let flash = 0
@@ -61,7 +94,8 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   let floorLevel = ""
   let banner: { title: string; subtitle: string; color: string; life: number; max: number } | null = null
   let time = 0
-  const trail: Array<{ x: number; y: number; life: number }> = []
+  let previousShots: View["shots"] = []
+  const trails = Array.from({ length: PARTY.maxPlayers }, () => makeParticles(20))
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -74,27 +108,87 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   const toWorld = (screen: Vec): Vec => ({ x: camera.x + screen.x / camera.scale, y: camera.y + screen.y / camera.scale })
   const toScreen = (world: Vec): Vec => ({ x: (world.x - camera.x) * camera.scale, y: (world.y - camera.y) * camera.scale })
 
+  /** How many of `count` sparks to add now: fewer as the pool fills, and fewer and calmer under reduced motion. */
+  const allow = (count: number) => budget(count, particles.live, particles.capacity, reducedMotion.matches)
+  const calm = () => reducedMotion.matches ? 0.6 : 1
+
   const burst = (x: number, y: number, color: string, count: number, speed: number, size = 3) => {
-    for (let i = 0; i < count; i++) {
+    const n = allow(count)
+    const pace = speed * calm()
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2
-      const s = speed * (0.3 + Math.random())
-      const life = 0.3 + Math.random() * 0.5
-      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, color, size: size * (0.5 + Math.random()) })
+      const s = pace * (0.3 + Math.random())
+      particles.add(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.3 + Math.random() * 0.5, color, size * (0.5 + Math.random()))
     }
+  }
+
+  /** Evenly spaced sparks flying out as a ring (a bomb's or a breakpoint's shockwave). */
+  const ring = (x: number, y: number, color: string, count: number, speed: number, life: number, size: number) => {
+    const n = allow(count)
+    if (reducedMotion.matches) {
+      particles.add(x, y, 0, 0, life, color, 24, Look.Ring, 1)
+      return
+    }
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      particles.add(x, y, Math.cos(a) * speed, Math.sin(a) * speed, life, color, size)
+    }
+  }
+
+  /**
+   * A hit: a few short white-hot streaks that snap outward and die within a tenth of a second or two,
+   * and a small glint in the bug's colour. Tactile, but quiet enough to repeat at full fire rate.
+   */
+  const spark = (x: number, y: number, color: string) => {
+    if (reducedMotion.matches) {
+      particles.add(x, y, 0, 0, 0.12, color, 8, Look.Ring, 1)
+      return
+    }
+    const n = allow(3)
+    // The simulation may already have removed the bolt. Look for its
+    // incoming direction in the last frame, falling back to a radial hit.
+    let nearest = 52 ** 2
+    let incoming: Vec | undefined
+    for (const shot of previousShots) {
+      const dx = x - shot.position.x, dy = y - shot.position.y
+      const d = dx * dx + dy * dy
+      if (d < nearest && dx * shot.velocity.x + dy * shot.velocity.y > 0) {
+        nearest = d
+        incoming = shot.velocity
+      }
+    }
+    const base = incoming ? Math.atan2(incoming.y, incoming.x) : Math.random() * Math.PI * 2
+    for (let i = 0; i < n; i++) {
+      const spread = incoming ? (i - (n - 1) / 2) * 0.65 : (i / n) * Math.PI * 2
+      const a = base + spread + (Math.random() - 0.5) * 0.45
+      const s = 420 + Math.random() * 260
+      particles.add(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.09 + Math.random() * 0.06, i === 0 ? color : "#ffffff", 1.6, Look.Streak, 0.8)
+    }
+    particles.add(x, y, 0, 0, 0.12, color, 9, Look.Ring, 1)
+  }
+
+  /** A kill: the bug's colour shatters outward with bright streaks and one quick pop ring, clearly bigger than a hit. */
+  const pop = (x: number, y: number, color: string, boss: boolean) => {
+    burst(x, y, color, boss ? 120 : 18, boss ? 520 : 240, boss ? 6 : 3)
+    const n = reducedMotion.matches ? 0 : allow(boss ? 28 : 8)
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2
+      const s = (boss ? 900 : 560) * (0.6 + Math.random() * 0.6)
+      particles.add(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.16 + Math.random() * 0.1, "#ffffff", boss ? 2.4 : 1.8, Look.Streak, 0.85)
+    }
+    particles.add(x, y, 0, 0, boss ? 0.45 : 0.22, color, boss ? 70 : 26, Look.Ring, 1)
   }
 
   /** A wisp of smoke left behind a rocket each frame. */
   const puff = (at: Vec, velocity: Vec) => {
     const len = Math.hypot(velocity.x, velocity.y) || 1
-    const life = 0.35 + Math.random() * 0.25
-    particles.push({ x: at.x - (velocity.x / len) * 26, y: at.y - (velocity.y / len) * 26, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life, max: life, color: "#9aa4b8", size: 4 })
+    particles.add(at.x - (velocity.x / len) * 26, at.y - (velocity.y / len) * 26, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.35 + Math.random() * 0.25, "#9aa4b8", 4)
   }
 
   const fx = (event: FxValue) => {
     switch (event.type) {
       case "kill":
-        burst(event.x, event.y, event.color, event.boss ? 120 : 22, event.boss ? 520 : 240, event.boss ? 6 : 3)
-        burst(event.x, event.y, "#ffffff", event.boss ? 40 : 6, 160, 2)
+        pop(event.x, event.y, event.color, event.boss)
         if (event.summary) {
           floaters.push({ x: event.x, y: event.y - 20, life: event.boss ? 3 : 1.6, max: event.boss ? 3 : 1.6, text: `✔ ${event.key}`, sub: event.summary, color: event.color, big: event.boss })
         }
@@ -106,7 +200,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         }
         break
       case "hit":
-        burst(event.x, event.y, event.color, 4, 120, 2)
+        spark(event.x, event.y, event.color)
         break
       case "hurt":
         shake = Math.max(shake, 14)
@@ -116,10 +210,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       case "bomb":
         shake = Math.max(shake, 22)
         flash = 0.9
-        for (let i = 0; i < 80; i++) {
-          const a = (i / 80) * Math.PI * 2
-          particles.push({ x: event.x, y: event.y, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, life: 0.5, max: 0.5, color: "#ffffff", size: 4 })
-        }
+        ring(event.x, event.y, "#ffffff", 80, 900, 0.5, 4)
         floaters.push({ x: event.x, y: event.y - 40, life: 1.4, max: 1.4, text: "git reset --hard", sub: "", color: "#ffffff", big: true })
         break
       case "pickup": {
@@ -188,20 +279,16 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         break
       case "breakpoint":
         // Execution paused: an icy ring (the blast itself comes as an explosion), and everything caught in it stops.
-        for (let i = 0; i < 40; i++) {
-          const a = (i / 40) * Math.PI * 2
-          particles.push({ x: event.x, y: event.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, life: 0.4, max: 0.4, color: "#9be7ff", size: 3 })
-        }
+        ring(event.x, event.y, "#9be7ff", 40, 420, 0.4, 3)
         floaters.push({ x: event.x, y: event.y - 30, life: 1.3, max: 1.3, text: t().hud.breakpointHit, sub: "", color: "#9be7ff", big: false })
         break
       case "flame":
         // A gust of fire filling the cone: each puff leaves the nozzle small and white-hot, then swells and cools to red.
         for (let i = 0; i < 14; i++) {
           const a = event.angle + (Math.random() * 2 - 1) * event.spread
-          // Puffs slow down by 8% a frame, so they travel about a fifth of their speed.
+          // Puffs lose 8% of their speed each 60th of a second, so a launch speed of range / 0.21 carries the fastest to about the cone's tip.
           const s = (event.range / 0.21) * (0.3 + Math.random() * 0.7)
-          const life = 0.3 + Math.random() * 0.2
-          flames.push({ x: event.x, y: event.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, size: 5 + Math.random() * 4 })
+          flames.add(event.x, event.y, Math.cos(a) * s, Math.sin(a) * s, 0.3 + Math.random() * 0.2, "", 5 + Math.random() * 4)
         }
         break
       case "explosion":
@@ -214,6 +301,43 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       case "shoot":
         break
     }
+  }
+
+  /** Draws one spark, defined once so the frame loop allocates nothing. */
+  const paintParticle = (p: Particle) => {
+    const k = p.life / p.max
+    if (p.look === Look.Streak) {
+      // A tail as long as the distance the spark covers in the next 40ms, so fast sparks read as crisp lines.
+      ctx.globalAlpha = Math.min(1, k * 1.6)
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = p.size
+      ctx.lineCap = "round"
+      ctx.beginPath()
+      ctx.moveTo(p.x, p.y)
+      ctx.lineTo(p.x - p.vx * STREAK, p.y - p.vy * STREAK)
+      ctx.stroke()
+    } else if (p.look === Look.Ring) {
+      // Eases out to full size as it fades: a glint, not a shockwave.
+      const grow = reducedMotion.matches ? 1 : 1 - k * k
+      ctx.globalAlpha = k * 0.9
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = 1 + k * 2
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, p.size * (0.35 + 0.65 * grow), 0, Math.PI * 2)
+      ctx.stroke()
+    } else {
+      ctx.globalAlpha = k
+      ctx.fillStyle = p.color
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+    }
+  }
+  const paintPuff = (f: Particle) => {
+    const k = 1 - f.life / f.max
+    ctx.globalAlpha = 0.85 * (1 - k * k)
+    ctx.save()
+    ctx.translate(f.x, f.y)
+    paintFlame(ctx, f.size * (1 + k * 2.5), flameColor(k))
+    ctx.restore()
   }
 
   const showBanner = (title: string, subtitle: string, color: string, seconds = 3) => {
@@ -298,29 +422,43 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     label(`${t().hud.burnout} · ${view.name}`, x, y + PLAYER.radius + 22, "#ff9440", 10)
   }
 
-  const drawPlayer = (view: NonNullable<View["player"]>, named: boolean) => {
+  const paintTrail = (p: Particle) => {
+    const k = p.life / p.max
+    ctx.globalAlpha = k * 0.27
+    ctx.fillStyle = p.color
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.size * (0.25 + 0.75 * k), 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  const drawPlayer = (view: NonNullable<View["player"]>, named: boolean, jacket: string) => {
+    const color = named ? view.color : jacket
     if (view.hp <= 0 && named) {
       drawDown(view)
       return
     }
     const { x, y } = view.position
     const aim = Math.atan2(view.aim.y - y, view.aim.x - x)
-    const blinking = view.invulnerable > 0 && view.buffs.unitTest <= 0 && Math.floor(time * 20) % 2 === 0
-    if (view.dashTime > 0 || view.buffs.coffee > 0) trail.push({ x, y, life: 0.25 })
-    for (const t of trail) {
-      ctx.globalAlpha = (t.life / 0.25) * 0.35
-      ctx.fillStyle = "#7fdcff"
-      ctx.beginPath(); ctx.arc(t.x, t.y, PLAYER.radius, 0, Math.PI * 2); ctx.fill()
+    const blinking = view.dashTime <= 0 && view.invulnerable > 0 && view.buffs.unitTest <= 0 &&
+      (reducedMotion.matches || Math.floor(time * 20) % 2 === 0)
+    if (world) {
+      if (named || view.buffs.hotfix > 0 || blinking) {
+        ctx.strokeStyle = blinking ? "#ffffff" : view.buffs.hotfix > 0 ? "#ff893e" : view.color
+        ctx.lineWidth = 2
+        ctx.beginPath(); ctx.arc(x, y, PLAYER.radius * 1.45, 0, Math.PI * 2); ctx.stroke()
+      }
+    } else {
+      ctx.globalAlpha = blinking ? (reducedMotion.matches ? 0.78 : 0.35) : 1
+      ctx.save()
+      ctx.translate(x, y)
+      // Shadow
+      ctx.fillStyle = "rgba(0,0,0,0.35)"
+      ctx.beginPath(); ctx.ellipse(3, 6, 18, 12, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.rotate(aim)
+      paintPlayer(ctx, color, view.buffs.hotfix > 0)
+      ctx.restore()
+      ctx.globalAlpha = 1
     }
-    ctx.globalAlpha = blinking ? 0.35 : 1
-    ctx.save()
-    ctx.translate(x, y)
-    // Shadow
-    ctx.fillStyle = "rgba(0,0,0,0.35)"
-    ctx.beginPath(); ctx.ellipse(3, 6, 18, 12, 0, 0, Math.PI * 2); ctx.fill()
-    ctx.rotate(aim)
-    paintPlayer(ctx, view.color, view.buffs.hotfix > 0)
-    ctx.restore()
     ctx.globalAlpha = 1
     if (view.buffs.unitTest > 0) {
       ctx.strokeStyle = "#58e6a0"
@@ -399,7 +537,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     crash: {
       // Glitches now and then, a ghost of the restart.
       under: (boss, heading) => {
-        if (Math.sin(time * 30) <= 0.7) return
+        if (world || Math.sin(time * 30) <= 0.7) return
         ctx.save()
         ctx.globalAlpha = 0.4
         ctx.translate(Math.random() * 10 - 5, 0)
@@ -477,6 +615,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     stackOverflow: {
       // The frames still stacked on it, and how deep the stack is.
       under: (boss) => {
+        if (world) return
         ctx.save()
         ctx.translate(boss.position.x, boss.position.y)
         paintStack(ctx, boss.radius, boss.frames, boss.color)
@@ -496,7 +635,9 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     const heading = Math.atan2(boss.position.y - (boss.position.y - 1), 0) + Math.sin(boss.age) * 0.2 + Math.PI / 2
     const marks = bossMarks[boss.pattern]
     marks.under?.(boss, heading, arena)
-    drawBug(x, y, boss.radius, boss.color, heading, boss.age, { flash: boss.hitFlash, trait: "plain", reopened: true, boss: true, frozen: hasStatus(boss.statuses, "freeze"), poisoned: hasStatus(boss.statuses, "poison"), burning: hasStatus(boss.statuses, "burn") })
+    if (world) {
+      drawStatuses(ctx, boss)
+    } else drawBug(x, y, boss.radius, boss.color, heading, boss.age, { flash: boss.hitFlash, trait: "plain", reopened: true, boss: true, frozen: hasStatus(boss.statuses, "freeze"), poisoned: hasStatus(boss.statuses, "poison"), burning: hasStatus(boss.statuses, "burn") })
     if (boss.shield > 0) {
       ctx.strokeStyle = "rgba(255,255,255,0.8)"
       ctx.lineWidth = 4
@@ -510,6 +651,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.fillText(shieldLabel(boss), x, y - boss.radius * 1.5)
     }
     marks.over?.(boss, arena)
+    if (world) return
     ctx.font = `bold 14px ${MONO}`
     ctx.fillStyle = "#ffffff"
     ctx.textAlign = "center"
@@ -521,36 +663,61 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   // --- Frame ------------------------------------------------------------
 
   const draw = (view: View, cursor: Vec, dt: number) => {
+    previousShots = view.shots
     time += dt
-    if (floorLevel !== floorKey(view.level)) {
+    if (!world && floorLevel !== floorKey(view.level)) {
       floor = paintFloor(view.level)
       floorLevel = floorKey(view.level)
     }
     const width = canvas.clientWidth
     const height = canvas.clientHeight
     const dpr = canvas.width / Math.max(1, width)
-    camera.scale = Math.max(0.5, Math.min(1.2, Math.min(width / 1150, height / 760)))
+    const entrance = !reducedMotion.matches && view.run.phase === "boss" && view.run.phaseTime < 2
+      ? Math.sin(Math.PI * view.run.phaseTime / 2) ** 2 : 0
+    camera.scale = Math.max(0.5, Math.min(1.2, width / 1150, height / 760)) * (1 + entrance * .06)
     const viewW = width / camera.scale
     const viewH = height / camera.scale
     const arena = arenaOf(view.level)
     const focus = view.player?.position ?? { x: arena.width / 2, y: arena.height / 2 }
     const targetX = viewW >= arena.width ? (arena.width - viewW) / 2 : Math.max(0, Math.min(arena.width - viewW, focus.x - viewW / 2))
     const targetY = viewH >= arena.height ? (arena.height - viewH) / 2 : Math.max(0, Math.min(arena.height - viewH, focus.y - viewH / 2))
-    camera.x += (targetX - camera.x) * Math.min(1, dt * 8)
-    camera.y += (targetY - camera.y) * Math.min(1, dt * 8)
+    follow(targetX, targetY, dt)
 
-    shake = Math.max(0, shake - dt * 60)
+    shake = reducedMotion.matches ? 0 : Math.max(0, shake - dt * 60)
     flash = Math.max(0, flash - dt * 2.5)
     const sx = (Math.random() - 0.5) * shake
     const sy = (Math.random() - 0.5) * shake
 
+    const aimWorld = toWorld(cursor)
+    let hovered: View["bugs"][number] | null = null
+    let hoveredDistance = 70 ** 2
+    for (const bug of view.bugs) {
+      const d = (aimWorld.x - bug.position.x) ** 2 + (aimWorld.y - bug.position.y) ** 2
+      if (d < hoveredDistance) {
+        hovered = bug
+        hoveredDistance = d
+      }
+    }
+    // On a phone the aimed bug's name grows into a chip with its priority and trait, instead of the tooltip.
+    const chip = touchMode() ? hovered : null
+    if (world) {
+      try {
+        world.draw(view, camera, sx, sy, canvas, chip, time)
+      } catch (error) {
+        fallback(error)
+        floor = paintFloor(view.level)
+        floorLevel = floorKey(view.level)
+      }
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.fillStyle = "#05060a"
-    ctx.fillRect(0, 0, width, height)
+    if (world) ctx.clearRect(0, 0, width, height)
+    else {
+      ctx.fillStyle = "#05060a"
+      ctx.fillRect(0, 0, width, height)
+    }
     ctx.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, (-camera.x * camera.scale + sx) * dpr, (-camera.y * camera.scale + sy) * dpr)
-    if (floor) ctx.drawImage(floor, 0, 0)
+    if (!world && floor) ctx.drawImage(floor, 0, 0)
 
-    const accent = view.level.theme.accent
     const mission = view.missions.active
 
     drawCall(view)
@@ -617,50 +784,43 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       if (fading) continue
       ctx.save()
       ctx.translate(x, y + bob)
-      paintPickup(ctx, pickup.kind)
+      if (world) drawGlacierPickup(ctx, pickup.kind)
+      else paintPickup(ctx, pickup.kind)
       ctx.restore()
     }
 
     // Bugs
-    const aimWorld = toWorld(cursor)
-    let hovered: View["bugs"][number] | null = null
-    let hoveredDistance = 70 ** 2
-    for (const bug of view.bugs) {
-      const d = (aimWorld.x - bug.position.x) ** 2 + (aimWorld.y - bug.position.y) ** 2
-      if (d < hoveredDistance) {
-        hovered = bug
-        hoveredDistance = d
-      }
-    }
-    // On a phone the aimed bug's name grows into a chip with its priority and trait, instead of the tooltip.
-    const chip = touchMode() ? hovered : null
     for (const bug of view.bugs) {
       const { x, y } = bug.position
-      const heading = view.player ? Math.atan2(view.player.position.y - y, view.player.position.x - x) : 0
-      const appear = Math.min(1, bug.age / 0.4)
-      ctx.globalAlpha = appear
-      if (bug.type === "epic") {
-        // An Epic sits in its nest.
-        ctx.save()
-        ctx.translate(x, y)
-        paintNest(ctx, bug.radius)
-        ctx.restore()
+      if (world && (x + 160 < camera.x || x - 160 > camera.x + viewW || y + 160 < camera.y || y - 160 > camera.y + viewH)) continue
+      if (world) drawGlacierEffects(ctx, bug)
+      else {
+        const heading = view.player ? Math.atan2(view.player.position.y - y, view.player.position.x - x) : 0
+        const appear = Math.min(1, bug.age / 0.4)
+        ctx.globalAlpha = appear
+        if (bug.type === "epic") {
+          // An Epic sits in its nest.
+          ctx.save()
+          ctx.translate(x, y)
+          paintNest(ctx, bug.radius)
+          ctx.restore()
+        }
+        if (bug.resurrectedBy) {
+          // A zombie ticket: a sickly green aura and the client's colour around it.
+          const glow = ctx.createRadialGradient(x, y, bug.radius * 0.5, x, y, bug.radius * 2)
+          glow.addColorStop(0, "rgba(157,255,107,0.35)")
+          glow.addColorStop(1, "rgba(157,255,107,0)")
+          ctx.fillStyle = glow
+          ctx.beginPath(); ctx.arc(x, y, bug.radius * 2, 0, Math.PI * 2); ctx.fill()
+          ctx.strokeStyle = clients[bug.resurrectedBy].color
+          ctx.lineWidth = 2
+          ctx.setLineDash([2, 6])
+          ctx.beginPath(); ctx.arc(x, y, bug.radius * 1.45, -time * 3, -time * 3 + Math.PI * 2); ctx.stroke()
+          ctx.setLineDash([])
+        }
+        drawBug(x, y, bug.radius * (0.4 + appear * 0.6), bug.resurrectedBy ? "#9dff6b" : bugKinds[bug.priority].color, heading, bug.age, { flash: bug.hitFlash, trait: bug.trait, reopened: bug.reopened || bug.resurrectedBy !== null, frozen: hasStatus(bug.statuses, "freeze"), poisoned: hasStatus(bug.statuses, "poison"), burning: hasStatus(bug.statuses, "burn"), type: bug.type, fuse: bug.fuse })
+        ctx.globalAlpha = 1
       }
-      if (bug.resurrectedBy) {
-        // A zombie ticket: a sickly green aura and the client's colour around it.
-        const glow = ctx.createRadialGradient(x, y, bug.radius * 0.5, x, y, bug.radius * 2)
-        glow.addColorStop(0, "rgba(157,255,107,0.35)")
-        glow.addColorStop(1, "rgba(157,255,107,0)")
-        ctx.fillStyle = glow
-        ctx.beginPath(); ctx.arc(x, y, bug.radius * 2, 0, Math.PI * 2); ctx.fill()
-        ctx.strokeStyle = clients[bug.resurrectedBy].color
-        ctx.lineWidth = 2
-        ctx.setLineDash([2, 6])
-        ctx.beginPath(); ctx.arc(x, y, bug.radius * 1.45, -time * 3, -time * 3 + Math.PI * 2); ctx.stroke()
-        ctx.setLineDash([])
-      }
-      drawBug(x, y, bug.radius * (0.4 + appear * 0.6), bug.resurrectedBy ? "#9dff6b" : bugKinds[bug.priority].color, heading, bug.age, { flash: bug.hitFlash, trait: bug.trait, reopened: bug.reopened || bug.resurrectedBy !== null, frozen: hasStatus(bug.statuses, "freeze"), poisoned: hasStatus(bug.statuses, "poison"), burning: hasStatus(bug.statuses, "burn"), type: bug.type, fuse: bug.fuse })
-      ctx.globalAlpha = 1
       const isTarget = mission?.kind === "killTarget" && mission.target === bug.key
       if (isTarget) {
         ctx.strokeStyle = "#ff2040"
@@ -672,6 +832,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
           ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * pulse, y + Math.sin(a) * pulse); ctx.lineTo(x + Math.cos(a) * (pulse + 10), y + Math.sin(a) * (pulse + 10)); ctx.stroke()
         }
       }
+      if (world && bug !== chip) continue
       const name = bug.resurrectedBy ? `🧟 ${bug.key}` : bug.reopened ? `${bug.key} ↺` : bug.key
       if (bug === chip) {
         const trait = t().traits[bug.trait].split(":")[0]
@@ -679,7 +840,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       } else {
         label(name, x, y - bug.radius - 10, isTarget ? "#ff6b81" : bug.resurrectedBy ? "#9dff6b" : bug.reopened ? "#ff6b81" : "#e8ecf4")
       }
-      if (bug.hp < bug.maxHp) {
+      if (!world && bug.hp < bug.maxHp) {
         const w = bug.radius * 2
         ctx.fillStyle = "rgba(0,0,0,0.6)"
         ctx.fillRect(x - w / 2, y + bug.radius + 6, w, 4)
@@ -692,11 +853,14 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
 
     // Shots
     ctx.lineCap = "round"
-    for (const shot of view.shots) {
+    if (!world) for (const shot of view.shots) {
       const { x, y } = shot.position
       const len = Math.hypot(shot.velocity.x, shot.velocity.y) || 1
-      const tx = (shot.velocity.x / len) * 16
-      const ty = (shot.velocity.y / len) * 16
+      const dx = shot.velocity.x / len, dy = shot.velocity.y / len
+      const trail = Math.min(16, emergingShot(shot, view.players, dx, dy, 32)?.trail ?? Infinity)
+      if (trail <= 0) continue
+      const tx = dx * trail
+      const ty = dy * trail
       ctx.strokeStyle = shot.homing ? "#ffb347" : view.player && view.player.buffs.hotfix > 0 ? "#ffb070" : "#a8f0ff"
       ctx.shadowColor = ctx.strokeStyle
       ctx.shadowBlur = 10
@@ -720,6 +884,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
 
     for (const shot of view.hostile) {
+      if (world && shot.text === "💧") continue
       const { x, y } = shot.position
       ctx.save()
       ctx.translate(x, y)
@@ -727,56 +892,33 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.restore()
     }
 
+    // Trail stamps belong to a single pilot and are painted exactly once,
+    // even in a four-player room. Sample by elapsed time, not refresh rate.
+    const stamp = Math.floor(time * 60) !== Math.floor((time - dt) * 60)
+    if (stamp && !reducedMotion.matches) for (const actor of view.players) {
+      if (actor.hp <= 0 || (actor.dashTime <= 0 && actor.buffs.coffee <= 0)) continue
+      const tint = view.players.length > 1 ? actor.color : palettes[view.level.id].jacket
+      trails[actor.slot]?.add(actor.position.x, actor.position.y, 0, 0, 0.2, tint, PLAYER.radius * 0.82, Look.Dot, 1)
+    }
+    for (const trail of trails) trail.step(dt, paintTrail)
+    ctx.globalAlpha = 1
+
     // Teammates first, then whoever this screen follows on top.
+    const jacket = palettes[view.level.id].jacket
     const named = view.players.length > 1
     for (const teammate of view.players) {
-      if (teammate.slot !== view.player?.slot) drawPlayer(teammate, named)
+      if (teammate.slot !== view.player?.slot) drawPlayer(teammate, named, jacket)
     }
-    if (view.player) drawPlayer(view.player, named)
+    if (view.player) drawPlayer(view.player, named, jacket)
 
     // Particles
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i]!
-      p.life -= dt
-      if (p.life <= 0) {
-        particles.splice(i, 1)
-        continue
-      }
-      p.x += p.vx * dt
-      p.y += p.vy * dt
-      p.vx *= 0.92
-      p.vy *= 0.92
-      ctx.globalAlpha = p.life / p.max
-      ctx.fillStyle = p.color
-      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
-    }
+    particles.step(dt, paintParticle)
+    ctx.lineCap = "butt"
     // Flame war's fire, added onto the floor so the thick of the cone burns brightest.
     ctx.globalCompositeOperation = "lighter"
-    for (let i = flames.length - 1; i >= 0; i--) {
-      const f = flames[i]!
-      f.life -= dt
-      if (f.life <= 0) {
-        flames.splice(i, 1)
-        continue
-      }
-      f.x += f.vx * dt
-      f.y += f.vy * dt
-      f.vx *= 0.92
-      f.vy *= 0.92
-      const k = 1 - f.life / f.max
-      ctx.globalAlpha = 0.85 * (1 - k * k)
-      ctx.save()
-      ctx.translate(f.x, f.y)
-      paintFlame(ctx, f.size * (1 + k * 2.5), flameColor(k))
-      ctx.restore()
-    }
+    flames.step(dt, paintPuff)
     ctx.globalCompositeOperation = "source-over"
     ctx.globalAlpha = 1
-    for (let i = trail.length - 1; i >= 0; i--) {
-      trail[i]!.life -= dt
-      if (trail[i]!.life <= 0) trail.splice(i, 1)
-    }
-
     // Floating texts
     for (let i = floaters.length - 1; i >= 0; i--) {
       const f = floaters[i]!
@@ -807,7 +949,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     if (flash > 0) {
-      ctx.fillStyle = `rgba(255,255,255,${flash * 0.35})`
+      ctx.fillStyle = `rgba(255,255,255,${flash * (reducedMotion.matches ? 0.06 : 0.35)})`
       ctx.fillRect(0, 0, width, height)
     }
     if (view.player && view.player.hp <= 0 && view.players.length > 1 && view.run.phase !== "dead") {
@@ -878,7 +1020,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     ctx.fillStyle = hudShade
     ctx.fillRect(0, 0, width, 120)
     drawMinimap(view, width, height, viewW, viewH)
-    drawHud(view, width, height, accent)
+    drawGlacierHud(ctx, view, width, height)
 
     if (banner) {
       banner.life -= dt
@@ -890,12 +1032,12 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         ctx.fillStyle = "rgba(0,0,0,0.65)"
         ctx.fillRect(0, height * 0.32, width, 110)
         ctx.textAlign = "center"
-        ctx.font = `900 44px ${SANS}`
+        ctx.font = `800 ${Math.min(42, width / 18)}px Oxanium, ${SANS}`
         ctx.fillStyle = banner.color
-        ctx.fillText(banner.title, width / 2, height * 0.32 + 55)
+        ctx.fillText(banner.title, width / 2, height * 0.32 + 55, width - 48)
         ctx.font = `16px ${MONO}`
         ctx.fillStyle = "#e8ecf4"
-        ctx.fillText(truncate(banner.subtitle, 90), width / 2, height * 0.32 + 85)
+        ctx.fillText(truncate(banner.subtitle, 90), width / 2, height * 0.32 + 85, width - 48)
         ctx.globalAlpha = 1
       }
     }
@@ -914,146 +1056,6 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
   }
 
-  const drawHud = (view: View, width: number, height: number, accent: string) => {
-    const run = view.run
-    const player = view.player
-    ctx.textAlign = "left"
-    // Top-left: sprint and sanity.
-    ctx.font = `bold 12px ${MONO}`
-    ctx.fillStyle = accent
-    ctx.fillText(`${view.level.sprint.toUpperCase()} · ${view.level.name.toUpperCase()}`, 20, 28)
-    if (player) {
-      ctx.font = `11px ${MONO}`
-      ctx.fillStyle = "#9aa4b8"
-      ctx.fillText(t().hud.sanity, 20, 50)
-      for (let i = 0; i < player.maxHp; i++) {
-        paintHeart(ctx, 20 + i * 24, 58, i < player.hp ? "#ff4d6d" : "rgba(255,255,255,0.15)")
-      }
-      if (view.hardcore) {
-        // Hardcore: said right of the single heart, in its colour.
-        ctx.font = `bold 11px ${MONO}`
-        ctx.fillStyle = "#ff4d6d"
-        ctx.fillText(`☠ ${t().hardcore.hud}`, 26 + player.maxHp * 24, 71)
-      }
-      ctx.font = `11px ${MONO}`
-      ctx.fillStyle = "#9aa4b8"
-      ctx.textAlign = "left"
-      ctx.fillText("GIT RESET --HARD  [Q]", 20, 100)
-      for (let i = 0; i < player.bombs; i++) {
-        ctx.font = `16px ${SANS}`
-        ctx.fillText("⏪", 20 + i * 24, 122)
-      }
-      if (isUnlocked("breakpoint", view.tier)) {
-        ctx.font = `11px ${MONO}`
-        ctx.fillText(t().hud.breakpoints, 210, 100)
-        ctx.font = `16px ${SANS}`
-        for (let i = 0; i < player.breakpoints; i++) ctx.fillText(pickupIcons.breakpoint, 210 + i * 24, 122)
-      }
-      let row = 0
-      const weapon = player.weapon
-      if (weapon.kind !== "gun") {
-        // The weapon in hand: its icon, how long it lasts, and its name.
-        const y = 142
-        ctx.font = `14px ${SANS}`
-        ctx.fillStyle = "#ffffff"
-        ctx.fillText(pickupIcons[weapon.kind], 20, y + 4)
-        ctx.fillStyle = "rgba(255,255,255,0.15)"
-        ctx.fillRect(44, y - 6, 100, 8)
-        ctx.fillStyle = "#ffd84a"
-        ctx.fillRect(44, y - 6, 100 * (weapon.seconds / WEAPONS[weapon.kind].seconds), 8)
-        ctx.font = `bold 11px ${MONO}`
-        ctx.fillText(`${t().pickups[weapon.kind].label.toUpperCase()}  ${Math.ceil(weapon.seconds)}s`, 152, y + 2)
-        row++
-      }
-      for (const kind of ["tools", "hotfix", "refactor", "coffee", "unitTest", "codeFreeze", "memoryLeak"] as const) {
-        const left = player.buffs[kind]
-        if (left <= 0) continue
-        const y = 142 + row * 22
-        ctx.font = `14px ${SANS}`
-        ctx.fillStyle = "#ffffff"
-        ctx.fillText(pickupIcons[kind], 20, y + 4)
-        ctx.fillStyle = "rgba(255,255,255,0.15)"
-        ctx.fillRect(44, y - 6, 100, 8)
-        ctx.fillStyle = "#9dffb0"
-        ctx.fillRect(44, y - 6, 100 * (left / BUFF_SECONDS[kind]), 8)
-        row++
-      }
-    }
-
-    // Top-right: story points and combo.
-    ctx.textAlign = "right"
-    ctx.font = `11px ${MONO}`
-    ctx.fillStyle = "#9aa4b8"
-    ctx.fillText("STORY POINTS", width - 20, 28)
-    ctx.font = `900 30px ${SANS}`
-    ctx.fillStyle = "#ffffff"
-    ctx.fillText(formatNumber(run.score), width - 20, 60)
-    if (run.combo >= 2) {
-      ctx.font = `bold 15px ${MONO}`
-      ctx.fillStyle = run.combo >= 10 ? "#ffd84a" : accent
-      ctx.fillText(`COMBO ×${run.combo}  (${comboMultiplier(run.combo)}x)`, width - 20, 84)
-      ctx.fillStyle = "rgba(255,255,255,0.15)"
-      ctx.fillRect(width - 160, 92, 140, 4)
-      ctx.fillStyle = run.combo >= 10 ? "#ffd84a" : accent
-      ctx.fillRect(width - 160, 92, 140 * (run.comboTimer / 2.6), 4)
-    }
-
-    // Top-centre: backlog or boss.
-    ctx.textAlign = "center"
-    const boss = view.bosses[0]
-    if (boss) {
-      const health = bossHealth(view.bosses, boss.key)
-      const w = Math.min(560, width - 420)
-      const x = width / 2 - w / 2
-      ctx.font = `bold 13px ${MONO}`
-      ctx.fillStyle = boss.color
-      ctx.fillText(`☠ ${boss.key}`, width / 2, 24)
-      ctx.font = `12px ${SANS}`
-      ctx.fillStyle = "#d8dee9"
-      ctx.fillText(truncate(boss.title, 80), width / 2, 42)
-      ctx.fillStyle = "rgba(255,255,255,0.12)"
-      roundRect(ctx, x, 52, w, 12, 6); ctx.fill()
-      ctx.fillStyle = health.shielded ? "#ffffff" : boss.color
-      roundRect(ctx, x, 52, Math.max(0, w * health.left), 12, 6); ctx.fill()
-    } else if (run.phase === "waves" && view.level.endless) {
-      // Endless: no backlog to empty, only the next boss getting closer.
-      const every = view.level.endless.every
-      const bossIn = Math.max(0, run.nextBossAt - run.wave)
-      const w = Math.min(360, width - 460)
-      const x = width / 2 - w / 2
-      ctx.font = `bold 12px ${MONO}`
-      ctx.fillStyle = "#e8ecf4"
-      ctx.fillText(t().hud.endless(run.wave, bossIn), width / 2, 28)
-      ctx.fillStyle = "rgba(255,255,255,0.12)"
-      roundRect(ctx, x, 38, w, 8, 4); ctx.fill()
-      ctx.fillStyle = accent
-      roundRect(ctx, x, 38, w * Math.min(1, (every - bossIn) / every), 8, 4); ctx.fill()
-    } else if (run.phase === "waves") {
-      const total = ticketsOf(view.level)
-      const released = Math.min(total, run.nextBug)
-      const open = total - released + view.bugs.length
-      const w = Math.min(360, width - 460)
-      const x = width / 2 - w / 2
-      ctx.font = `bold 12px ${MONO}`
-      ctx.fillStyle = "#e8ecf4"
-      ctx.fillText(t().hud.backlog(open, run.wave), width / 2, 28)
-      ctx.fillStyle = "rgba(255,255,255,0.12)"
-      roundRect(ctx, x, 38, w, 8, 4); ctx.fill()
-      ctx.fillStyle = accent
-      roundRect(ctx, x, 38, w * Math.max(0, 1 - open / Math.max(1, total)), 8, 4); ctx.fill()
-    }
-
-    if (run.time < 9 && run.phase === "waves") {
-      ctx.globalAlpha = Math.min(1, (9 - run.time) / 2)
-      ctx.textAlign = "left"
-      ctx.font = `12px ${MONO}`
-      ctx.fillStyle = "#9aa4b8"
-      const hints = touchMode() ? t().hud.touchHints : t().hud.hints
-      hints.forEach((hint, i) => ctx.fillText(hint, 20, height - 20 - (hints.length - 1 - i) * 18))
-      ctx.globalAlpha = 1
-    }
-  }
-
   /** Bottom-centre, where the eye reaches it on a wide screen and between the two thumbs on a phone. */
   const minimapRect = (width: number, height: number, arena: Arena) => {
     const w = Math.round(Math.max(105, Math.min(180, width * 0.14)))
@@ -1066,6 +1068,17 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     if (!view.player || (view.run.phase !== "waves" && view.run.phase !== "boss")) return
     const arena = arenaOf(view.level)
     const { x, y, w, h } = minimapRect(width, height, arena)
+    // Keep an approaching actor visible even at the bottom of the arena.
+    // Fade by distance to avoid a flicker as its silhouette crosses the rim.
+    let opacity = 1
+    const reveal = (pos: Vec, radius: number) => {
+      const px = (pos.x - camera.x) * camera.scale
+      const py = (pos.y - camera.y) * camera.scale
+      const gap = Math.max(x - px, px - x - w, y - py, py - y - h) - radius * camera.scale
+      opacity = Math.min(opacity, .2 + .8 * Math.max(0, gap / 30))
+    }
+    for (const p of view.players) reveal(p.position, PLAYER.radius)
+    for (const boss of view.bosses) reveal(boss.position, boss.radius * 1.4)
     const k = w / arena.width
     const at = (p: Vec) => ({ x: x + p.x * k, y: y + p.y * k })
     const dot = (p: Vec, r: number, color: string) => {
@@ -1075,7 +1088,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
 
     ctx.save()
-    ctx.globalAlpha = 0.9
+    ctx.globalAlpha = 0.9 * opacity
     ctx.fillStyle = "rgba(10,12,20,0.78)"
     ctx.strokeStyle = "rgba(255,255,255,0.18)"
     ctx.lineWidth = 1
@@ -1094,7 +1107,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     const call = view.calls.active
     if (call) {
       const blink = call.timeLeft < 4 && Math.floor(time * 6) % 2 === 0
-      ctx.globalAlpha = blink ? 0.4 : 0.9
+      ctx.globalAlpha = (blink ? 0.4 : 0.9) * opacity
       if (call.kind === "meet") {
         const room = at(call.room)
         ctx.strokeStyle = clients[call.client].color
@@ -1103,7 +1116,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       } else {
         for (const ping of call.pings) dot(ping, 2.5, "#7fb8ff")
       }
-      ctx.globalAlpha = 0.9
+      ctx.globalAlpha = 0.9 * opacity
     }
 
     for (const pickup of view.pickups) {
@@ -1120,7 +1133,10 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     const mission = view.missions.active
     for (const bug of view.bugs) {
       const target = mission?.kind === "killTarget" && mission.target === bug.key
-      dot(bug.position, target ? 3 : 1.8, target ? "#ff2040" : bug.resurrectedBy ? "#9dff6b" : bugKinds[bug.priority].color)
+      if (!target && world) {
+        ctx.fillStyle = bug.resurrectedBy ? "#9dff6b" : bugKinds[bug.priority].color
+        ctx.fillRect(x + bug.position.x * k - 1.5, y + bug.position.y * k - 1.5, 3, 3)
+      } else dot(bug.position, target ? 3 : 1.8, target ? "#ff2040" : bug.resurrectedBy ? "#9dff6b" : bugKinds[bug.priority].color)
       if (target && Math.floor(time * 4) % 2 === 0) {
         const m = at(bug.position)
         ctx.strokeStyle = "#ff2040"
@@ -1130,7 +1146,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
     for (const boss of view.bosses) dot(boss.position, 5, boss.color)
 
-    ctx.globalAlpha = 1
+    ctx.globalAlpha = opacity
     for (const teammate of view.players) {
       if (teammate.slot === view.player.slot) continue
       dot(teammate.position, 3, teammate.hp > 0 ? teammate.color : "#ff9440")
@@ -1140,7 +1156,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     ctx.restore()
   }
 
-  return { draw, fx, toWorld, toScreen, showBanner, camera, clientColor: (id: keyof typeof clients) => clients[id].color }
+  return { attachWorld, timing, prepare, drawModel, draw, fx, toWorld, toScreen, showBanner, camera, clientColor: (id: keyof typeof clients) => clients[id].color }
 }
 
 export type Renderer = ReturnType<typeof makeRenderer>

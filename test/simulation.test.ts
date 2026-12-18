@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -355,7 +356,7 @@ test("the rare AI drop sets down a turret that fixes bugs on its own, and someti
   const sim = made.value
   // Drop one right under the developer, who then never moves or shoots.
   const at = sim.view().player!.position
-  const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+  const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
     commands.spawn(makePickup("ai", { x: at.x, y: at.y }))
   })
   assert.ok(sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred())).ok)
@@ -546,7 +547,7 @@ const range = (level: Level = levels[1]!) => {
     for (let frame = 0; frame < Math.round(seconds * 60); frame++) assert.ok(sim.step().ok)
   }
   const drop = (...kinds: Array<PickupKind>) => {
-    const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+    const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
       for (const kind of kinds) commands.spawn(makePickup(kind, { x: at.x, y: at.y }))
     })
     assert.ok(sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred())).ok)
@@ -656,7 +657,7 @@ const freezeScene = (target: { bug: BugSeed } | { boss: Level["boss"] }, waitBef
   if (!made.ok) throw new Error(JSON.stringify(made.error))
   const sim = made.value
   const me = sim.view().player!.position
-  const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup, Bug, Boss)) }, ({ commands }) => {
+  const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup, Bug, Boss)) }, ({ commands }) => {
     commands.spawn(makePickup("codeFreeze", { x: me.x, y: me.y }))
     const at = { x: me.x + 260, y: me.y }
     if ("bug" in target) commands.spawn(makeBug(target.bug, at))
@@ -713,7 +714,7 @@ test("git reset --hard is not a weapon: under Code freeze and Memory leak it hur
   if (!made.ok) throw new Error(JSON.stringify(made.error))
   const sim = made.value
   const me = sim.view().player!.position
-  const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup, Boss)) }, ({ commands }) => {
+  const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup, Boss)) }, ({ commands }) => {
     commands.spawn(makePickup("codeFreeze", { x: me.x, y: me.y }))
     commands.spawn(makePickup("memoryLeak", { x: me.x, y: me.y }))
     commands.spawn(makeBoss({ ...levels[0]!.boss, key: "BOSS-1" }, { x: me.x + 400, y: me.y - 300 }))
@@ -747,7 +748,7 @@ const dropIn = (tickets: ReadonlyArray<BugSeed>, level: Level = levels[1]!) => {
   if (!made.ok) throw new Error(JSON.stringify(made.error))
   const sim = made.value
   const me = sim.view().player!.position
-  const Place = Game.System("Test/Place", { commands: Game.System.commands(Game.System.spawns(Bug)) }, ({ commands }) => {
+  const Place = Game.System("Test/Place", { commands: Command.allow(Command.spawns(Bug)) }, ({ commands }) => {
     tickets.forEach((ticket, i) => commands.spawn(makeBug(ticket, { x: me.x + (i - (tickets.length - 1) / 2) * 120, y: me.y - 200 })))
   })
   assert.ok(sim.runtime.tick(Game.Schedule(Place, Game.Schedule.applyDeferred())).ok)
@@ -852,7 +853,7 @@ const poisonScene = (spawned: ReadonlyArray<{ bug: BugSeed; dx: number; dy: numb
   if (!made.ok) throw new Error(JSON.stringify(made.error))
   const sim = made.value
   const me = sim.view().player!.position
-  const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup, Bug)) }, ({ commands }) => {
+  const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup, Bug)) }, ({ commands }) => {
     commands.spawn(makePickup("memoryLeak", { x: me.x, y: me.y }))
     for (const { bug, dx, dy, hp } of spawned) commands.spawn(makeBug(bug, { x: me.x + dx, y: me.y + dy }, { toughness: { hp: hp ?? 1, speed: 0.001 } }))
   })
@@ -933,7 +934,7 @@ test("statuses hurt a boss in a reduced form: burn and poison deal half", () => 
     const sim = made.value
     const me = sim.view().player!.position
     const boss = levels[0]!.boss
-    const Spawn = Game.System("Test/Spawn", { commands: Game.System.commands(Game.System.spawns(Boss)) }, ({ commands }) => {
+    const Spawn = Game.System("Test/Spawn", { commands: Command.allow(Command.spawns(Boss)) }, ({ commands }) => {
       commands.spawn(spawnBoss({
         key: "BOSS-1", title: boss.title, pattern: boss.pattern, shotText: boss.shotText, color: boss.color,
         hp: boss.hp, maxHp: boss.hp, phase: 1, shield: 0, timer: 1.5, volley: 0, hitFlash: 0, age: 0,
@@ -961,7 +962,7 @@ test("Memory leak arrives with sprint 4 (Foundry) and not before", () => {
 
 /** Sets down practice targets that never move: tough Medium bugs, so one blast leaves them standing and readable. */
 const dummies = (sim: ReturnType<typeof range>["sim"], ...spots: Array<Vec>) => {
-  const Place = Game.System("Test/Place", { commands: Game.System.commands(Game.System.spawns(Bug)) }, ({ commands }) => {
+  const Place = Game.System("Test/Place", { commands: Command.allow(Command.spawns(Bug)) }, ({ commands }) => {
     spots.forEach((at, i) => commands.spawn(makeBug({ key: `DUMMY-${i + 1}`, summary: "target practice", priority: "Medium", status: "Open" }, at, { toughness: { hp: 10, speed: 0 } })))
   })
   assert.ok(sim.runtime.tick(Game.Schedule(Place, Game.Schedule.applyDeferred())).ok)
@@ -1018,7 +1019,7 @@ test("a rocket's explosion never hurts a developer, not even the one standing in
   if (!made.ok) throw new Error(JSON.stringify(made.error))
   const sim = made.value
   const [ada, linus] = sim.view().players
-  const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+  const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
     commands.spawn(makePickup("pushForce", { ...ada!.position }))
   })
   assert.ok(sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred())).ok)
@@ -1109,7 +1110,7 @@ const flameScene = (targets: ReadonlyArray<{ key: string; dx: number; dy: number
   const sim = made.value
   const me = { ...sim.view().player!.position }
   aim = { x: me.x + 400, y: me.y }
-  const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup, Bug)) }, ({ commands }) => {
+  const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup, Bug)) }, ({ commands }) => {
     commands.spawn(makePickup("flameWar", { x: me.x, y: me.y }))
     for (const target of targets) {
       commands.spawn(makeBug(
@@ -1239,7 +1240,7 @@ const breakpointScene = (bugs: ReadonlyArray<{ seed: BugSeed; dx: number; dy: nu
   assert.ok(sim.step().ok)
   assert.equal(sim.view().breakpoints.length, 1, "the Breakpoint is down")
   assert.equal(sim.view().players[placer]!.breakpoints, 1, "one charge spent")
-  const Spawn = Game.System("Test/Spawn", { commands: Game.System.commands(Game.System.spawns(Bug)) }, ({ commands }) => {
+  const Spawn = Game.System("Test/Spawn", { commands: Command.allow(Command.spawns(Bug)) }, ({ commands }) => {
     for (const bug of bugs) commands.spawn(makeBug(bug.seed, { x: trap.x + bug.dx, y: trap.y + bug.dy }))
   })
   assert.ok(sim.runtime.tick(Game.Schedule(Spawn, Game.Schedule.applyDeferred())).ok)
@@ -1309,7 +1310,7 @@ test("Breakpoint: two charges from sprint 3 (Keystone) on, none before, and a dr
   assert.equal(sim.view().player!.breakpoints, 0)
 
   const me = sim.view().player!.position
-  const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+  const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
     commands.spawn(makePickup("breakpoint", { x: me.x, y: me.y }))
   })
   assert.ok(sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred())).ok)
@@ -1361,7 +1362,7 @@ const hardcoreRun = (level: Level, seconds: number, pilots: ReadonlyArray<Pilot>
   const shield = () => {
     const spots = current!.players.filter((p) => options.shielded.includes(p.slot) && p.hp > 0 && p.buffs.unitTest < 1).map((p) => p.position)
     if (spots.length === 0) return
-    const Drop = Game.System("Test/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+    const Drop = Game.System("Test/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
       for (const at of spots) commands.spawn(makePickup("unitTest", at))
     })
     assert.ok(sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred())).ok)

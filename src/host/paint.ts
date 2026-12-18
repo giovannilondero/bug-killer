@@ -1,5 +1,4 @@
-// Canvas 2D painters shared by the renderers: the Canvas renderer draws with them every frame,
-// the Pixi renderer bakes them into textures once. Each paints in its own local coordinates.
+// Local-space Canvas painters for the HUD, effects and compatibility renderer.
 import { arenaOf } from "../content/arenas.ts"
 import type { Arena } from "../content/arenas.ts"
 import { ticketColors } from "../content/bugs.ts"
@@ -268,6 +267,10 @@ export const paintBug = (ctx: CanvasRenderingContext2D, r: number, color: string
       ctx.fillRect(bx, by, s, s); ctx.strokeRect(bx, by, s, s)
     }
   }
+  paintBugStatuses(ctx, r, options)
+}
+
+export const paintBugStatuses = (ctx: CanvasRenderingContext2D, r: number, options: BugLook) => {
   if (options.burning) {
     // Scorched: an orange glow over the shell.
     ctx.fillStyle = "rgba(255, 120, 30, 0.45)"

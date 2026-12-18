@@ -1,3 +1,4 @@
+import { Command } from "@typeonce/ritmo"
 import { BrowserTickSource } from "@typeonce/ritmo-browser"
 import * as FixedLoop from "@typeonce/ritmo/FixedLoop"
 import * as Result from "@typeonce/ritmo/Result"
@@ -12,12 +13,15 @@ import type { Level, LevelId } from "./content/levels.ts"
 import { makeAudio } from "./host/audio.ts"
 import { makeChat } from "./host/chat.ts"
 import { enterFullscreen, fullscreenSupported, standalone, toggleFullscreen } from "./host/fullscreen.ts"
+import { interpolateView } from "./host/interpolate.ts"
 import { makeInput, typing } from "./host/input.ts"
 import { formatNumber, locale, setLocale, t } from "./host/language.ts"
 import { connect, makeFrames } from "./host/net.ts"
 import { makeOwnShots } from "./host/own-shots.ts"
+import { palettes } from "./host/palette.ts"
 import { makePrediction } from "./host/predict.ts"
 import type { Connection } from "./host/net.ts"
+import { bindArchive } from "./host/archive.ts"
 import { createRenderer } from "./host/renderer.ts"
 import { makeTouchControls, onTouchMode, touchMode } from "./host/touch.ts"
 import { codePattern, NAME_MAX } from "./net/protocol.ts"
@@ -25,13 +29,18 @@ import type { ErrorCode, RoomInfo, ServerMessage } from "./net/protocol.ts"
 import { bestScore, bonusUnlocked, clearBonus, clearSprint, endEndless, endlessArenaUnlocked, endlessBest, hardcoreBadge, loadProgress, saveProgress, sprintsCleared, sprintUnlocked, unlockEverySprint } from "./progress.ts"
 import type { Progress } from "./progress.ts"
 import { minionPrefixes } from "./sim/bosses.ts"
-import { PARTY, STEP } from "./sim/constants.ts"
+import { STEP } from "./sim/constants.ts"
 import { makePickup } from "./sim/drafts.ts"
 import { Game, Pickup } from "./sim/schema.ts"
 import type { FxValue, InputValue, Phase, PickupKind } from "./sim/schema.ts"
 import { createSimulation, idleInput } from "./sim/simulation.ts"
 import type { View } from "./sim/simulation.ts"
+import "@fontsource/oxanium/latin-800.css"
+import "@fontsource/oxanium/latin-600.css"
+import "@fontsource/barlow/latin-500.css"
+import "@fontsource/barlow/latin-700.css"
 import "./style.css"
+import "./glacier.css"
 
 type Simulation = Extract<ReturnType<typeof createSimulation>, { ok: true }>["value"]
 
@@ -43,7 +52,7 @@ const chatRoot = document.querySelector<HTMLElement>("#chat")!
 const touchRoot = document.querySelector<HTMLElement>("#touch")!
 const rotateText = document.querySelector<HTMLElement>("#rotate-text")!
 
-const { renderer, canvas } = await createRenderer(document.querySelector<HTMLCanvasElement>("#game")!)
+const { renderer, canvas, ready, betweenRuns } = createRenderer(document.querySelector<HTMLCanvasElement>("#game")!)
 const audio = makeAudio()
 const toggleMute = () => {
   const muted = audio.toggleMute()
@@ -110,6 +119,10 @@ const playable = [...levels, endlessLevel, ...bonusLevels]
 
 let sim: Simulation | null = null
 let view: View | null = null
+// Consecutive simulation ticks, never previous render samples. One paint can span
+// several ticks or none at all on a variable-refresh display.
+let previousTick: View | null = null
+let currentTick: View | null = null
 let levelIndex = 0
 
 /** A multiplayer run: the server steps the world, this browser sends input and draws its frames. */
@@ -169,6 +182,7 @@ let mode: Mode = "menu"
 const setMode = (next: Mode) => {
   mode = next
   document.body.dataset.mode = next
+  if (next === "menu" || next === "intro" || next === "lobby") betweenRuns()
   rotateText.textContent = t().touch.rotate
   touch.setVisible(next === "playing" && touchMode())
   syncMusic()
@@ -243,23 +257,33 @@ const hide = () => {
 const avatars = (ids: ReadonlyArray<keyof typeof clients>) =>
   [...new Set(ids)].map((id) => html`<span class="avatar" style="background:${clients[id].color}" title="${clients[id].name}">${clients[id].name[0]}</span>`).join("")
 
+const coverModes = ["campaign", "endless", "bonus"] as const
+let coverMode: typeof coverModes[number] = "campaign"
+const bossPortrait = (i: number) => html`<span class="portrait" aria-hidden="true" style="--boss:${i * 100 / 7}%"></span>`
 const showTitle = () => {
   setMode("menu")
   chatRoot.hidden = true
+  const cleared = sprintsCleared(readProgress())
+  const next = Math.min(cleared, levels.length - 1)
   const cards = levels.map((level, i) => {
     const locked = !sprintUnlocked(progress, i)
     const best = bestScore(progress, level.id)
-    // No project names or ticket keys here: the menu is what ends up in screenshots.
+    const status = locked ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh
     return html`
-      <button class="level ${locked ? "locked" : ""}" data-level="${i}" ${locked ? "disabled" : ""} style="--accent:${level.theme.accent}">
-        <span class="level-name">${level.sprint}${hardcoreBadge(progress, level.id) ? html` <span class="hardcore-badge" title="${t().hardcore.badge}" aria-label="${t().hardcore.badge}">☠</span>` : ""}</span>
-        <span class="level-tagline">${escape(t().taglines[level.id])}</span>
-        <span class="level-boss"><b>${level.boss.key}</b> · ${escape(t().bossConcepts[level.boss.pattern])}</span>
-        <span class="level-meta">${t().menu.openBugs(level.bugs.length)}</span>
-        <span class="level-clients">${avatars(level.clients)}</span>
-        <span class="level-best">${locked ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh}</span>
+      <button class="stage ${locked ? "locked" : ""} ${i === next ? "next" : ""}" data-level="${i}" ${locked ? "disabled" : ""} style="--accent:${level.theme.accent}" title="${escape(status)}">
+        <span class="stage-num">${level.sprint}</span>
+        ${locked ? '<span aria-hidden="true" class="padlock"></span>' : i < cleared ? '<span class="complete">✓</span>' : ""}
+        ${bossPortrait(i)}
+        <span class="stage-name">${level.name}${hardcoreBadge(progress, level.id) ? html` <span class="hardcore-badge" title="${t().hardcore.badge}" aria-label="${t().hardcore.badge}">☠</span>` : ""}</span>
       </button>`
   }).join("")
+  const details = (i: number) => {
+    const level = levels[i]!
+    const best = bestScore(progress, level.id)
+    return html`<span class="mission-copy"><b>${level.name}</b> ${escape(t().taglines[level.id])}</span>
+      <span class="stage-info">${avatars(level.clients)}<span>${t().menu.openBugs(level.bugs.length)}<br/><strong>${level.boss.key}</strong> · ${escape(t().bossConcepts[level.boss.pattern])}</span></span>
+      <span class="stage-record">${!sprintUnlocked(progress, i) ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh}</span>`
+  }
   // The record of the arena picked and the mode the toggle is on: each combination keeps its own.
   const endlessRecord = endlessBest(progress, { hardcore, arena: pickedArena() })
   const endlessCard = html`
@@ -292,33 +316,52 @@ const showTitle = () => {
         <span class="level-best">${locked ? t().menu.bonusLocked(level.bonus?.after ?? 0) : best ? t().menu.best(formatNumber(best)) : t().menu.fresh}</span>
       </button>`
   }).join("")
-  const multiCard = html`
-    <button class="level together" data-multi style="--accent:#7fdcff">
-      <span class="level-name">${t().multi.menuButton}</span>
-      <span class="level-tagline">${escape(t().multi.cardTagline)}</span>
-      <span class="level-meta">${t().multi.cardMeta}</span>
-      <span class="level-clients">${PARTY.colors.map((color) => html`<span class="avatar" style="background:${color}"></span>`).join("")}</span>
-    </button>`
-  // Saved progress, not the `?tutti` shortcut: how far this browser really got.
-  const cleared = sprintsCleared(readProgress())
+  const modeNames = [t().menu.campaign, endlessLevel.name, t().menu.bonus]
   show(html`
     <div class="title">
-      <div class="logo" data-text="BUG KILLER">BUG KILLER</div>
-      <p class="subtitle">${t().menu.subtitle}</p>
-      <button class="hardcore-toggle" data-hardcore aria-pressed="${hardcore}">${hardcoreRules()}<span class="hardcore-state">${hardcore ? t().hardcore.on : t().hardcore.off}</span></button>
-      <section class="group">
-        <h3 class="group-title"><span>${t().menu.campaign}</span><span class="group-progress">${t().menu.campaignProgress(cleared, levels.length)}</span></h3>
-        <div class="levels">${cards}</div>
-      </section>
-      <section class="group">
-        <h3 class="group-title"><span>${t().menu.extras}</span></h3>
-        <div class="levels extras">${endlessCard}${multiCard}</div>
-        ${arenaPicker}
-      </section>
-      <section class="group">
-        <h3 class="group-title"><span>${t().menu.bonus}</span></h3>
-        <div class="levels bonus">${bonusCards}</div>
-      </section>
+      <header class="key-art">
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-scene">
+            <div class="hero-boss"></div>
+          </div>
+        </div>
+        <div class="hero-copy">
+          <h1 class="logo" aria-label="Bug Killer"><span>BUG</span><span>KILLER</span></h1>
+          <p class="subtitle">${t().menu.subtitle}</p>
+          <div class="launch">
+            <button type="button" class="deploy" data-play><span class="play-icon" aria-hidden="true"></span>${t().menu.play} · ${levels[next]!.sprint}</button>
+            <button type="button" class="crew" data-multi title="${escape(t().multi.cardTagline)}">
+              <svg width="21" height="20" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 3a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>
+              ${t().multi.menuButton.replace("👥 ", "")}
+            </button>
+          </div>
+        </div>
+      <div class="languages" role="group" aria-label="${t().menu.language}">
+        ${locales.map((code) => html`<button data-lang="${code}" class="${code === locale() ? "active" : ""}" aria-pressed="${code === locale()}" title="${t().languageName}">${code.toUpperCase()}</button>`).join("")}
+      </div>
+      </header>
+      <main class="hangar">
+        <div class="mode-bar">
+          <div class="modes" role="group" aria-label="${t().menu.extras}">
+            ${coverModes.map((m, i) => html`<button data-mode-tab="${m}" aria-pressed="${m === coverMode}">${modeNames[i]}</button>`).join("")}
+          </div>
+          <button class="hardcore-toggle" data-hardcore aria-pressed="${hardcore}" title="${escape(t().hardcore.rules)}">
+            <span class="hardcore-name">☠ ${t().hardcore.name}</span><span class="hardcore-state">${hardcore ? t().hardcore.on : t().hardcore.off}</span>
+          </button>
+        </div>
+        ${hardcore ? html`<div class="warning-line">${escape(t().hardcore.rules)}</div>` : ""}
+        <section class="campaign" data-section="campaign" ${coverMode === "campaign" ? "" : "hidden"}>
+          <div class="track">${cards}</div>
+          <div class="inspection" data-inspection>${details(next)}</div>
+          <div class="campaign-progress"><span class="progress-ticks" aria-hidden="true">${levels.map((_, i) => `<i class="${i < cleared ? "done" : ""}"></i>`).join("")}</span>${t().menu.campaignProgress(cleared, levels.length)}</div>
+        </section>
+        <section data-section="endless" ${coverMode === "endless" ? "" : "hidden"}>
+          <div class="levels extras">${endlessCard}</div>
+          ${arenaPicker}
+        </section>
+        <section data-section="bonus" ${coverMode === "bonus" ? "" : "hidden"}>
+          <div class="levels bonus">${bonusCards}</div>
+        </section>
       <div class="legend">
         ${Object.entries(bugKinds).map(([p, k]) => html`<span><i style="background:${k.color}"></i>${p}</span>`).join("")}
       </div>
@@ -327,10 +370,59 @@ const showTitle = () => {
         ${t().menu.disclaimer}
       </p>
       ${touchMode() && !fullscreenSupported() && !standalone() ? html`<p class="fineprint home-hint">📲 ${t().touch.homeScreen}</p>` : ""}
-      <div class="languages" role="group" aria-label="${t().menu.language}">
-        ${locales.map((code) => html`<button data-lang="${code}" class="${code === locale() ? "active" : ""}" aria-pressed="${code === locale()}" title="${t().languageName}">${code.toUpperCase()}</button>`).join("")}
-      </div>
-    </div>`, "menu")
+      </main>
+    </div>`, "menu home")
+  overlay.querySelector<HTMLButtonElement>("[data-play]")!.onclick = () => {
+    audio.unlock()
+    startLevel(next)
+  }
+  const title = overlay.querySelector<HTMLElement>(".title")!
+  bindArchive(title, i => sprintUnlocked(progress, i), renderer.drawModel, ready)
+  void ready.then(() => {
+    const warm = () => {
+      if (title.isConnected && !title.querySelector("dialog[open]")) renderer.prepare(featured ?? levels[next]!)
+    }
+    if (typeof requestIdleCallback === "function") requestIdleCallback(warm, { timeout: 500 })
+    else setTimeout(warm, 0)
+  })
+  const inspection = overlay.querySelector<HTMLElement>("[data-inspection]")!
+  const hero = title.querySelector<HTMLElement>(".hero-boss")!
+  let featured: Level | undefined
+  let loop = 0
+  // Only Endless cycles. The CSS animation stops with the menu and respects reduced motion.
+  hero.onanimationiteration = () => {
+    const bosses = featured?.endless?.bosses
+    if (bosses?.length) hero.dataset.boss = bosses[++loop % bosses.length]!.pattern
+  }
+  const preview = (index: number) => {
+    const level = playable[index]!
+    if (featured === level) return
+    featured = level
+    loop = 0
+    hero.dataset.boss = (level.endless?.bosses[0] ?? level.boss).pattern
+    hero.classList.toggle("cycling", !!level.endless)
+    title.dataset.levelId = level.id
+    const { rotation, jacket } = palettes[level.id]
+    title.style.setProperty("--rotation", rotation + "deg")
+    title.style.setProperty("--ice", level.theme.accent)
+    title.style.setProperty("--jacket", jacket)
+    if (coverMode === "campaign") inspection.innerHTML = details(index)
+  }
+  const restore = () => preview(coverMode === "campaign" ? next : coverMode === "endless" ? levels.length : levels.length + 1)
+  restore()
+  for (const button of overlay.querySelectorAll<HTMLButtonElement>("[data-mode-tab]")) {
+    button.onclick = () => {
+      const mode = coverModes.find(m => m === button.dataset.modeTab)
+      if (!mode) return
+      coverMode = mode
+      restore()
+      for (const item of overlay.querySelectorAll("[data-mode-tab]")) item.setAttribute("aria-pressed", String(item === button))
+      for (const section of overlay.querySelectorAll<HTMLElement>("[data-section]")) section.hidden = section.dataset.section !== mode
+    }
+  }
+  for (const section of overlay.querySelectorAll<HTMLElement>("[data-section]")) {
+    section.onpointerleave = restore
+  }
   overlay.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach((button) =>
     button.addEventListener("click", () => {
       const code = locales.find((l) => l === button.dataset.lang)
@@ -340,12 +432,15 @@ const showTitle = () => {
       }
     })
   )
-  overlay.querySelectorAll<HTMLButtonElement>("[data-level]").forEach((button) =>
-    button.addEventListener("click", () => {
+  for (const button of overlay.querySelectorAll<HTMLButtonElement>("[data-level]")) {
+    const index = Number(button.dataset.level)
+    button.onpointerenter = button.onfocus = () => preview(index)
+    button.onblur = restore
+    button.onclick = () => {
       audio.unlock()
-      startLevel(Number(button.dataset.level))
-    })
-  )
+      startLevel(index)
+    }
+  }
   overlay.querySelector<HTMLButtonElement>("[data-multi]")?.addEventListener("click", () => showMulti())
   overlay.querySelectorAll<HTMLButtonElement>("[data-arena]").forEach((button) =>
     button.addEventListener("click", () => {
@@ -674,13 +769,16 @@ const startLevel = (index: number) => {
     return
   }
   sim = created.value
-  view = sim.view()
+  previousTick = null
+  currentTick = sim.view()
+  view = currentTick
   lastPhase = "waves"
   audio.rewindMusic()
   chatRoot.hidden = false
   setMode("intro")
   show(html`
     <div class="intro" style="--accent:${level.theme.accent}">
+      ${bossPortrait(levels.findIndex(l => l.boss.pattern === level.boss.pattern))}
       <div class="intro-sprint">${level.sprint}</div>
       <div class="intro-name">${level.name}</div>
       <div class="intro-tagline">${escape(t().taglines[level.id])}</div>
@@ -854,6 +952,7 @@ const bindActions = () => {
         case "leave":
           leaveRemote()
           sim = null
+          currentTick = previousTick = null
           view = null
           chat.reset()
           showTitle()
@@ -913,12 +1012,14 @@ onTouchMode(() => {
 
 // --- Loop -----------------------------------------------------------------
 
+let updateStart = 0
 const loop = FixedLoop.start({
   source: BrowserTickSource.make(window),
   step: STEP,
   maxFrameSeconds: 0.25,
   maxStepsPerFrame: 5,
   update: () => {
+    updateStart ||= performance.now()
     if (remote) {
       // Multiplayer: the server steps the world; this browser only says what its developer does.
       if (remote.running && mode === "playing") {
@@ -929,21 +1030,35 @@ const loop = FixedLoop.start({
       return Result.success(undefined)
     }
     if (!sim || mode !== "playing") return Result.success(undefined)
-    return sim.step()
+    const result = sim.step()
+    if (result.ok) {
+      previousTick = currentTick
+      currentTick = sim.view()
+    }
+    return result
   },
   render: (frame) => {
+    const start = updateStart || performance.now()
+    updateStart = 0
+    if (mode === "menu") {
+      renderer.timing(frame.elapsedSeconds * 1000, 0)
+      return
+    }
     if (remote) {
       if (!remote.running) return
       view = remote.frames.sample(remote.level, remote.you) ?? view
       const own = remote.prediction.draw()
       const you = remote.you
       if (view?.player && own) {
-        const player = { ...view.player, position: own.position, aim: own.aim }
+        const player = { ...view.player, ...own }
         view = { ...view, player, players: view.players.map((p) => (p.slot === you ? player : p)) }
       }
       if (view) view = { ...view, shots: remote.ownShots.draw(view, you, arenaOf(remote.level)) }
-    } else if (sim) {
-      view = sim.view()
+    } else if (sim && currentTick) {
+      if (mode !== "playing" || frame.droppedSeconds > 0) previousTick = null
+      view = previousTick && currentTick.player
+        ? interpolateView(previousTick, currentTick, currentTick.level, currentTick.player.slot, frame.alpha)
+        : currentTick
     } else {
       return
     }
@@ -969,6 +1084,7 @@ const loop = FixedLoop.start({
     }
     chat.update(view.missions, view.calls)
     renderer.draw(view, input.cursor(), mode === "playing" ? frame.elapsedSeconds : Math.min(frame.elapsedSeconds, 0.016))
+    renderer.timing(frame.elapsedSeconds * 1000, performance.now() - start)
   },
   onFailure: (failure) => {
     console.error(failure)
@@ -990,7 +1106,7 @@ if (import.meta.env.DEV) {
   const drop = (kind: PickupKind) => {
     const at = view?.player?.position
     if (!sim || !at) return
-    const Drop = Game.System("Dev/Drop", { commands: Game.System.commands(Game.System.spawns(Pickup)) }, ({ commands }) => {
+    const Drop = Game.System("Dev/Drop", { commands: Command.allow(Command.spawns(Pickup)) }, ({ commands }) => {
       commands.spawn(makePickup(kind, { x: at.x + 60, y: at.y }))
     })
     const ran = sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred()))
