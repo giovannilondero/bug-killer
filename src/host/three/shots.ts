@@ -18,6 +18,8 @@ import {
   type MeshBasicMaterialParameters,
   type Object3D
 } from "three"
+import { emergingShot } from "../muzzle.ts"
+import { MUZZLE_X, type createPilots } from "./pilots.ts"
 import type { WorldFrame } from "./frame.ts"
 
 /**
@@ -205,7 +207,7 @@ interface Trace {
   seen: number
 }
 
-export function createShots(scene: Object3D) {
+export function createShots(scene: Object3D, muzzle: ReturnType<typeof createPilots>["muzzle"]) {
   const haloTexture = radialTexture()
 
   const additive = (extra: MeshBasicMaterialParameters = {}) =>
@@ -279,13 +281,16 @@ export function createShots(scene: Object3D) {
 
       const hotfix = (view.player?.buffs.hotfix ?? 0) > 0
       for (const shot of view.shots) {
-        const x = shot.position.x
-        const y = -shot.position.y
         const vx = shot.velocity.x
         const vy = -shot.velocity.y
         const len = Math.hypot(vx, vy)
         const c = len > 0 ? vx / len : 1
         const s = len > 0 ? vy / len : 0
+        const launch = emergingShot(shot, view.players, c, -s, MUZZLE_X, muzzle)
+        const trail = launch?.trail ?? Infinity
+        if (trail <= 0) continue
+        const x = (launch ?? shot.position).x
+        const y = -(launch ?? shot.position).y
         const kind = shot.homing ? tint.homing : hotfix ? tint.hotfix : tint.normal
         // Each bolt shimmers on its own phase so a volley never pulses in lockstep.
         const phase = time * 22 + shot.id * 1.7
@@ -294,16 +299,20 @@ export function createShots(scene: Object3D) {
         const w = 3 * big * flicker
         const stretch = shot.homing ? 1.15 : hotfix ? 1.3 : 1
 
-        layers.halo.push(x - c * 4, y - s * 4, Z - 1, 1, 0, 15 * big * flicker, 15 * big * flicker, 1, kind.halo)
-        layers.ink.push(x + c * 0.8, y + s * 0.8, Z - 0.5, c, s, w * 1.45, w * 1.45, 1)
-        layers.glow.push(x, y, Z, c, s, w * 1.25 * stretch, w * 1.25, 1, kind.glow)
-        layers.core.push(x, y, Z + 0.3, c, s, w * 0.72 * stretch, w * 0.62, 1, kind.core)
+        // Each comet has a different local length. Limit the whole tail,
+        // including the hotfix stretch, to what has cleared the muzzle.
+        const halo = Math.min(15 * big * flicker, trail * 0.75)
+        const back = Math.min(4, trail * 0.25)
+        layers.halo.push(x - c * back, y - s * back, Z - 1, 1, 0, halo, halo, 1, kind.halo)
+        layers.ink.push(x + c * 0.8, y + s * 0.8, Z - 0.5, c, s, Math.min(w * 1.45, trail / 9), w * 1.45, 1)
+        layers.glow.push(x, y, Z, c, s, Math.min(w * 1.25 * stretch, trail / 11), w * 1.25, 1, kind.glow)
+        layers.core.push(x, y, Z + 0.3, c, s, Math.min(w * 0.72 * stretch, trail / 7.5), w * 0.62, 1, kind.core)
         // A faceted hot-white gem riding the tip, slowly tumbling for a glint.
         const spin = time * 9 + shot.id
         layers.gem.push(x - c * 1.6, y - s * 1.6, Z + 1, Math.cos(spin), Math.sin(spin), w * 0.62, w * 0.62, w * 0.62, scratch.copy(kind.core).lerp(WHITE, 0.6))
         if (shot.homing) {
           const turn = time * 8 + shot.id * 0.9
-          const r = 8.5 + Math.sin(time * 10 + shot.id) * 0.8
+          const r = Math.min(8.5 + Math.sin(time * 10 + shot.id) * 0.8, Math.max(0, trail - 3))
           layers.blades.push(x - c * 3, y - s * 3, Z + 0.8, Math.cos(turn), Math.sin(turn), r, r, 1, kind.glow)
         }
       }

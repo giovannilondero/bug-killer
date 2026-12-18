@@ -3,6 +3,7 @@ import { drawGlacierHud } from "./glacier-hud.ts"
 import { drawGlacierEffects, drawStatuses } from "./glacier-effects.ts"
 import { drawGlacierPickup } from "./glacier-props.ts"
 import { palettes } from "./palette.ts"
+import { emergingShot } from "./muzzle.ts"
 import { followCamera } from "./camera.ts"
 import type { Camera } from "./camera.ts"
 import { arenaOf } from "../content/arenas.ts"
@@ -765,8 +766,11 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     if (!world) for (const shot of view.shots) {
       const { x, y } = shot.position
       const len = Math.hypot(shot.velocity.x, shot.velocity.y) || 1
-      const tx = (shot.velocity.x / len) * 16
-      const ty = (shot.velocity.y / len) * 16
+      const dx = shot.velocity.x / len, dy = shot.velocity.y / len
+      const trail = Math.min(16, emergingShot(shot, view.players, dx, dy, 32)?.trail ?? Infinity)
+      if (trail <= 0) continue
+      const tx = dx * trail
+      const ty = dy * trail
       ctx.strokeStyle = shot.homing ? "#ffb347" : view.player && view.player.buffs.hotfix > 0 ? "#ffb070" : "#a8f0ff"
       ctx.shadowColor = ctx.strokeStyle
       ctx.shadowBlur = 10

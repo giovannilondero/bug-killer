@@ -26,6 +26,7 @@ import type { Object3D } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
+import { LEAN } from "./projection.ts"
 import { palettes } from "../palette.ts"
 import type { WorldFrame } from "./frame.ts"
 
@@ -237,7 +238,7 @@ const L_ELBOW = [9.6, 9.6, 19.2] as const
 const L_HAND = [22.4, 0.4, 20.6] as const
 const BORE_Y = -4
 const BORE_Z = 21
-const MUZZLE_X = 36.6
+export const MUZZLE_X = 36.6
 
 function sleeveGeometry() {
   const g: BufferGeometry[] = []
@@ -411,6 +412,8 @@ class Pilot {
   private readonly lean = new Group()
   private readonly torso = new Group()
   private readonly rig = new Group()
+  private readonly tip = new Vector3()
+  private tipReady = false
   private readonly lower = new Group()
   private readonly legL: Mesh
   private readonly legR: Mesh
@@ -588,6 +591,7 @@ class Pilot {
     this.jacket.emissive.setRGB(hurt ? 0.18 : 0, hurt ? 0.05 : 0, hurt ? 0.03 : 0)
 
     this.root.position.set(wx, wy, local ? LOCAL_Z : BASE_Z)
+    this.tipReady = false
     this.root.visible = visible
 
     // Contact shadow, nudged away from the key light and stretched by speed.
@@ -596,6 +600,17 @@ class Pilot {
     this.shadow.position.set(wx + 3.5 + this.leanX.x * 10, wy + 8 + this.leanY.x * 10, SHADOW_Z)
     this.shadow.rotation.set(0, 0, speed > 30 ? heading : this.torsoYaw)
     this.shadow.scale.set(46 * stretch, 40, 1)
+  }
+
+  // Project the animated barrel into the same Y-down plane as the shots.
+  // All bullets in a volley share one transform, including lean and recoil.
+  muzzle() {
+    if (!this.tipReady) {
+      this.rig.localToWorld(this.tip.set(MUZZLE_X, BORE_Y, BORE_Z))
+      this.tip.y = -this.tip.y - LEAN * this.tip.z
+      this.tipReady = true
+    }
+    return this.tip
   }
 
   dispose() {
@@ -647,5 +662,5 @@ export function createPilots(scene: Object3D) {
     for (const value of Object.values(shared)) (value as { dispose(): void }).dispose()
   }
 
-  return { update, dispose }
+  return { update, dispose, muzzle: (slot: number) => pilots.get(slot)?.muzzle() }
 }
