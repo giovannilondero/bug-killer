@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { personalImpact } from "../src/host/damage.ts"
 import { arenas } from "../src/content/arenas.ts"
 import type { ServerMessage } from "../src/net/protocol.ts"
 import { makeRooms } from "../src/server/rooms.ts"
@@ -366,4 +367,32 @@ test("past a few waiting inputs the oldest go, but not what they pressed", () =>
   const frame = ada.last("frame")!
   assert.equal(frame.ack, 4, "six came, three over the limit went, and two of the rest were stepped")
   assert.ok(frame.view.players[0]!.dashCooldown > 0, "the dash in a dropped input still happened")
+})
+
+test("every seat sees the hit but only its victim receives personal feedback", () => {
+  const rooms = makeRooms({ random: seeded() })
+  const party = [browser(), browser(), browser()]
+  const host = party[0]!
+  send(rooms, host, { t: "create", name: "Ada", level: "glacier", locale: "en", hardcore: true })
+  const code = host.last("room")!.room.code
+  for (const [i, peer] of party.slice(1).entries()) send(rooms, peer, { t: "join", code, name: "Guest" + i })
+  send(rooms, host, { t: "start" })
+  const victims = new Set<number>()
+  for (let i = 0; i < 1800 && victims.size < party.length; i++) {
+    rooms.advance(1 / 30)
+    const frame = host.last("frame")!
+    for (const event of frame.fx) {
+      if (event.type !== "hurt") continue
+      assert.ok(frame.fx.some(f => f.type === "down" && f.slot === event.slot))
+      victims.add(event.slot)
+      for (const [slot, peer] of party.entries()) {
+        const hit: (typeof frame.fx)[number] | undefined = peer.last("frame")!.fx.find(f => f.type === "hurt" && f.slot === event.slot)
+        assert.ok(hit?.type === "hurt")
+        const cue = personalImpact(hit, slot)
+        if (slot !== event.slot) assert.equal(cue, null)
+        else assert.ok(cue && Number.isFinite(cue.angle))
+      }
+    }
+  }
+  assert.equal(victims.size, 3)
 })

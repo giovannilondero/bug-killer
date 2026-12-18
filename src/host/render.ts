@@ -1,4 +1,9 @@
+import { preferences, reducedMotion } from "./preferences.ts"
 import type { Glacier } from "./glacier.ts"
+import { charge, drawCharge } from "./boss-cues.ts"
+import { drawImpact, type personalImpact } from "./damage.ts"
+import { makeHostileOverlay } from "./hostile.ts"
+import { panelOpacity } from "./hud-visibility.ts"
 import { drawGlacierHud } from "./glacier-hud.ts"
 import { drawGlacierEffects, drawStatuses } from "./glacier-effects.ts"
 import { drawGlacierPickup } from "./glacier-props.ts"
@@ -19,7 +24,7 @@ import { hasStatus } from "../sim/statuses.ts"
 import type { FxValue, Vec } from "../sim/schema.ts"
 import type { View } from "../sim/simulation.ts"
 import { t } from "./language.ts"
-import { conflictMarkerColors, conflictMarkers, flameColor, floorKey, fuseBlink, fuseProgress, MONO, paintBreakpoint, paintBug, paintFlame, paintFloor, paintFuseRing, paintHostile, paintLabel, paintNest, paintPickup, paintPing, paintPlayer, paintCircuit, paintRestartGhost, paintRocket, paintRocketTarget, paintMinimapWalls, paintStack, paintTooltip, pickupInfo, roundRect, SANS, shade, shieldLabel, tooltipHeight, TOOLTIP_WIDTH, truncate } from "./paint.ts"
+import { conflictMarkerColors, conflictMarkers, flameColor, floorKey, fuseBlink, fuseProgress, MONO, paintBreakpoint, paintBug, paintFlame, paintFloor, paintFuseRing, paintLabel, paintNest, paintPickup, paintPing, paintPlayer, paintCircuit, paintRestartGhost, paintRocket, paintRocketTarget, paintMinimapWalls, paintStack, paintTooltip, pickupInfo, roundRect, SANS, shade, shieldLabel, tooltipHeight, TOOLTIP_WIDTH, truncate } from "./paint.ts"
 import type { BugLook } from "./paint.ts"
 import { touchMode } from "./touch.ts"
 
@@ -41,7 +46,6 @@ const STREAK = 0.04
 
 export const makeRenderer = (canvas: HTMLCanvasElement) => {
   let world: Glacier | undefined
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
   function attachWorld(layer: Glacier) {
     world = layer
     canvas.dataset.renderer = "three"
@@ -81,6 +85,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   }
   window.addEventListener("pagehide", event => { if (!event.persisted) stopWorld() })
   const ctx = canvas.getContext("2d")!
+  const hostileOverlay = makeHostileOverlay()
   const camera: Camera = { x: 0, y: 0, scale: 1 }
   const follow = followCamera(camera)
   /** Sparks, debris and smoke: a fixed pool, so a frantic wave never grows the heap or the frame. */
@@ -90,6 +95,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   const floaters: Array<Floater> = []
   let shake = 0
   let flash = 0
+  let injury: ReturnType<typeof personalImpact> = null
   let floor: HTMLCanvasElement | null = null
   let floorLevel = ""
   let banner: { title: string; subtitle: string; color: string; life: number; max: number } | null = null
@@ -185,7 +191,20 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     particles.add(at.x - (velocity.x / len) * 26, at.y - (velocity.y / len) * 26, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.35 + Math.random() * 0.25, "#9aa4b8", 4)
   }
 
-  const fx = (event: FxValue) => {
+  function resetEffects() {
+    particles.clear()
+    flames.clear()
+    for (const trail of trails) trail.clear()
+    previousShots = []
+    floaters.length = 0
+    shake = flash = 0
+    injury = banner = null
+  }
+
+  let screenWidth = 0, screenHeight = 0
+  const fx = (event: FxValue, impact: ReturnType<typeof personalImpact> = null) => {
+    const onScreen = event.x >= camera.x && event.y >= camera.y &&
+      event.x < camera.x + screenWidth && event.y < camera.y + screenHeight
     switch (event.type) {
       case "kill":
         pop(event.x, event.y, event.color, event.boss)
@@ -193,9 +212,9 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
           floaters.push({ x: event.x, y: event.y - 20, life: event.boss ? 3 : 1.6, max: event.boss ? 3 : 1.6, text: `✔ ${event.key}`, sub: event.summary, color: event.color, big: event.boss })
         }
         floaters.push({ x: event.x + 24, y: event.y + 6, life: 0.9, max: 0.9, text: `+${event.points}`, sub: "", color: "#ffffff", big: false })
-        shake = Math.max(shake, event.boss ? 26 : 4)
+        if (onScreen) shake = Math.max(shake, event.boss ? 18 : 3)
         if (event.boss) {
-          flash = 1
+          if (onScreen) flash = 0.7
           banner = { title: t().hud.bossFixed, subtitle: t().hud.movedToDone(event.key), color: event.color, life: 3, max: 3 }
         }
         break
@@ -203,13 +222,15 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         spark(event.x, event.y, event.color)
         break
       case "hurt":
-        shake = Math.max(shake, 14)
-        flash = Math.max(flash, 0.5)
+        if (impact) {
+          injury = impact
+          shake = Math.max(shake, 12)
+        }
         burst(event.x, event.y, "#ff4d6d", 18, 260, 3)
         break
       case "bomb":
-        shake = Math.max(shake, 22)
-        flash = 0.9
+        if (onScreen) shake = Math.max(shake, 22)
+        if (onScreen) flash = 0.65
         ring(event.x, event.y, "#ffffff", 80, 900, 0.5, 4)
         floaters.push({ x: event.x, y: event.y - 40, life: 1.4, max: 1.4, text: "git reset --hard", sub: "", color: "#ffffff", big: true })
         break
@@ -223,8 +244,8 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         burst(event.x, event.y, "#ff5a3c", 10, 140, 2)
         break
       case "deploy":
-        shake = Math.max(shake, 14)
-        flash = Math.max(flash, 0.35)
+        if (onScreen) shake = Math.max(shake, 14)
+        if (onScreen) flash = Math.max(flash, 0.35)
         burst(event.x, event.y, "#ffb347", 46, DEPLOY.radius * 3.2, 4)
         burst(event.x, event.y, "#ff5a3c", 24, DEPLOY.radius * 2, 3)
         floaters.push({ x: event.x, y: event.y - 30, life: 1.4, max: 1.4, text: t().hud.deployed, sub: t().hud.deployedSub, color: "#ffb347", big: false })
@@ -236,7 +257,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       case "resurrect":
         floaters.push({ x: event.x, y: event.y - 30, life: 2.6, max: 2.6, text: t().hud.resurrected(event.key), sub: t().hud.resurrectedSub(clients[event.client].name), color: "#9dff6b", big: true })
         burst(event.x, event.y, "#9dff6b", 40, 260, 4)
-        shake = Math.max(shake, 8)
+        if (onScreen) shake = Math.max(shake, 8)
         break
       case "dash":
         burst(event.x, event.y, "#7fdcff", 10, 140, 2)
@@ -249,7 +270,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         break
       case "bossPhase":
         floaters.push({ x: event.x, y: event.y - 80, life: 2, max: 2, text: event.text, sub: "", color: "#ffffff", big: true })
-        shake = Math.max(shake, 10)
+        if (onScreen) shake = Math.max(shake, 10)
         break
       case "ping":
         floaters.push({ x: event.x, y: event.y - 20, life: 1.2, max: 1.2, text: `✔✔ ${event.text}`, sub: "", color: "#7fb8ff", big: false })
@@ -292,8 +313,8 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         }
         break
       case "explosion":
-        shake = Math.max(shake, 12)
-        flash = Math.max(flash, 0.25)
+        if (onScreen) shake = Math.max(shake, 12)
+        if (onScreen) flash = Math.max(flash, 0.25)
         burst(event.x, event.y, "#ff9440", 40, event.radius * 3, 5)
         burst(event.x, event.y, "#ffd84a", 24, event.radius * 2, 4)
         burst(event.x, event.y, "#ffffff", 10, event.radius, 3)
@@ -348,7 +369,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
 
   const drawBug = (x: number, y: number, r: number, color: string, heading: number, t: number, look: BugLook) => {
     const lit = fuseProgress(look.fuse)
-    const options = lit !== null && fuseBlink(lit, t) ? { ...look, flash: 1 } : look
+    const options = lit !== null && !reducedMotion.matches && fuseBlink(lit, t) ? { ...look, flash: 1 } : look
     if (lit !== null) {
       // The blast radius, and a ring closing in on the bug as the fuse burns down.
       ctx.save()
@@ -439,16 +460,17 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
     const { x, y } = view.position
     const aim = Math.atan2(view.aim.y - y, view.aim.x - x)
-    const blinking = view.dashTime <= 0 && view.invulnerable > 0 && view.buffs.unitTest <= 0 &&
-      (reducedMotion.matches || Math.floor(time * 20) % 2 === 0)
-    if (world) {
-      if (named || view.buffs.hotfix > 0 || blinking) {
-        ctx.strokeStyle = blinking ? "#ffffff" : view.buffs.hotfix > 0 ? "#ff893e" : view.color
-        ctx.lineWidth = 2
-        ctx.beginPath(); ctx.arc(x, y, PLAYER.radius * 1.45, 0, Math.PI * 2); ctx.stroke()
-      }
-    } else {
-      ctx.globalAlpha = blinking ? (reducedMotion.matches ? 0.78 : 0.35) : 1
+    const protectedNow = view.dashTime <= 0 && view.invulnerable > 0 && view.buffs.unitTest <= 0
+    if (protectedNow || (world && (named || view.buffs.hotfix > 0))) {
+      // Keep the pilot visible. The rim alone pulses during grace frames.
+      ctx.save()
+      if (protectedNow) ctx.globalAlpha = reducedMotion.matches ? 0.7 : 0.65 + 0.3 * Math.cos(time * 10)
+      ctx.strokeStyle = protectedNow ? "#ffffff" : view.buffs.hotfix > 0 ? "#ff893e" : view.color
+      ctx.lineWidth = 2
+      ctx.beginPath(); ctx.arc(x, y, PLAYER.radius * 1.45, 0, Math.PI * 2); ctx.stroke()
+      ctx.restore()
+    }
+    if (!world) {
       ctx.save()
       ctx.translate(x, y)
       // Shadow
@@ -537,7 +559,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     crash: {
       // Glitches now and then, a ghost of the restart.
       under: (boss, heading) => {
-        if (world || Math.sin(time * 30) <= 0.7) return
+        if (world || reducedMotion.matches || Math.sin(time * 30) <= 0.7) return
         ctx.save()
         ctx.globalAlpha = 0.4
         ctx.translate(Math.random() * 10 - 5, 0)
@@ -650,6 +672,13 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.textAlign = "center"
       ctx.fillText(shieldLabel(boss), x, y - boss.radius * 1.5)
     }
+    const warning = charge(boss)
+    if (warning > 0) {
+      ctx.save()
+      ctx.translate(x, y)
+      drawCharge(ctx, boss.radius, warning, reducedMotion.matches)
+      ctx.restore()
+    }
     marks.over?.(boss, arena)
     if (world) return
     ctx.font = `bold 14px ${MONO}`
@@ -677,6 +706,8 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     camera.scale = Math.max(0.5, Math.min(1.2, width / 1150, height / 760)) * (1 + entrance * .06)
     const viewW = width / camera.scale
     const viewH = height / camera.scale
+    screenWidth = viewW
+    screenHeight = viewH
     const arena = arenaOf(view.level)
     const focus = view.player?.position ?? { x: arena.width / 2, y: arena.height / 2 }
     const targetX = viewW >= arena.width ? (arena.width - viewW) / 2 : Math.max(0, Math.min(arena.width - viewW, focus.x - viewW / 2))
@@ -699,7 +730,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       }
     }
     // On a phone the aimed bug's name grows into a chip with its priority and trait, instead of the tooltip.
-    const chip = touchMode() ? hovered : null
+    const chip = touchMode() && !preferences.hideTickets ? hovered : null
     if (world) {
       try {
         world.draw(view, camera, sx, sy, canvas, chip, time)
@@ -883,14 +914,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       puff(rocket.position, rocket.velocity)
     }
 
-    for (const shot of view.hostile) {
-      if (world && shot.text === "💧") continue
-      const { x, y } = shot.position
-      ctx.save()
-      ctx.translate(x, y)
-      paintHostile(ctx, shot.text)
-      ctx.restore()
-    }
+    hostileOverlay(ctx, view.hostile, !!world, camera.scale)
 
     // Trail stamps belong to a single pilot and are painted exactly once,
     // even in a four-player room. Sample by elapsed time, not refresh rate.
@@ -929,7 +953,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       }
       const k = f.life / f.max
       ctx.globalAlpha = Math.min(1, k * 2)
-      const y = f.y - (1 - k) * 40
+      const y = f.y - (reducedMotion.matches ? 0 : (1 - k) * 40)
       ctx.textAlign = "center"
       ctx.font = `bold ${f.big ? 22 : 13}px ${MONO}`
       ctx.fillStyle = "#000"
@@ -937,7 +961,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.fillStyle = f.color
       ctx.fillText(f.text, f.x, y)
       // On a phone the small popups keep only their headline: the ticket summary covers the arena.
-      if (f.sub && (f.big || !touchMode())) {
+      if (f.sub && (f.big || (!touchMode() && !preferences.hideTickets && view.hostile.length === 0))) {
         ctx.font = `${f.big ? 14 : 11}px ${SANS}`
         ctx.fillStyle = "#d8dee9"
         ctx.fillText(truncate(f.sub, f.big ? 70 : 46), f.x, y + (f.big ? 22 : 15))
@@ -952,6 +976,14 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.fillStyle = `rgba(255,255,255,${flash * (reducedMotion.matches ? 0.06 : 0.35)})`
       ctx.fillRect(0, 0, width, height)
     }
+    if (injury) {
+      injury.life -= dt
+      if (injury.life <= 0) injury = null
+      else if (view.player) {
+        const at = toScreen(view.player.position)
+        drawImpact(ctx, { x: at.x + sx, y: at.y + sy }, injury.angle, injury.life, reducedMotion.matches)
+      }
+    }
     if (view.player && view.player.hp <= 0 && view.players.length > 1 && view.run.phase !== "dead") {
       ctx.fillStyle = "rgba(20,22,30,0.45)"
       ctx.fillRect(0, 0, width, height)
@@ -959,24 +991,26 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.font = `bold 16px ${MONO}`
       ctx.fillStyle = "#ff9440"
       ctx.fillText(t().hud.youAreDown, width / 2, height * 0.68)
-    } else if (view.player && view.player.hp <= 2 && view.run.phase !== "dead") {
+    } else if (view.player && view.player.hp <= 2 && view.player.hp < view.player.maxHp && view.run.phase !== "dead") {
       const g = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.3, width / 2, height / 2, Math.max(width, height) * 0.7)
       g.addColorStop(0, "rgba(255,0,40,0)")
-      g.addColorStop(1, `rgba(255,0,40,${0.25 + Math.sin(time * 5) * 0.1})`)
+      g.addColorStop(1, `rgba(255,0,40,${reducedMotion.matches ? 0.18 : 0.25 + Math.sin(time * 5) * 0.1})`)
       ctx.fillStyle = g
       ctx.fillRect(0, 0, width, height)
     }
 
-    // Arrows toward an off-screen mission target, and toward the call.
+    // Intersect the actual bearing with the safe area inside the HUD.
     const pointAt = (world: Vec, color: string, text: string, textColor: string) => {
       const sxT = (world.x - camera.x) * camera.scale
       const syT = (world.y - camera.y) * camera.scale
       if (sxT >= 0 && syT >= 0 && sxT <= width && syT <= height) return
       const cx = width / 2
       const cy = height / 2
-      const a = Math.atan2(syT - cy, sxT - cx)
-      const ex = Math.max(40, Math.min(width - 40, cx + Math.cos(a) * width))
-      const ey = Math.max(90, Math.min(height - 40, cy + Math.sin(a) * height))
+      const dx = sxT - cx, dy = syT - cy
+      const a = Math.atan2(dy, dx)
+      const t = Math.min((cx - 44) / Math.abs(dx), (cy - (dy < 0 ? 96 : 48)) / Math.abs(dy))
+      const ex = cx + dx * t
+      const ey = cy + dy * t
       ctx.save()
       ctx.translate(ex, ey)
       ctx.rotate(a)
@@ -984,6 +1018,13 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -12); ctx.lineTo(-10, 12); ctx.closePath(); ctx.fill()
       ctx.restore()
       label(text, ex, ey + 28, textColor, 11)
+    }
+    if (view.bosses.length && !view.bosses.some(({ position, radius }) =>
+      position.x + radius >= camera.x && position.y + radius >= camera.y &&
+      position.x - radius <= camera.x + viewW && position.y - radius <= camera.y + viewH
+    )) {
+      const boss = view.bosses[0]!
+      pointAt(boss.position, "#ff4779", boss.key, "#ffd6e2")
     }
     if (mission?.kind === "killTarget") {
       const target = view.bugs.find((b) => b.key === mission.target)
@@ -1001,7 +1042,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
 
     // Ticket tooltip: read the ticket you are aiming at (desktop; a phone has the chip).
-    if (hovered && !chip) {
+    if (hovered && !chip && !preferences.hideTickets && view.hostile.length === 0) {
       const hx = (hovered.position.x - camera.x) * camera.scale
       const hy = (hovered.position.y - camera.y) * camera.scale
       const boxW = TOOLTIP_WIDTH
@@ -1015,18 +1056,36 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
 
     const hudShade = ctx.createLinearGradient(0, 0, 0, 120)
-    hudShade.addColorStop(0, "rgba(5,6,10,0.75)")
+    hudShade.addColorStop(0, "rgba(5,6,10,0.42)")
     hudShade.addColorStop(1, "rgba(5,6,10,0)")
     ctx.fillStyle = hudShade
     ctx.fillRect(0, 0, width, 120)
     drawMinimap(view, width, height, viewW, viewH)
-    drawGlacierHud(ctx, view, width, height)
+    const centreBottom = drawGlacierHud(ctx, view, width, height, camera)
+    const notice = touchMode() && !!banner && banner.life > dt && view.run.phase !== "cleared"
+    if (canvas.hasAttribute("data-notice") !== notice) canvas.toggleAttribute("data-notice", notice)
 
     if (banner) {
       banner.life -= dt
       const k = banner.life / banner.max
       if (banner.life <= 0) banner = null
-      else {
+      else if (view.run.phase !== "cleared") {
+        // Leave the playfield clear. Full-width celebrations are for victory only.
+        ctx.save()
+        ctx.globalAlpha = Math.min(1, k * 5, (1 - k) * 10)
+        const y = Math.max(centreBottom + 5, touchMode() ? 44 : 75)
+        const title = banner.subtitle && !touchMode() ? banner.title + "  ·  " + banner.subtitle : banner.title
+        ctx.font = `800 14px Oxanium, ${SANS}`
+        const w = Math.min(width * 0.48, ctx.measureText(title).width + 38)
+        ctx.globalAlpha *= panelOpacity(view, camera, (width - w) / 2, y, w, 26)
+        ctx.fillStyle = "#05111fe6"
+        roundRect(ctx, (width - w) / 2, y, w, 26, 5)
+        ctx.fill()
+        ctx.fillStyle = banner.color
+        ctx.textAlign = "center"
+        ctx.fillText(title, width / 2, y + 18, w - 20)
+        ctx.restore()
+      } else {
         const alpha = Math.min(1, k * 4, (1 - k) * 8)
         ctx.globalAlpha = alpha
         ctx.fillStyle = "rgba(0,0,0,0.65)"
@@ -1068,17 +1127,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     if (!view.player || (view.run.phase !== "waves" && view.run.phase !== "boss")) return
     const arena = arenaOf(view.level)
     const { x, y, w, h } = minimapRect(width, height, arena)
-    // Keep an approaching actor visible even at the bottom of the arena.
-    // Fade by distance to avoid a flicker as its silhouette crosses the rim.
-    let opacity = 1
-    const reveal = (pos: Vec, radius: number) => {
-      const px = (pos.x - camera.x) * camera.scale
-      const py = (pos.y - camera.y) * camera.scale
-      const gap = Math.max(x - px, px - x - w, y - py, py - y - h) - radius * camera.scale
-      opacity = Math.min(opacity, .2 + .8 * Math.max(0, gap / 30))
-    }
-    for (const p of view.players) reveal(p.position, PLAYER.radius)
-    for (const boss of view.bosses) reveal(boss.position, boss.radius * 1.4)
+    const opacity = panelOpacity(view, camera, x, y, w, h)
     const k = w / arena.width
     const at = (p: Vec) => ({ x: x + p.x * k, y: y + p.y * k })
     const dot = (p: Vec, r: number, color: string) => {
@@ -1156,7 +1205,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     ctx.restore()
   }
 
-  return { attachWorld, timing, prepare, drawModel, draw, fx, toWorld, toScreen, showBanner, camera, clientColor: (id: keyof typeof clients) => clients[id].color }
+  return { resetEffects, attachWorld, timing, prepare, drawModel, draw, fx, toWorld, toScreen, showBanner, camera, clientColor: (id: keyof typeof clients) => clients[id].color }
 }
 
 export type Renderer = ReturnType<typeof makeRenderer>

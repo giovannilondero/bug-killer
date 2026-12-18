@@ -191,21 +191,15 @@ export const it: Strings = {
     flameWar: { label: "Flame war", hint: "un cono di fuoco: this is fine 🔥" },
     breakpoint: { label: "Breakpoint", hint: "+1 trappola" }
   },
-  floorCode: [
-    "console.log('qui ci arriva?')",
-    "// non toccare, funziona",
-    "throw new Error('impossibile')",
-    "// FIXME: Ugo dice urgente"
-  ],
   hud: {
     sanity: "SANITÀ MENTALE",
     backlog: (open, wave) => `BACKLOG: ${open} bug aperti · ondata ${wave}`,
-    hints: [
+    hints: (unlocked) => [
       "WASD / frecce  muoviti",
       "Mouse          mira e spara (tieni premuto)",
       "Spazio         dash",
       "Q / tasto dx   git reset --hard",
-      "F / rotellina  breakpoint",
+      ...(unlocked ? ["F / rotellina  breakpoint"] : []),
       "P / Esc        pausa    ·    M  audio"
     ],
     breakpoints: "BREAKPOINT  [F]",
@@ -227,7 +221,6 @@ export const it: Strings = {
     depth: (frames) => `PROFONDITÀ STACK ${frames}`,
     stackGuard: "🧱 prima chiudi i frame caduti",
     restarting: (seconds) => `⟳ riavvio tra ${seconds.toFixed(1)}s`,
-    startBanner: "Chiudi il backlog prima che arrivi il cliente",
     audioOn: "🔊 AUDIO ON",
     audioOff: "🔇 AUDIO OFF",
     endless: (wave, bossIn) => `ENDLESS · ondata ${wave} · ${bossIn > 0 ? `boss tra ${bossIn} ondate` : "boss in arrivo"}`,
@@ -299,6 +292,15 @@ export const it: Strings = {
     model: (name) => `${name}, modello 3D. Trascina, o Maiusc + frecce, per ruotarlo.`,
     rotateHint: "← → sfoglia · Maiusc + frecce ruota · Esc chiudi",
     touchHint: "Trascina per ruotare · ‹ › per sfogliare"
+  },
+  settings: {
+    title: "Impostazioni",
+    sound: "Audio",
+    music: "Musica",
+    effects: "Effetti",
+    reduce: "Riduci movimento e lampi",
+    hideHints: "Nascondi suggerimenti sui comandi",
+    hideTickets: "Nascondi dettagli dei ticket"
   },
   intro: { clientsOnline: "clienti online", start: "Clicca o premi un tasto per iniziare", startTouch: "Tocca per iniziare" },
   touch: {

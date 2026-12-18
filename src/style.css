@@ -484,6 +484,7 @@ body.touch #chat {
   gap: 5px;
   transform: translateX(-50%);
 }
+body.touch #game[data-notice] ~ #chat { top: 104px; }
 body.touch .chat-header { display: none; }
 body.touch .mission {
   display: flex;

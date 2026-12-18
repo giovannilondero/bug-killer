@@ -1,3 +1,4 @@
+import { reducedMotion } from "../preferences.ts"
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -587,7 +588,7 @@ class Pilot {
     if (dashing) {
       const dx = actor.dashDirection.x, dy = actor.dashDirection.y
       const dyaw = -Math.atan2(dy, dx)
-      const flicker = 0.85 + 0.15 * Math.sin(time * 70 + this.seed)
+      const flicker = reducedMotion.matches ? 1 : 0.85 + 0.15 * Math.sin(time * 70 + this.seed)
       this.thrust.rotation.set(0, 0, dyaw)
       this.thrust.position.set(-Math.cos(dyaw) * 24, -Math.sin(dyaw) * 24, 20)
       this.thrust.scale.set(16 * flicker, 6.5, 1)
@@ -631,7 +632,6 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
   const shared = await buildShared(checkpoint)
   const pilots = new Map<number, Pilot>()
   const seen = new Set<number>()
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)")
   let lastTime: number | null = null
 
   function update(frame: WorldFrame) {
@@ -641,8 +641,6 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
     const party = view.players.length > 1
     const levelJacket = (palettes as Record<string, { jacket: string } | undefined>)[view.level.id]?.jacket ?? "#ff9a3c"
     const localSlot = view.player?.slot ?? -1
-    // Keep the silhouette and thruster visible throughout a dash.
-    const blinkOff = !(reduced && reduced.matches) && Math.floor(frame.time * 20) % 2 === 0
 
     seen.clear()
     for (const actor of view.players) {
@@ -653,9 +651,8 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
         pilots.set(actor.slot, pilot)
       }
       const down = actor.hp <= 0 && party
-      const blinking = actor.dashTime <= 0 && actor.invulnerable > 0 && actor.buffs.unitTest <= 0 && blinkOff
       const color = party ? actor.color : levelJacket
-      pilot.update(actor, color, actor.slot === localSlot, !down && !blinking, frame.time, dt)
+      pilot.update(actor, color, actor.slot === localSlot, !down, frame.time, dt)
     }
     for (const [slot, pilot] of pilots) {
       if (seen.has(slot)) continue

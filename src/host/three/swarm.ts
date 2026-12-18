@@ -1,3 +1,4 @@
+import { reducedMotion } from "../preferences.ts"
 import {
   BoxGeometry,
   BufferGeometry,
@@ -569,7 +570,6 @@ export async function createSwarm(scene: Object3D, checkpoint: () => Promise<voi
   setPalette(P_WHITE, 0xffffff)
   setPalette(P_FROST, 0xd2f4ff)
 
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)")
   const tracks = new Map<number, Track>()
   const pool: Track[] = []
   const counts = new Int32Array(archetypes.length * 2)
@@ -634,7 +634,7 @@ export async function createSwarm(scene: Object3D, checkpoint: () => Promise<voi
 
       const appear = Math.min(1, bug.age / 0.4)
       const impact = Math.min(1, Math.max(0, bug.hitFlash * 10))
-      const s = bug.radius * (0.4 + 0.6 * appear) * (reduced && reduced.matches ? 1 : 1 + .08 * impact)
+      const s = bug.radius * (0.4 + 0.6 * appear) * (reducedMotion.matches ? 1 : 1 + .08 * impact)
       const yaw = -track.heading
       const wx = x, wy = -y
       const clock = track.clock

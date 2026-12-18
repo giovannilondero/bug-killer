@@ -7,7 +7,10 @@ import type { Level } from "../content/levels.ts"
 import { loopSpot, stackTop } from "../sim/bosses.ts"
 import { DEPLOY, PLAYER, STACK } from "../sim/constants.ts"
 import type { BossValue, PickupKind } from "../sim/schema.ts"
-import { locale, t } from "./language.ts"
+import { t } from "./language.ts"
+import { rng, seedOf } from "./arena/arena-floor.ts"
+import { paintMotif } from "./arena/arena-motifs.ts"
+import { themeOf } from "./arena/arena-theme.ts"
 
 export const MONO = `"JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace`
 export const SANS = `"Inter", ui-sans-serif, system-ui, -apple-system, sans-serif`
@@ -31,54 +34,17 @@ export const pickupIcons = {
 
 export const pickupInfo = (kind: PickupKind) => ({ icon: pickupIcons[kind], ...t().pickups[kind] })
 
-const codeLines = [
-  "if (user == null) return;",
-  "// TODO: fix before release",
-  "catch (e) { /* ignore */ }",
-  "const id = order?.id ?? order.id",
-  "await sleep(5000) // race condition",
-  "SELECT * FROM machines;",
-  "git push --force",
-  "z-index: 99999 !important;",
-  "setTimeout(fix, 0)",
-  "return undefined as any",
-  "npm install --legacy-peer-deps",
-  "rm -rf node_modules && npm i",
-  "it.skip('works on staging')",
-  "@ts-ignore",
-  "while (true) { retry() }",
-  "date.getTimezoneOffset() // ???"
-]
-
-/** The arena floor, grid and faded code included, at one pixel per world unit. */
+/** The arena floor, the sprint's own motif (shared with the 3D deck), at one pixel per world unit. */
 export const paintFloor = (level: Level): HTMLCanvasElement => {
   const arena = arenaOf(level)
   const c = document.createElement("canvas")
   c.width = arena.width
   c.height = arena.height
   const g = c.getContext("2d")!
+  const theme = themeOf(level)
   g.fillStyle = level.theme.background
   g.fillRect(0, 0, arena.width, arena.height)
-  g.strokeStyle = level.theme.grid
-  g.lineWidth = 1
-  for (let x = 0; x <= arena.width; x += 60) {
-    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, arena.height); g.stroke()
-  }
-  for (let y = 0; y <= arena.height; y += 60) {
-    g.beginPath(); g.moveTo(0, y); g.lineTo(arena.width, y); g.stroke()
-  }
-  // Faded code on the floor: the codebase you are standing on.
-  g.font = `16px ${MONO}`
-  g.fillStyle = level.theme.grid
-  let seed = level.id.length * 97
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-  for (let i = 0; i < 90; i++) {
-    g.globalAlpha = 0.35 + rand() * 0.35
-    const lines = [...codeLines, ...t().floorCode]
-    const line = lines[Math.floor(rand() * lines.length)] ?? ""
-    g.fillText(`${String(Math.floor(rand() * 900) + 10).padStart(4, " ")}  ${line}`, rand() * (arena.width - 300), 30 + rand() * (arena.height - 40))
-  }
-  g.globalAlpha = 1
+  paintMotif(g, arena, theme, theme.motif, rng(seedOf(level.id)), { x: arena.width / 2, y: arena.height / 2, r: Math.min(arena.width, arena.height) * 0.24 })
   if (level.theme.crt) paintScanlines(g, arena, level.theme.accent)
   paintWalls(g, arena, level.theme.accent)
   g.strokeStyle = level.theme.accent
@@ -124,10 +90,10 @@ const paintScanlines = (g: CanvasRenderingContext2D, arena: Arena, phosphor: str
   g.globalAlpha = 1
 }
 
-/** Which floor a level has, in its arena and the current language, to know when to repaint it. */
+/** Which floor a level has, in its arena, to know when to repaint it. */
 export const floorKey = (level: Level) => {
   const arena = arenaOf(level)
-  return `${level.id}:${arena.width}x${arena.height}:${arena.walls?.length ?? 0}:${locale()}`
+  return `${level.id}:${arena.width}x${arena.height}:${arena.walls?.length ?? 0}`
 }
 
 export interface BugLook {
@@ -441,29 +407,6 @@ export const paintRocketTarget = (ctx: CanvasRenderingContext2D, radius: number)
   ctx.setLineDash([])
   ctx.strokeStyle = "rgba(255,148,64,0.8)"
   ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(7, 7); ctx.moveTo(7, -7); ctx.lineTo(-7, 7); ctx.stroke()
-}
-
-/** A boss's text projectile centred on the origin: an emoji, or a red pill around the words. */
-export const paintHostile = (ctx: CanvasRenderingContext2D, text: string) => {
-  if (text.length <= 2) {
-    ctx.font = `18px ${SANS}`
-    ctx.textAlign = "center"
-    ctx.fillText(text, 0, 6)
-    return
-  }
-  ctx.font = `bold 11px ${MONO}`
-  const w = ctx.measureText(text).width + 10
-  ctx.fillStyle = "#2a0a12"
-  ctx.strokeStyle = "#ff4d6d"
-  ctx.lineWidth = 1.5
-  ctx.shadowColor = "#ff4d6d"
-  ctx.shadowBlur = 10
-  roundRect(ctx, -w / 2, -9, w, 18, 9)
-  ctx.fill(); ctx.stroke()
-  ctx.shadowBlur = 0
-  ctx.fillStyle = "#ffb3c0"
-  ctx.textAlign = "center"
-  ctx.fillText(text, 0, 4)
 }
 
 /** A name tag: centred on x, the text's baseline on y, on a dark rounded box. */

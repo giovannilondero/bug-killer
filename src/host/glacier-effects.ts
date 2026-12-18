@@ -1,3 +1,4 @@
+import { reducedMotion } from "./preferences.ts"
 import { ticketColors } from "../content/bugs.ts"
 import { clients } from "../content/clients.ts"
 import { DEPLOY } from "../sim/constants.ts"
@@ -35,7 +36,7 @@ export function drawGlacierEffects(ctx: CanvasRenderingContext2D, bug: Bug) {
     paintFuseRing(ctx, DEPLOY.radius)
     ctx.restore()
   }
-  if (lit !== null && fuseBlink(lit, bug.age)) {
+  if (lit !== null && !reducedMotion.matches && fuseBlink(lit, bug.age)) {
     ctx.fillStyle = "rgba(255,255,255,.82)"
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill()
   }

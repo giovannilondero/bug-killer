@@ -18,15 +18,19 @@ import {
   type MeshBasicMaterialParameters,
   type Object3D
 } from "three"
+import { createHeadings, HOSTILE_COLORS, HOSTILE_RADIUS } from "../hostile.ts"
+import { reducedMotion } from "../preferences.ts"
 import { emergingShot } from "../muzzle.ts"
 import { MUZZLE_X, type createPilots } from "./pilots.ts"
 import type { WorldFrame } from "./frame.ts"
 
 /**
- * Friendly bolts and hostile water drops, drawn as instanced layers at z≈105.
+ * Friendly bolts and hostile boss shots, drawn as instanced layers at z≈105. Every boss
+ * shot (Glacier's drops and the debug-named ones alike) is the same hot red-pink orb
+ * with a dark rim, so it never reads as one of ours; the 2D overlay adds the debug tags.
  *
  * Every shot is a handful of instances across shared layers, so the whole volley costs a
- * fixed ~11 draw calls however many shots are in flight. A shot's position is its tip: the
+ * fixed ~12 draw calls however many shots are in flight. A shot's position is its tip: the
  * bolt's head sits on it and the trail streams back against the velocity.
  */
 
@@ -35,8 +39,7 @@ const Z = 105
 const PALETTE = {
   normal: { glow: 0x38d9ff, core: 0xc8f6ff, halo: 0x6fe6ff },
   hotfix: { glow: 0xff7a1f, core: 0xffd9a8, halo: 0xff9b3d },
-  homing: { glow: 0xffa21f, core: 0xffe2a0, halo: 0xffb347 },
-  drop: { glow: 0x2aa8ff, halo: 0x4cc4ff }
+  homing: { glow: 0xffa21f, core: 0xffe2a0, halo: 0xffb347 }
 } as const
 
 /** A tapered comet: round head with its front at x=0, tail to x=-length; vertex brightness fades along it. */
@@ -87,21 +90,6 @@ const seekerBlades = (): BufferGeometry => {
     shape.quadraticCurveTo(x3, y3, x0, y0)
   }
   return new ShapeGeometry(shape, 4)
-}
-
-/** A faceted liquid teardrop: sphere in front, drawn out to a point behind along -X. */
-const dropBody = (): BufferGeometry => {
-  const geometry = new IcosahedronGeometry(1, 1)
-  const position = geometry.getAttribute("position") as BufferAttribute
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i)
-    if (x < 0) {
-      const pinch = 1 + x * 0.62
-      position.setXYZ(i, x * 1.9, position.getY(i) * pinch, position.getZ(i) * pinch)
-    }
-  }
-  geometry.computeVertexNormals()
-  return geometry
 }
 
 const radialTexture = (): CanvasTexture => {
@@ -198,15 +186,6 @@ export class ShotLayer {
 
 const WHITE = new Color(1, 1, 1)
 
-interface Trace {
-  x: number
-  y: number
-  /** Smoothed heading in scene space, unit length. */
-  dx: number
-  dy: number
-  seen: number
-}
-
 export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof createPilots>>["muzzle"]) {
   const haloTexture = radialTexture()
 
@@ -221,7 +200,7 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
     gem: new IcosahedronGeometry(1, 0),
     blades: seekerBlades(),
     dropTrail: comet(6, 0, 0.4),
-    dropBody: dropBody(),
+    dropBody: new IcosahedronGeometry(1, 1),
     glint: new IcosahedronGeometry(1, 0)
   }
   const materials = {
@@ -232,14 +211,15 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
     gem: new MeshPhongMaterial({ color: 0xffffff, transparent: true, emissive: 0xbfefff, specular: 0xffffff, shininess: 90, flatShading: true, depthTest: false, depthWrite: false }),
     blades: additive({ opacity: 0.9, side: DoubleSide }),
     dropTrail: additive({ vertexColors: true, opacity: 0.8 }),
+    dropInk: new MeshBasicMaterial({ color: HOSTILE_COLORS.rim, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }),
     dropBody: new MeshPhongMaterial({
-      color: 0x47b8ff,
-      emissive: 0x0b4fa0,
-      specular: 0xffffff,
-      shininess: 140,
+      color: HOSTILE_COLORS.body,
+      emissive: 0x8a0024,
+      specular: 0xffe0ea,
+      shininess: 120,
       flatShading: true,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.96,
       depthWrite: false,
       depthTest: false
     }),
@@ -252,12 +232,13 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
     dropHalo: new ShotLayer(scene, geometries.halo, materials.halo, 50, true),
     ink: new ShotLayer(scene, geometries.ink, materials.ink, 51, false),
     dropTrail: new ShotLayer(scene, geometries.dropTrail, materials.dropTrail, 52, true),
+    dropInk: new ShotLayer(scene, geometries.dropBody, materials.dropInk, 58, false),
     glow: new ShotLayer(scene, geometries.glow, materials.glow, 53, true),
     core: new ShotLayer(scene, geometries.core, materials.core, 54, true),
-    dropBody: new ShotLayer(scene, geometries.dropBody, materials.dropBody, 55, false),
+    dropBody: new ShotLayer(scene, geometries.dropBody, materials.dropBody, 59, false),
     blades: new ShotLayer(scene, geometries.blades, materials.blades, 56, true),
     gem: new ShotLayer(scene, geometries.gem, materials.gem, 57, true),
-    glint: new ShotLayer(scene, geometries.glint, materials.glint, 58, false)
+    glint: new ShotLayer(scene, geometries.glint, materials.glint, 60, false)
   }
   const all = Object.values(layers)
 
@@ -266,18 +247,16 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
     hotfix: { glow: new Color(PALETTE.hotfix.glow), core: new Color(PALETTE.hotfix.core), halo: new Color(PALETTE.hotfix.halo).multiplyScalar(0.6) },
     homing: { glow: new Color(PALETTE.homing.glow), core: new Color(PALETTE.homing.core), halo: new Color(PALETTE.homing.halo).multiplyScalar(0.65) }
   }
-  const dropGlow = new Color(PALETTE.drop.glow)
-  const dropHalo = new Color(PALETTE.drop.halo).multiplyScalar(0.5)
+  const dropGlow = new Color(HOSTILE_COLORS.tail)
+  const dropHalo = new Color(HOSTILE_COLORS.glow).multiplyScalar(0.5)
   const scratch = new Color()
 
-  const traces = new Map<number, Trace>()
-  let stamp = 0
+  const headings = createHeadings()
 
   return {
     update(frame: WorldFrame): void {
       const { view, time } = frame
       for (const layer of all) layer.begin()
-      stamp++
 
       const hotfix = (view.player?.buffs.hotfix ?? 0) > 0
       for (const shot of view.shots) {
@@ -317,53 +296,33 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
         }
       }
 
-      let drops = 0
+      const calm = reducedMotion.matches
+      headings.begin()
       for (const shot of view.hostile) {
-        if (shot.text !== "💧") continue
-        drops++
         const x = shot.position.x
         const y = -shot.position.y
-        let trace = traces.get(shot.id)
-        if (!trace) {
-          // Unknown heading until it moves: assume falling toward the screen bottom.
-          trace = { x, y, dx: 0, dy: -1, seen: stamp }
-          traces.set(shot.id, trace)
-        } else {
-          const mx = x - trace.x
-          const my = y - trace.y
-          const d = Math.hypot(mx, my)
-          if (d > 0.01 && d < 120) {
-            trace.dx += (mx / d - trace.dx) * 0.5
-            trace.dy += (my / d - trace.dy) * 0.5
-            const n = Math.hypot(trace.dx, trace.dy) || 1
-            trace.dx /= n
-            trace.dy /= n
-          }
-          trace.x = x
-          trace.y = y
-          trace.seen = stamp
-        }
-        const c = trace.dx
-        const s = trace.dy
-        const wob = Math.sin(time * 14 + shot.id * 2.1)
-        const r = 6.2
+        // Headings are tracked in world space (y down); the scene flips y.
+        const heading = headings.track(shot.id, shot.position.x, shot.position.y)
+        const c = heading.dx
+        const s = -heading.dy
+        const wob = calm || !heading.moved ? 0 : Math.sin(time * 14 + shot.id * 2.1)
+        const pulse = calm ? 1 : 1 + 0.1 * Math.sin(time * 9 + shot.id * 1.3)
+        const r = HOSTILE_RADIUS
         // Liquid squash: alternately stretched along and across its heading.
-        const along = r * (1 + 0.07 * wob)
-        const across = r * (1 - 0.06 * wob)
+        const along = r * (1 + 0.06 * wob)
+        const across = r * (1 - 0.05 * wob)
 
-        layers.dropHalo.push(x - c * 2, y - s * 2, Z - 1, 1, 0, 17, 17, 1, dropHalo)
-        layers.dropTrail.push(x - c * r * 1.2, y - s * r * 1.2, Z - 0.3, c, s, across * 0.85, across * 0.85, 1, dropGlow)
+        layers.dropHalo.push(x - c * 2, y - s * 2, Z - 1, 1, 0, 23 * pulse, 23 * pulse, 1, dropHalo)
+        if (heading.moved) layers.dropTrail.push(x - c * r * 1.1, y - s * r * 1.1, Z - 0.3, c, s, across * 0.72, across * 0.72, 1, dropGlow)
+        // A dark rim just past the hit radius, so the shot reads on bright floors and flares.
+        layers.dropInk.push(x, y, Z - 0.2, c, s, along + 2.2, across + 2.2, across)
         layers.dropBody.push(x, y, Z, c, s, along, across, across)
         // Highlight fixed toward the key light (upper-left), whatever the heading.
-        layers.glint.push(x - r * 0.38, y + r * 0.4, Z + 2, 1, 0, 1.5, 1.1, 0.4)
+        layers.glint.push(x - r * 0.36, y + r * 0.38, Z + 2, 1, 0, 2.1, 1.5, 0.4)
       }
+      headings.end()
 
       for (const layer of all) layer.end()
-
-      // Forget drops that have gone (one stale pass, no per-frame allocation).
-      if (traces.size > drops) {
-        for (const [id, trace] of traces) if (trace.seen !== stamp) traces.delete(id)
-      }
     },
 
     dispose(): void {
@@ -371,7 +330,7 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
       for (const geometry of Object.values(geometries)) geometry.dispose()
       for (const material of Object.values(materials)) material.dispose()
       haloTexture.dispose()
-      traces.clear()
+      headings.clear()
     }
   }
 }

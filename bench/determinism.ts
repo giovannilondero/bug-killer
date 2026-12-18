@@ -46,6 +46,7 @@ type Fingerprint = {
   /** One sha256 prefix per simulated second, chained: the first mismatch is the first diverging second. */
   seconds: Array<string>
   final: string
+  impacts?: string
   frames: number
   phase: string
   time: number
@@ -102,6 +103,16 @@ const seat = (v: View | null, slot: number): View | null => v && { ...v, player:
 const play = (level: Level, seats: number, seed: number): Fingerprint => {
   const fx: Array<unknown> = []
   const chat: Array<unknown> = []
+  // Keep the historical 0.14 chain intact. Fingerprint the new hit metadata
+  // separately, including which tick emitted it and its place in the FX stream.
+  const impacts = createHash("sha256")
+  const recordFx = (event: unknown) => {
+    if (event && typeof event === "object" && "type" in event && event.type === "hurt") {
+      const { slot, dx, dy, ...original } = event as { type: "hurt"; slot?: number; dx?: number; dy?: number }
+      impacts.update(JSON.stringify([frame, fx.length, slot, dx, dy]))
+      fx.push(original)
+    } else fx.push(event)
+  }
   let current: View | null = null
   let frame = 0
   const made = sim.createSimulation({
@@ -110,7 +121,7 @@ const play = (level: Level, seats: number, seed: number): Fingerprint => {
     locale: "en",
     ...(seats > 1 ? { party: Array.from({ length: seats }, (_, slot) => ({ slot, name: `dev${slot}`, color: `#00000${slot}` })) } : {}),
     inputs: { snapshot: () => Array.from({ length: seats }, (_, slot) => autopilot(() => seat(current, slot), () => frame)) },
-    presentation: { fx: (e) => fx.push(e), chat: (e) => chat.push(e) }
+    presentation: { fx: recordFx, chat: (e) => chat.push(e) }
   })
   if (!made.ok) throw new Error(`${level.id}: the runtime does not start: ${JSON.stringify(made.error)}`)
   const s = made.value
@@ -141,7 +152,7 @@ const play = (level: Level, seats: number, seed: number): Fingerprint => {
     }
   }
   const end = s.view()
-  return { seconds, final: chain, frames: frame, phase: end.run.phase, time: Number(end.run.time.toFixed(3)), fixed: end.run.fixed.length, hits: end.run.hitsTaken, fx: fx.length, chat: chat.length }
+  return { seconds, final: chain, impacts: impacts.digest("hex").slice(0, 16), frames: frame, phase: end.run.phase, time: Number(end.run.time.toFixed(3)), fixed: end.run.fixed.length, hits: end.run.hitsTaken, fx: fx.length, chat: chat.length }
 }
 
 const scenarios: Array<{ name: string; level: Level; seats: number }> = [
@@ -155,9 +166,9 @@ for (const { name, level, seats } of scenarios) {
   const started = performance.now()
   const a = play(level, seats, 7)
   const b = play(level, seats, 7)
-  if (a.final !== b.final) unstable.push(name)
+  if (a.final !== b.final || a.impacts !== b.impacts) unstable.push(name)
   report.scenarios[name] = a
-  console.log(`${name.padEnd(20)} ${a.final}  ${a.phase.padEnd(7)} ${String(a.time.toFixed(1)).padStart(6)}s fixed ${a.fixed} hits ${a.hits} fx ${a.fx} chat ${a.chat}  (${((performance.now() - started) / 2000).toFixed(1)}s/run)${a.final !== b.final ? "  NONDETERMINISTIC" : ""}`)
+  console.log(`${name.padEnd(20)} ${a.final}  ${a.phase.padEnd(7)} ${String(a.time.toFixed(1)).padStart(6)}s fixed ${a.fixed} hits ${a.hits} fx ${a.fx} chat ${a.chat}  (${((performance.now() - started) / 2000).toFixed(1)}s/run)${a.final !== b.final || a.impacts !== b.impacts ? "  NONDETERMINISTIC" : ""}`)
 }
 console.log(`ritmo ${ritmo} at ${root}`)
 
@@ -176,6 +187,10 @@ if (comparePath) {
       console.error(`${name}: not in the baseline`)
       failed = true
       continue
+    }
+    if (theirs.impacts && theirs.impacts !== mine.impacts) {
+      console.error(`${name}: different damage recipients or directions`)
+      failed = true
     }
     if (theirs.final === mine.final) continue
     failed = true

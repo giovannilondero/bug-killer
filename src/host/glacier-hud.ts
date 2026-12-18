@@ -1,10 +1,14 @@
+import type { Camera } from "./camera.ts"
+import { panelOpacity } from "./hud-visibility.ts"
+import { splitHealth } from "./boss-cues.ts"
+import { preferences } from "./preferences.ts"
 // The in-run HUD in the Glacier look: navy panels with notched corners, icy cyan
 // edges, white figures and warm orange for what burns (health, pouring, weapons).
 // Only the HUD: the minimap, crosshair, tooltip, chat and banners are drawn elsewhere.
 import { ticketsOf } from "../content/levels.ts"
 import { lapOf } from "../sim/bosses.ts"
 import { comboMultiplier } from "../sim/systems/combat.ts"
-import { BUFF_SECONDS, COMBO_WINDOW, PARTY, PLAYER } from "../sim/constants.ts"
+import { BUFF_SECONDS, COMBO_WINDOW, PARTY, PLAYER, STACK } from "../sim/constants.ts"
 import { isUnlocked } from "../sim/tiers.ts"
 import { WEAPONS } from "../sim/weapons.ts"
 import type { View } from "../sim/simulation.ts"
@@ -48,7 +52,9 @@ const LEFT_W = 232
 const RIGHT_W = 152
 const GAP = 12
 
-export function drawGlacierHud(ctx: Ctx, view: View, width: number, height: number): void {
+type Opacity = (x: number, y: number, w: number, h: number) => number
+
+export function drawGlacierHud(ctx: Ctx, view: View, width: number, height: number, camera: Camera) {
   // Below 820×420 everything shrinks together, so a phone in landscape keeps the same layout.
   const k = Math.max(0.55, Math.min(1, width / 820, height / 420))
   const W = width / k
@@ -60,17 +66,19 @@ export function drawGlacierHud(ctx: Ctx, view: View, width: number, height: numb
   ctx.textBaseline = "alphabetic"
   ctx.lineJoin = "round"
 
+  const opacity: Opacity = (x, y, w, h) => panelOpacity(view, camera, x * k, y * k, w * k, h * k)
   let leftBottom = MARGIN
-  if (view.player) leftBottom = drawPlayerPanel(ctx, view, view.player, touch)
-  const rightBottom = drawScorePanel(ctx, view, W)
+  if (view.player) leftBottom = drawPlayerPanel(ctx, view, opacity, view.player, touch)
+  const rightBottom = drawScorePanel(ctx, view, opacity, W)
   if (view.players.length > 1) {
     // On a phone the touch buttons sit under the score: the party goes left.
-    if (touch) leftBottom = drawRoster(ctx, view, MARGIN, leftBottom + 6)
-    else drawRoster(ctx, view, W - MARGIN - RIGHT_W, rightBottom + 6)
+    if (touch) leftBottom = drawRoster(ctx, view, opacity, MARGIN, leftBottom + 6)
+    else drawRoster(ctx, view, opacity, W - MARGIN - RIGHT_W, rightBottom + 6)
   }
-  drawCentre(ctx, view, W, touch, k)
-  drawHints(ctx, view, H, touch)
+  const centreBottom = drawCentre(ctx, view, opacity, W, touch, k)
+  drawHints(ctx, view, opacity, H, touch, k, leftBottom)
   ctx.restore()
+  return centreBottom * k
 }
 
 // --- Primitives --------------------------------------------------------------
@@ -133,6 +141,9 @@ const frame = (ctx: Ctx, x: number, y: number, w: number, h: number, accent: str
     ctx.fillRect(x + n + capH + 19, y - 1, 4, 2)
     ctx.fillRect(x + n + capH + 26, y - 1, 4, 2)
   }
+  // Fade the glass more than the figures. Even a sustained volley across
+  // a panel must leave health and cooldowns readable.
+  ctx.globalAlpha = 0.5 + 0.5 * ctx.globalAlpha
 }
 
 /** A bar with its right end cut, like the panels. `left` is 0..1. */
@@ -230,9 +241,10 @@ const diamond = (ctx: Ctx, x: number, y: number, r: number, color: string) => {
 
 // --- Left: who you are and what you carry -------------------------------------
 
-const drawPlayerPanel = (ctx: Ctx, view: View, player: Player, touch: boolean): number => {
+const drawPlayerPanel = (ctx: Ctx, view: View, opacity: Opacity, player: Player, touch: boolean): number => {
   const x = MARGIN, y = MARGIN, w = LEFT_W, h = 74
   const pad = 12
+  ctx.globalAlpha = opacity(x, y, w, h)
   frame(ctx, x, y, w, h)
 
   // Sprint and level, with hardcore claimed on the right.
@@ -282,7 +294,8 @@ const drawPlayerPanel = (ctx: Ctx, view: View, player: Player, touch: boolean): 
   let ix = dashX + dashW + 9
   const item = (icon: string, count: number, key: string) => {
     font(ctx, 400, 13, SANS)
-    ctx.globalAlpha = count > 0 ? 1 : 0.35
+    const panelAlpha = ctx.globalAlpha
+    if (!count) ctx.globalAlpha *= 0.35
     ctx.fillStyle = C.white
     ctx.fillText(icon, ix, ry + 1)
     ix += ctx.measureText(icon).width + 3
@@ -291,7 +304,7 @@ const drawPlayerPanel = (ctx: Ctx, view: View, player: Player, touch: boolean): 
     const n = `×${count}`
     ctx.fillText(n, ix, ry)
     ix += ctx.measureText(n).width + 4
-    ctx.globalAlpha = 1
+    ctx.globalAlpha = panelAlpha
     if (!touch) ix += keycap(ctx, ix, ry, key)
     ix += 5
   }
@@ -302,6 +315,7 @@ const drawPlayerPanel = (ctx: Ctx, view: View, player: Player, touch: boolean): 
   let cy = y + h + 6
   const chip = (icon: string, label: string, left: number, total: number, warm: boolean) => {
     const cw = 160, ch = 18
+    ctx.globalAlpha = opacity(x, cy, cw, ch)
     frame(ctx, x, cy, cw, ch, warm ? C.orange : C.edge, false)
     font(ctx, 400, 11, SANS)
     ctx.fillStyle = C.white
@@ -330,11 +344,12 @@ const drawPlayerPanel = (ctx: Ctx, view: View, player: Player, touch: boolean): 
 
 // --- Right: story points and combo --------------------------------------------
 
-const drawScorePanel = (ctx: Ctx, view: View, W: number): number => {
+const drawScorePanel = (ctx: Ctx, view: View, opacity: Opacity, W: number): number => {
   const run = view.run
   const combo = run.combo >= 2
   const x = W - MARGIN - RIGHT_W, y = MARGIN, w = RIGHT_W, h = combo ? 74 : 54
   const pad = 12
+  ctx.globalAlpha = opacity(x, y, w, h)
   frame(ctx, x, y, w, h)
   const w0 = words()
   ctx.textAlign = "right"
@@ -373,9 +388,10 @@ const drawScorePanel = (ctx: Ctx, view: View, W: number): number => {
 
 // --- The party, in multiplayer ------------------------------------------------
 
-const drawRoster = (ctx: Ctx, view: View, x: number, y: number): number => {
+const drawRoster = (ctx: Ctx, view: View, opacity: Opacity, x: number, y: number): number => {
   const rowH = 16, pad = 10, w = RIGHT_W
   const h = pad + view.players.length * rowH
+  ctx.globalAlpha = opacity(x, y, w, h)
   frame(ctx, x, y, w, h, C.edge, false)
   view.players.forEach((mate, i) => {
     const ry = y + pad / 2 + i * rowH + rowH / 2 + 1
@@ -425,7 +441,11 @@ const bossStatus = (pieces: ReadonlyArray<Boss>): BossStatus | null => {
   if (!boss) return null
   const w0 = words()
   const shielded = pieces.find((piece) => piece.shield > 0)
-  if (shielded) return { label: `${shieldLabel(shielded)} ${shielded.shield.toFixed(1)}s`, color: C.ice, phase: null }
+  if (shielded) {
+    const countdown = shielded.pattern === "stackOverflow" && shielded.frames < STACK.frames
+      ? "" : ` ${shielded.shield.toFixed(1)}s`
+    return { label: shieldLabel(shielded) + countdown, color: C.ice, phase: null }
+  }
   switch (boss.pattern) {
     case "dispenser": {
       const pouring = boss.volley % 2 === 0
@@ -449,7 +469,7 @@ const bossStatus = (pieces: ReadonlyArray<Boss>): BossStatus | null => {
   }
 }
 
-const drawCentre = (ctx: Ctx, view: View, W: number, touch: boolean, k: number) => {
+const drawCentre = (ctx: Ctx, view: View, opacity: Opacity, W: number, touch: boolean, k: number) => {
   const run = view.run
   const side = MARGIN + LEFT_W + GAP
   const room = W - 2 * side
@@ -481,6 +501,7 @@ const drawCentre = (ctx: Ctx, view: View, W: number, touch: boolean, k: number) 
     const health = bossHealth(view.bosses, firstKey)
     const pouring = lead.pattern === "dispenser" && !health.shielded && lead.volley % 2 === 0
     const resting = lead.pattern === "dispenser" && !health.shielded && !pouring
+    ctx.globalAlpha = opacity(x, y, w, h)
     frame(ctx, x, y, w, h, resting ? C.power : pouring ? C.orange : C.edge)
 
     // Header: the boss's key on the left, what it is doing on the right.
@@ -496,7 +517,7 @@ const drawCentre = (ctx: Ctx, view: View, W: number, touch: boolean, k: number) 
     }
     font(ctx, 900, 12, MONO, 1)
     ctx.fillStyle = lead.color
-    ctx.fillText(fit(ctx, `☠ ${firstKey}`, w - pad * 2 - statusW - 10), x + pad, y + 18)
+    ctx.fillText(fit(ctx, `☠ ${firstKey} · ${t().bossConcepts[lead.pattern]}`, w - pad * 2 - statusW - 10), x + pad, y + 18)
 
     let cy = y + 23
     if (showTitle) {
@@ -506,8 +527,16 @@ const drawCentre = (ctx: Ctx, view: View, W: number, touch: boolean, k: number) 
       cy += 15
     }
     const [from, to] = health.shielded ? ["#bff6ff", C.white] : resting ? ["#26cad9", "#94ffcc"] : ["#ff643f", C.gold]
-    bar(ctx, x + pad, cy, w - pad * 2, 10, health.left, from, to)
-    if (health.shielded) {
+    const halves = splitHealth(firstPieces)
+    if (halves) {
+      const segment = (w - pad * 2 - 6) / 2
+      halves.forEach((piece, i) => {
+        const color = piece?.color ?? C.track
+        const left = piece ? piece.hp / piece.maxHp : 0
+        bar(ctx, x + pad + i * (segment + 6), cy, segment, 10, left, color, piece?.shield ? C.white : color)
+      })
+    } else bar(ctx, x + pad, cy, w - pad * 2, 10, health.left, from, to)
+    if (health.shielded && !halves) {
       // Shield: a row of icy ticks over the bar, so it reads without colour too.
       ctx.fillStyle = "rgba(6,16,35,0.35)"
       for (let tx = x + pad + 6; tx < x + pad + (w - pad * 2) * health.left - 4; tx += 8) ctx.fillRect(tx, cy + 2, 2, 6)
@@ -530,10 +559,10 @@ const drawCentre = (ctx: Ctx, view: View, W: number, touch: boolean, k: number) 
       const bx = x + pad + 96
       bar(ctx, bx, cy - 6, x + w - pad - bx, 5, part.left, part.shielded ? "#bff6ff" : "#ff643f", part.shielded ? C.white : C.gold)
     }
-    return
+    return y + h
   }
 
-  if (run.phase !== "waves") return
+  if (run.phase !== "waves") return 0
   const w = Math.max(200, Math.min(360, room))
   const x = cx - w / 2, y = MARGIN, h = 36, pad = 12
   let text: string
@@ -549,6 +578,7 @@ const drawCentre = (ctx: Ctx, view: View, W: number, touch: boolean, k: number) 
     text = t().hud.backlog(open, run.wave)
     left = Math.max(0, 1 - open / Math.max(1, total))
   }
+  ctx.globalAlpha = opacity(x, y, w, h)
   frame(ctx, x, y, w, h)
   font(ctx, 700, 11, MONO, 0.4)
   ctx.fillStyle = C.ice
@@ -556,20 +586,24 @@ const drawCentre = (ctx: Ctx, view: View, W: number, touch: boolean, k: number) 
   ctx.fillText(fit(ctx, text, w - pad * 2), cx, y + 17)
   ctx.textAlign = "left"
   bar(ctx, x + pad, y + 23, w - pad * 2, 6, left, "#26cad9", "#94ffcc")
+  return y + h
 }
 
 // --- The first seconds: how to play ---------------------------------------------
 
-const drawHints = (ctx: Ctx, view: View, H: number, touch: boolean) => {
-  if (view.run.time >= 9 || view.run.phase !== "waves") return
-  const hints = touch ? t().hud.touchHints : t().hud.hints
+const drawHints = (ctx: Ctx, view: View, opacity: Opacity, H: number, touch: boolean, scale: number, top: number) => {
+  if (preferences.hideHints || view.run.time >= 9 || view.run.phase !== "waves") return
+  const hints = touch ? t().hud.touchHints : t().hud.hints(isUnlocked("breakpoint", view.tier))
   const lineH = 16, pad = 10
   font(ctx, 500, 11, MONO)
   const w = Math.max(...hints.map((hint) => ctx.measureText(hint).width)) + pad * 2
   const h = hints.length * lineH + pad
-  const x = MARGIN, y = H - MARGIN - h - (touch ? 24 : 0)
-  ctx.globalAlpha = Math.min(1, (9 - view.run.time) / 2) * 0.92
+  const x = MARGIN, y = H - MARGIN - h - (touch ? 122 / scale : 0)
+  if (y < top + 6) return
+  const alpha = opacity(x, y, w, h) * Math.min(1, (9 - view.run.time) / 2) * 0.92
+  ctx.globalAlpha = alpha
   frame(ctx, x, y, w, h, C.edge, false)
+  ctx.globalAlpha = alpha
   font(ctx, 500, 11, MONO)
   ctx.fillStyle = C.muted
   hints.forEach((hint, i) => ctx.fillText(hint, x + pad, y + pad / 2 + (i + 1) * lineH - 4))

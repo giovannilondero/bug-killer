@@ -84,12 +84,10 @@ export interface Strings {
   /** The problem each boss is, named: next to its key on the sprint's card. */
   readonly bossConcepts: Record<BossPattern, string>
   readonly pickups: Record<Pickups, { readonly label: string; readonly hint: string }>
-  /** Code scrawled on the arena floor. */
-  readonly floorCode: ReadonlyArray<string>
   readonly hud: {
     readonly sanity: string
     readonly backlog: (open: number, wave: number) => string
-    readonly hints: ReadonlyArray<string>
+    readonly hints: (unlocked: boolean) => ReadonlyArray<string>
     readonly touchHints: ReadonlyArray<string>
     /** Label over the Breakpoint count, next to the git reset one. */
     readonly breakpoints: string
@@ -117,7 +115,6 @@ export interface Strings {
     readonly depth: (frames: number) => string
     /** Over a stack overflow shielded while its dropped frames run. */
     readonly stackGuard: string
-    readonly startBanner: string
     readonly audioOn: string
     readonly audioOff: string
     readonly endless: (wave: number, bossIn: number) => string
@@ -177,6 +174,15 @@ export interface Strings {
     readonly model: (name: string) => string
     readonly rotateHint: string
     readonly touchHint: string
+  }
+  readonly settings: {
+    readonly title: string
+    readonly sound: string
+    readonly music: string
+    readonly effects: string
+    readonly reduce: string
+    readonly hideHints: string
+    readonly hideTickets: string
   }
   readonly intro: { readonly clientsOnline: string; readonly start: string; readonly startTouch: string }
   readonly touch: { readonly dash: string; readonly breakpoint: string; readonly rotate: string; readonly fullscreen: string; readonly homeScreen: string }

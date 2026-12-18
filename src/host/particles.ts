@@ -94,5 +94,5 @@ export const makeParticles = (capacity: number) => {
     }
   }
 
-  return { add, step, get live() { return live }, capacity }
+  return { add, step, clear() { live = cursor = 0 }, get live() { return live }, capacity }
 }

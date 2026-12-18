@@ -458,14 +458,16 @@ export const CombatSystem = Game.System(
       const at = data.position.get()
       const radius = data.body.get().radius
 
-      const hurt = (from: Vec): boolean => {
+      const hurt = (from: Vec, incoming?: Vec): boolean => {
         if (player.invulnerable > 0 || player.buffs.unitTest > 0 || player.hp <= 0) return false
         player = { ...player, hp: player.hp - 1, invulnerable: PLAYER.hurtInvulnerability }
         run.combo = 0
         run.comboTimer = 0
         run.hitsTaken += 1
         events.hurt.emit({ damage: 1, slot: player.slot })
-        events.fx.emit({ type: "hurt", x: at.x, y: at.y })
+        // A grazing shot may land beside the pilot. Indicate where it came from.
+        events.fx.emit({ type: "hurt", x: at.x, y: at.y, slot: player.slot,
+          dx: incoming ? -incoming.x : from.x - at.x, dy: incoming ? -incoming.y : from.y - at.y })
         if (player.hp <= 0 && team.length > 1) {
           events.fx.emit({ type: "down", x: at.x, y: at.y, slot: player.slot, name: player.name })
         }
@@ -491,7 +493,7 @@ export const CombatSystem = Game.System(
         if (gone.has(shot.entity)) continue
         const shotAt = shot.data.position.get()
         if (overlaps(at, radius * 0.7, shotAt, shot.data.body.get().radius)) {
-          if (hurt(shotAt) || player.buffs.unitTest > 0) {
+          if (hurt(shotAt, shot.data.velocity.get()) || player.buffs.unitTest > 0) {
             gone.add(shot.entity)
             commands.despawn(shot.entity)
           }

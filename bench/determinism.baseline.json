@@ -37,7 +37,8 @@
    "fixed": 12,
    "hits": 6,
    "fx": 296,
-   "chat": 3
+   "chat": 3,
+   "impacts": "95f3a12cfb66524b"
   },
   "sidequests": {
    "seconds": [
@@ -90,7 +91,8 @@
    "fixed": 23,
    "hits": 1,
    "fx": 629,
-   "chat": 8
+   "chat": 8,
+   "impacts": "c99bd1d3f85f7727"
   },
   "keystone": {
    "seconds": [
@@ -137,7 +139,8 @@
    "fixed": 22,
    "hits": 6,
    "fx": 457,
-   "chat": 6
+   "chat": 6,
+   "impacts": "498a5d337326763f"
   },
   "foundry": {
    "seconds": [
@@ -258,7 +261,8 @@
    "fixed": 94,
    "hits": 4,
    "fx": 1510,
-   "chat": 17
+   "chat": 17,
+   "impacts": "6188f17982d50fe2"
   },
   "monorepo": {
    "seconds": [
@@ -329,7 +333,8 @@
    "fixed": 32,
    "hits": 6,
    "fx": 746,
-   "chat": 9
+   "chat": 9,
+   "impacts": "beb5d56ca97d78ae"
   },
   "microservices": {
    "seconds": [
@@ -412,7 +417,8 @@
    "fixed": 32,
    "hits": 6,
    "fx": 896,
-   "chat": 16
+   "chat": 16,
+   "impacts": "75c10bc26b8f4d53"
   },
   "legacy": {
    "seconds": [
@@ -528,7 +534,8 @@
    "fixed": 33,
    "hits": 6,
    "fx": 1245,
-   "chat": 17
+   "chat": 17,
+   "impacts": "7134046bd32bb065"
   },
   "production": {
    "seconds": [
@@ -623,7 +630,8 @@
    "fixed": 39,
    "hits": 6,
    "fx": 1278,
-   "chat": 18
+   "chat": 18,
+   "impacts": "fbaa4d4c96d31f84"
   },
   "hotdesk": {
    "seconds": [
@@ -675,7 +683,8 @@
    "fixed": 32,
    "hits": 6,
    "fx": 634,
-   "chat": 8
+   "chat": 8,
+   "impacts": "414151566ee86739"
   },
   "cubicles": {
    "seconds": [
@@ -927,7 +936,8 @@
    "fixed": 43,
    "hits": 0,
    "fx": 2295,
-   "chat": 42
+   "chat": 42,
+   "impacts": "e3b0c44298fc1c14"
   },
   "party3:sidequests": {
    "seconds": [
@@ -975,7 +985,8 @@
    "fixed": 29,
    "hits": 9,
    "fx": 1038,
-   "chat": 6
+   "chat": 6,
+   "impacts": "5b25aec9c9e629af"
   }
  }
 }

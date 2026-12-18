@@ -1,3 +1,4 @@
+import { reducedMotion } from "./preferences.ts"
 // The boss archive: a modal file on every sprint's boss, its 3D model turning in the middle.
 // The caller draws the model (see `DrawModel`); this module owns the dialog, its keys and its drag.
 import { levels } from "../content/levels.ts"
@@ -146,7 +147,7 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
   }
 
   button.addEventListener("click", () => {
-    reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+    reduced = reducedMotion.matches
     start = performance.now()
     go(index)
     dialog.showModal()
