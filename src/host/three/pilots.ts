@@ -26,6 +26,7 @@ import type { Object3D } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
+import { DT } from "../../sim/constants.ts"
 import { LEAN } from "./projection.ts"
 import { palettes } from "../palette.ts"
 import type { WorldFrame } from "./frame.ts"
@@ -511,8 +512,12 @@ class Pilot {
     const reach = Math.hypot(ax, ay)
     if (reach > 1e-3) this.aimYaw = wrap(-Math.atan2(ay, ax) + Math.atan2(-BORE_Y, Math.max(40, reach)))
 
-    // Firing: the cooldown jumps back up on every shot.
-    if (actor.fireCooldown > this.lastCooldown + 1e-4) {
+    // Age the previous impulse before starting the next. A long frame
+    // should never swallow the new flash or weaken its first recoil.
+    this.kick *= Math.exp(-dt * 16)
+    this.flashT = Math.max(0, this.flashT - dt)
+    // Ignore a one-tick correction when the server confirms the predicted shot.
+    if (actor.fireCooldown > this.lastCooldown + DT + 1e-4) {
       this.kick = 1
       this.flashT = 0.07
       this.shots++
@@ -565,11 +570,9 @@ class Pilot {
     this.lower.rotation.z = this.lowerYaw
 
     // Recoil: the rig slides back and noses up, then springs home.
-    this.kick *= Math.exp(-dt * 16)
     this.rig.rotation.set(0, -0.12 * this.kick, twist)
     this.rig.position.set(-3.2 * this.kick * Math.cos(twist), -3.2 * this.kick * Math.sin(twist), 0)
 
-    this.flashT -= dt
     const firing = this.flashT > 0
     this.flash.visible = firing
     if (firing) {
@@ -628,6 +631,7 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
   const shared = await buildShared(checkpoint)
   const pilots = new Map<number, Pilot>()
   const seen = new Set<number>()
+  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)")
   let lastTime: number | null = null
 
   function update(frame: WorldFrame) {
@@ -637,8 +641,8 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
     const party = view.players.length > 1
     const levelJacket = (palettes as Record<string, { jacket: string } | undefined>)[view.level.id]?.jacket ?? "#ff9a3c"
     const localSlot = view.player?.slot ?? -1
-    // Same blink as the 2D renderer: 20 Hz while invulnerable, unless tests are green.
-    const blinkOff = Math.floor(frame.time * 20) % 2 === 0
+    // Keep the silhouette and thruster visible throughout a dash.
+    const blinkOff = !(reduced && reduced.matches) && Math.floor(frame.time * 20) % 2 === 0
 
     seen.clear()
     for (const actor of view.players) {
@@ -649,7 +653,7 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
         pilots.set(actor.slot, pilot)
       }
       const down = actor.hp <= 0 && party
-      const blinking = actor.invulnerable > 0 && actor.buffs.unitTest <= 0 && blinkOff
+      const blinking = actor.dashTime <= 0 && actor.invulnerable > 0 && actor.buffs.unitTest <= 0 && blinkOff
       const color = party ? actor.color : levelJacket
       pilot.update(actor, color, actor.slot === localSlot, !down && !blinking, frame.time, dt)
     }

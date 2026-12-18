@@ -5,6 +5,8 @@ import { drawGlacierPickup } from "./glacier-props.ts"
 import { palettes } from "./palette.ts"
 import { emergingShot } from "./muzzle.ts"
 import { followCamera } from "./camera.ts"
+import { budget, Look, makeParticles } from "./particles.ts"
+import type { Particle } from "./particles.ts"
 import type { Camera } from "./camera.ts"
 import { arenaOf } from "../content/arenas.ts"
 import type { Arena } from "../content/arenas.ts"
@@ -23,18 +25,6 @@ import { touchMode } from "./touch.ts"
 
 type ViewBoss = View["bosses"][number]
 
-interface Particle {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  life: number
-  max: number
-  color: string
-  size: number
-  text?: string
-}
-
 interface Floater {
   x: number
   y: number
@@ -45,6 +35,9 @@ interface Floater {
   color: string
   big: boolean
 }
+
+/** Seconds of travel a spark's streak trails behind it. */
+const STREAK = 0.04
 
 export const makeRenderer = (canvas: HTMLCanvasElement) => {
   let world: Glacier | undefined
@@ -90,9 +83,10 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   const ctx = canvas.getContext("2d")!
   const camera: Camera = { x: 0, y: 0, scale: 1 }
   const follow = followCamera(camera)
-  const particles: Array<Particle> = []
+  /** Sparks, debris and smoke: a fixed pool, so a frantic wave never grows the heap or the frame. */
+  const particles = makeParticles(900)
   /** Flame war's puffs: a particle whose colour comes from its age. */
-  const flames: Array<Omit<Particle, "color">> = []
+  const flames = makeParticles(320)
   const floaters: Array<Floater> = []
   let shake = 0
   let flash = 0
@@ -100,7 +94,8 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   let floorLevel = ""
   let banner: { title: string; subtitle: string; color: string; life: number; max: number } | null = null
   let time = 0
-  const trail: Array<{ x: number; y: number; life: number }> = []
+  let previousShots: View["shots"] = []
+  const trails = Array.from({ length: PARTY.maxPlayers }, () => makeParticles(20))
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -113,27 +108,87 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   const toWorld = (screen: Vec): Vec => ({ x: camera.x + screen.x / camera.scale, y: camera.y + screen.y / camera.scale })
   const toScreen = (world: Vec): Vec => ({ x: (world.x - camera.x) * camera.scale, y: (world.y - camera.y) * camera.scale })
 
+  /** How many of `count` sparks to add now: fewer as the pool fills, and fewer and calmer under reduced motion. */
+  const allow = (count: number) => budget(count, particles.live, particles.capacity, reducedMotion.matches)
+  const calm = () => reducedMotion.matches ? 0.6 : 1
+
   const burst = (x: number, y: number, color: string, count: number, speed: number, size = 3) => {
-    for (let i = 0; i < count; i++) {
+    const n = allow(count)
+    const pace = speed * calm()
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2
-      const s = speed * (0.3 + Math.random())
-      const life = 0.3 + Math.random() * 0.5
-      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, color, size: size * (0.5 + Math.random()) })
+      const s = pace * (0.3 + Math.random())
+      particles.add(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.3 + Math.random() * 0.5, color, size * (0.5 + Math.random()))
     }
+  }
+
+  /** Evenly spaced sparks flying out as a ring (a bomb's or a breakpoint's shockwave). */
+  const ring = (x: number, y: number, color: string, count: number, speed: number, life: number, size: number) => {
+    const n = allow(count)
+    if (reducedMotion.matches) {
+      particles.add(x, y, 0, 0, life, color, 24, Look.Ring, 1)
+      return
+    }
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      particles.add(x, y, Math.cos(a) * speed, Math.sin(a) * speed, life, color, size)
+    }
+  }
+
+  /**
+   * A hit: a few short white-hot streaks that snap outward and die within a tenth of a second or two,
+   * and a small glint in the bug's colour. Tactile, but quiet enough to repeat at full fire rate.
+   */
+  const spark = (x: number, y: number, color: string) => {
+    if (reducedMotion.matches) {
+      particles.add(x, y, 0, 0, 0.12, color, 8, Look.Ring, 1)
+      return
+    }
+    const n = allow(3)
+    // The simulation may already have removed the bolt. Look for its
+    // incoming direction in the last frame, falling back to a radial hit.
+    let nearest = 52 ** 2
+    let incoming: Vec | undefined
+    for (const shot of previousShots) {
+      const dx = x - shot.position.x, dy = y - shot.position.y
+      const d = dx * dx + dy * dy
+      if (d < nearest && dx * shot.velocity.x + dy * shot.velocity.y > 0) {
+        nearest = d
+        incoming = shot.velocity
+      }
+    }
+    const base = incoming ? Math.atan2(incoming.y, incoming.x) : Math.random() * Math.PI * 2
+    for (let i = 0; i < n; i++) {
+      const spread = incoming ? (i - (n - 1) / 2) * 0.65 : (i / n) * Math.PI * 2
+      const a = base + spread + (Math.random() - 0.5) * 0.45
+      const s = 420 + Math.random() * 260
+      particles.add(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.09 + Math.random() * 0.06, i === 0 ? color : "#ffffff", 1.6, Look.Streak, 0.8)
+    }
+    particles.add(x, y, 0, 0, 0.12, color, 9, Look.Ring, 1)
+  }
+
+  /** A kill: the bug's colour shatters outward with bright streaks and one quick pop ring, clearly bigger than a hit. */
+  const pop = (x: number, y: number, color: string, boss: boolean) => {
+    burst(x, y, color, boss ? 120 : 18, boss ? 520 : 240, boss ? 6 : 3)
+    const n = reducedMotion.matches ? 0 : allow(boss ? 28 : 8)
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2
+      const s = (boss ? 900 : 560) * (0.6 + Math.random() * 0.6)
+      particles.add(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.16 + Math.random() * 0.1, "#ffffff", boss ? 2.4 : 1.8, Look.Streak, 0.85)
+    }
+    particles.add(x, y, 0, 0, boss ? 0.45 : 0.22, color, boss ? 70 : 26, Look.Ring, 1)
   }
 
   /** A wisp of smoke left behind a rocket each frame. */
   const puff = (at: Vec, velocity: Vec) => {
     const len = Math.hypot(velocity.x, velocity.y) || 1
-    const life = 0.35 + Math.random() * 0.25
-    particles.push({ x: at.x - (velocity.x / len) * 26, y: at.y - (velocity.y / len) * 26, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life, max: life, color: "#9aa4b8", size: 4 })
+    particles.add(at.x - (velocity.x / len) * 26, at.y - (velocity.y / len) * 26, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.35 + Math.random() * 0.25, "#9aa4b8", 4)
   }
 
   const fx = (event: FxValue) => {
     switch (event.type) {
       case "kill":
-        burst(event.x, event.y, event.color, event.boss ? 120 : 22, event.boss ? 520 : 240, event.boss ? 6 : 3)
-        burst(event.x, event.y, "#ffffff", event.boss ? 40 : 6, 160, 2)
+        pop(event.x, event.y, event.color, event.boss)
         if (event.summary) {
           floaters.push({ x: event.x, y: event.y - 20, life: event.boss ? 3 : 1.6, max: event.boss ? 3 : 1.6, text: `✔ ${event.key}`, sub: event.summary, color: event.color, big: event.boss })
         }
@@ -145,7 +200,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         }
         break
       case "hit":
-        burst(event.x, event.y, event.color, 4, 120, 2)
+        spark(event.x, event.y, event.color)
         break
       case "hurt":
         shake = Math.max(shake, 14)
@@ -155,10 +210,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       case "bomb":
         shake = Math.max(shake, 22)
         flash = 0.9
-        for (let i = 0; i < 80; i++) {
-          const a = (i / 80) * Math.PI * 2
-          particles.push({ x: event.x, y: event.y, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, life: 0.5, max: 0.5, color: "#ffffff", size: 4 })
-        }
+        ring(event.x, event.y, "#ffffff", 80, 900, 0.5, 4)
         floaters.push({ x: event.x, y: event.y - 40, life: 1.4, max: 1.4, text: "git reset --hard", sub: "", color: "#ffffff", big: true })
         break
       case "pickup": {
@@ -227,20 +279,16 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         break
       case "breakpoint":
         // Execution paused: an icy ring (the blast itself comes as an explosion), and everything caught in it stops.
-        for (let i = 0; i < 40; i++) {
-          const a = (i / 40) * Math.PI * 2
-          particles.push({ x: event.x, y: event.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, life: 0.4, max: 0.4, color: "#9be7ff", size: 3 })
-        }
+        ring(event.x, event.y, "#9be7ff", 40, 420, 0.4, 3)
         floaters.push({ x: event.x, y: event.y - 30, life: 1.3, max: 1.3, text: t().hud.breakpointHit, sub: "", color: "#9be7ff", big: false })
         break
       case "flame":
         // A gust of fire filling the cone: each puff leaves the nozzle small and white-hot, then swells and cools to red.
         for (let i = 0; i < 14; i++) {
           const a = event.angle + (Math.random() * 2 - 1) * event.spread
-          // Puffs slow down by 8% a frame, so they travel about a fifth of their speed.
+          // Puffs lose 8% of their speed each 60th of a second, so a launch speed of range / 0.21 carries the fastest to about the cone's tip.
           const s = (event.range / 0.21) * (0.3 + Math.random() * 0.7)
-          const life = 0.3 + Math.random() * 0.2
-          flames.push({ x: event.x, y: event.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, size: 5 + Math.random() * 4 })
+          flames.add(event.x, event.y, Math.cos(a) * s, Math.sin(a) * s, 0.3 + Math.random() * 0.2, "", 5 + Math.random() * 4)
         }
         break
       case "explosion":
@@ -253,6 +301,43 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       case "shoot":
         break
     }
+  }
+
+  /** Draws one spark, defined once so the frame loop allocates nothing. */
+  const paintParticle = (p: Particle) => {
+    const k = p.life / p.max
+    if (p.look === Look.Streak) {
+      // A tail as long as the distance the spark covers in the next 40ms, so fast sparks read as crisp lines.
+      ctx.globalAlpha = Math.min(1, k * 1.6)
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = p.size
+      ctx.lineCap = "round"
+      ctx.beginPath()
+      ctx.moveTo(p.x, p.y)
+      ctx.lineTo(p.x - p.vx * STREAK, p.y - p.vy * STREAK)
+      ctx.stroke()
+    } else if (p.look === Look.Ring) {
+      // Eases out to full size as it fades: a glint, not a shockwave.
+      const grow = reducedMotion.matches ? 1 : 1 - k * k
+      ctx.globalAlpha = k * 0.9
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = 1 + k * 2
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, p.size * (0.35 + 0.65 * grow), 0, Math.PI * 2)
+      ctx.stroke()
+    } else {
+      ctx.globalAlpha = k
+      ctx.fillStyle = p.color
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+    }
+  }
+  const paintPuff = (f: Particle) => {
+    const k = 1 - f.life / f.max
+    ctx.globalAlpha = 0.85 * (1 - k * k)
+    ctx.save()
+    ctx.translate(f.x, f.y)
+    paintFlame(ctx, f.size * (1 + k * 2.5), flameColor(k))
+    ctx.restore()
   }
 
   const showBanner = (title: string, subtitle: string, color: string, seconds = 3) => {
@@ -337,6 +422,15 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     label(`${t().hud.burnout} · ${view.name}`, x, y + PLAYER.radius + 22, "#ff9440", 10)
   }
 
+  const paintTrail = (p: Particle) => {
+    const k = p.life / p.max
+    ctx.globalAlpha = k * 0.27
+    ctx.fillStyle = p.color
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.size * (0.25 + 0.75 * k), 0, Math.PI * 2)
+    ctx.fill()
+  }
+
   const drawPlayer = (view: NonNullable<View["player"]>, named: boolean, jacket: string) => {
     const color = named ? view.color : jacket
     if (view.hp <= 0 && named) {
@@ -345,13 +439,8 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     }
     const { x, y } = view.position
     const aim = Math.atan2(view.aim.y - y, view.aim.x - x)
-    const blinking = view.invulnerable > 0 && view.buffs.unitTest <= 0 && Math.floor(time * 20) % 2 === 0
-    if (view.dashTime > 0 || view.buffs.coffee > 0) trail.push({ x, y, life: 0.25 })
-    for (const t of trail) {
-      ctx.globalAlpha = (t.life / 0.25) * 0.35
-      ctx.fillStyle = color
-      ctx.beginPath(); ctx.arc(t.x, t.y, PLAYER.radius, 0, Math.PI * 2); ctx.fill()
-    }
+    const blinking = view.dashTime <= 0 && view.invulnerable > 0 && view.buffs.unitTest <= 0 &&
+      (reducedMotion.matches || Math.floor(time * 20) % 2 === 0)
     if (world) {
       if (named || view.buffs.hotfix > 0 || blinking) {
         ctx.strokeStyle = blinking ? "#ffffff" : view.buffs.hotfix > 0 ? "#ff893e" : view.color
@@ -359,7 +448,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         ctx.beginPath(); ctx.arc(x, y, PLAYER.radius * 1.45, 0, Math.PI * 2); ctx.stroke()
       }
     } else {
-      ctx.globalAlpha = blinking ? 0.35 : 1
+      ctx.globalAlpha = blinking ? (reducedMotion.matches ? 0.78 : 0.35) : 1
       ctx.save()
       ctx.translate(x, y)
       // Shadow
@@ -574,6 +663,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   // --- Frame ------------------------------------------------------------
 
   const draw = (view: View, cursor: Vec, dt: number) => {
+    previousShots = view.shots
     time += dt
     if (!world && floorLevel !== floorKey(view.level)) {
       floor = paintFloor(view.level)
@@ -802,6 +892,17 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.restore()
     }
 
+    // Trail stamps belong to a single pilot and are painted exactly once,
+    // even in a four-player room. Sample by elapsed time, not refresh rate.
+    const stamp = Math.floor(time * 60) !== Math.floor((time - dt) * 60)
+    if (stamp && !reducedMotion.matches) for (const actor of view.players) {
+      if (actor.hp <= 0 || (actor.dashTime <= 0 && actor.buffs.coffee <= 0)) continue
+      const tint = view.players.length > 1 ? actor.color : palettes[view.level.id].jacket
+      trails[actor.slot]?.add(actor.position.x, actor.position.y, 0, 0, 0.2, tint, PLAYER.radius * 0.82, Look.Dot, 1)
+    }
+    for (const trail of trails) trail.step(dt, paintTrail)
+    ctx.globalAlpha = 1
+
     // Teammates first, then whoever this screen follows on top.
     const jacket = palettes[view.level.id].jacket
     const named = view.players.length > 1
@@ -811,48 +912,13 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     if (view.player) drawPlayer(view.player, named, jacket)
 
     // Particles
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i]!
-      p.life -= dt
-      if (p.life <= 0) {
-        particles.splice(i, 1)
-        continue
-      }
-      p.x += p.vx * dt
-      p.y += p.vy * dt
-      p.vx *= 0.92
-      p.vy *= 0.92
-      ctx.globalAlpha = p.life / p.max
-      ctx.fillStyle = p.color
-      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
-    }
+    particles.step(dt, paintParticle)
+    ctx.lineCap = "butt"
     // Flame war's fire, added onto the floor so the thick of the cone burns brightest.
     ctx.globalCompositeOperation = "lighter"
-    for (let i = flames.length - 1; i >= 0; i--) {
-      const f = flames[i]!
-      f.life -= dt
-      if (f.life <= 0) {
-        flames.splice(i, 1)
-        continue
-      }
-      f.x += f.vx * dt
-      f.y += f.vy * dt
-      f.vx *= 0.92
-      f.vy *= 0.92
-      const k = 1 - f.life / f.max
-      ctx.globalAlpha = 0.85 * (1 - k * k)
-      ctx.save()
-      ctx.translate(f.x, f.y)
-      paintFlame(ctx, f.size * (1 + k * 2.5), flameColor(k))
-      ctx.restore()
-    }
+    flames.step(dt, paintPuff)
     ctx.globalCompositeOperation = "source-over"
     ctx.globalAlpha = 1
-    for (let i = trail.length - 1; i >= 0; i--) {
-      trail[i]!.life -= dt
-      if (trail[i]!.life <= 0) trail.splice(i, 1)
-    }
-
     // Floating texts
     for (let i = floaters.length - 1; i >= 0; i--) {
       const f = floaters[i]!
@@ -883,7 +949,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     if (flash > 0) {
-      ctx.fillStyle = `rgba(255,255,255,${flash * 0.35})`
+      ctx.fillStyle = `rgba(255,255,255,${flash * (reducedMotion.matches ? 0.06 : 0.35)})`
       ctx.fillRect(0, 0, width, height)
     }
     if (view.player && view.player.hp <= 0 && view.players.length > 1 && view.run.phase !== "dead") {

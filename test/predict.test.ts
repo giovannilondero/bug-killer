@@ -66,7 +66,16 @@ const play = (latency: number, steps: number) => {
     unsent.push(input)
     // Before the first frame there is nothing to predict from.
     const drawn = prediction.draw(now * STEP_MS)
-    if (drawn) drawnAfter.set(seq, drawn.position)
+    if (drawn) {
+      drawnAfter.set(seq, drawn.position)
+      for (const fx of fired.fx) {
+        if (fx.type === "shoot") assert.ok(drawn.fireCooldown > 0, "recoil on local fire")
+        if (fx.type === "dash") {
+          assert.ok(drawn.dashTime > 0 && drawn.dashCooldown > 0, "dash pose before acknowledgement")
+          assert.ok(Math.hypot(drawn.dashDirection.x, drawn.dashDirection.y) > 0.99)
+        }
+      }
+    }
     if (unsent.length === 2) {
       toServer.push({ at: now + latency, message: JSON.stringify({ t: "input", inputs: unsent, seq }) })
       unsent = []

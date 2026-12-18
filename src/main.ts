@@ -1050,7 +1050,7 @@ const loop = FixedLoop.start({
       const own = remote.prediction.draw()
       const you = remote.you
       if (view?.player && own) {
-        const player = { ...view.player, position: own.position, aim: own.aim }
+        const player = { ...view.player, ...own }
         view = { ...view, player, players: view.players.map((p) => (p.slot === you ? player : p)) }
       }
       if (view) view = { ...view, shots: remote.ownShots.draw(view, you, arenaOf(remote.level)) }
