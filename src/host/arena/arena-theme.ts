@@ -1,5 +1,6 @@
 import type { Level, LevelId } from "../../content/levels.ts"
 import { palettes } from "../palette.ts"
+import type { Motif } from "./arena-motifs.ts"
 
 /** What dresses the rim of a level, outside the playfield. */
 export type PropKind = "ice" | "crystal" | "pipes" | "racks" | "pods"
@@ -18,7 +19,9 @@ export interface ArenaTheme {
   /** The color of ice and crystals. */
   frost: string
   props: PropKind
-  frosty: boolean
+  /** The picture its floor paints (see `arena-motifs.ts`). */
+  motif: Motif
+  /** An old terminal's floor: scanlines over the whole deck. */
   crt: boolean
 }
 
@@ -34,6 +37,21 @@ const props: Record<LevelId, PropKind> = {
   endless: "crystal",
   hotdesk: "racks",
   cubicles: "ice"
+}
+
+/** Each sprint gets its own floor: the material and drawn details of its project. */
+const motifs: Record<LevelId, Motif> = {
+  glacier: "ice",
+  sidequests: "trails",
+  keystone: "vault",
+  foundry: "furnace",
+  monorepo: "tree",
+  microservices: "mesh",
+  legacy: "terminal",
+  production: "datacenter",
+  endless: "void",
+  hotdesk: "carpet",
+  cubicles: "cubicles"
 }
 
 const hot: Partial<Record<LevelId, string>> = {
@@ -53,7 +71,7 @@ export const themeOf = (level: Level): ArenaTheme => {
     ink: "#0a1522",
     frost: level.id === "glacier" || level.id === "cubicles" ? "#d6f4ff" : deck,
     props: props[level.id],
-    frosty: level.id === "glacier" || level.id === "cubicles",
+    motif: motifs[level.id],
     crt: level.theme.crt === true
   }
 }

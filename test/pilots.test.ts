@@ -34,6 +34,8 @@ test("a delayed frame preserves recoil, a correction adds no flash and dashes st
     assert.equal(draw(0.2), idle)
     actor.fireCooldown += DT
     assert.equal(draw(0.2 + DT), idle, "one-tick reconciliation")
+    actor.invulnerable = 1
+    assert.equal(draw(0.22), idle, "grace frames never hide the pilot")
     actor.dashTime = PLAYER.dashTime
     actor.dashDirection = { x: 1, y: 0 }
     actor.invulnerable = 0.2

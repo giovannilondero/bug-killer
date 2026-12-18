@@ -18,16 +18,16 @@ import {
   type MeshBasicMaterialParameters,
   type Object3D
 } from "three"
+import { createHeadings, HOSTILE_RADIUS } from "../hostile.ts"
+import { COLUMNS, HALF_TILE, projectileFor, projectiles, projectileSheet, ROWS } from "../projectiles.ts"
+import { reducedMotion } from "../preferences.ts"
 import { emergingShot } from "../muzzle.ts"
 import { MUZZLE_X, type createPilots } from "./pilots.ts"
 import type { WorldFrame } from "./frame.ts"
 
 /**
- * Friendly bolts and hostile water drops, drawn as instanced layers at z≈105.
- *
- * Every shot is a handful of instances across shared layers, so the whole volley costs a
- * fixed ~11 draw calls however many shots are in flight. A shot's position is its tip: the
- * bolt's head sits on it and the trail streams back against the velocity.
+ * Friendly bolts and boss shots share instanced layers at z≈105. Each active boss
+ * projectile design costs one draw for the whole volley. The 2D overlay adds tags.
  */
 
 const Z = 105
@@ -35,8 +35,7 @@ const Z = 105
 const PALETTE = {
   normal: { glow: 0x38d9ff, core: 0xc8f6ff, halo: 0x6fe6ff },
   hotfix: { glow: 0xff7a1f, core: 0xffd9a8, halo: 0xff9b3d },
-  homing: { glow: 0xffa21f, core: 0xffe2a0, halo: 0xffb347 },
-  drop: { glow: 0x2aa8ff, halo: 0x4cc4ff }
+  homing: { glow: 0xffa21f, core: 0xffe2a0, halo: 0xffb347 }
 } as const
 
 /** A tapered comet: round head with its front at x=0, tail to x=-length; vertex brightness fades along it. */
@@ -87,21 +86,6 @@ const seekerBlades = (): BufferGeometry => {
     shape.quadraticCurveTo(x3, y3, x0, y0)
   }
   return new ShapeGeometry(shape, 4)
-}
-
-/** A faceted liquid teardrop: sphere in front, drawn out to a point behind along -X. */
-const dropBody = (): BufferGeometry => {
-  const geometry = new IcosahedronGeometry(1, 1)
-  const position = geometry.getAttribute("position") as BufferAttribute
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i)
-    if (x < 0) {
-      const pinch = 1 + x * 0.62
-      position.setXYZ(i, x * 1.9, position.getY(i) * pinch, position.getZ(i) * pinch)
-    }
-  }
-  geometry.computeVertexNormals()
-  return geometry
 }
 
 const radialTexture = (): CanvasTexture => {
@@ -198,15 +182,6 @@ export class ShotLayer {
 
 const WHITE = new Color(1, 1, 1)
 
-interface Trace {
-  x: number
-  y: number
-  /** Smoothed heading in scene space, unit length. */
-  dx: number
-  dy: number
-  seen: number
-}
-
 export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof createPilots>>["muzzle"]) {
   const haloTexture = radialTexture()
 
@@ -220,10 +195,10 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
     core: coreComet(7.5),
     gem: new IcosahedronGeometry(1, 0),
     blades: seekerBlades(),
-    dropTrail: comet(6, 0, 0.4),
-    dropBody: dropBody(),
-    glint: new IcosahedronGeometry(1, 0)
+    dropTrail: comet(6, 0, 0.4)
   }
+  const atlas = new CanvasTexture(projectileSheet())
+  atlas.colorSpace = SRGBColorSpace
   const materials = {
     halo: additive({ map: haloTexture, opacity: 0.85 }),
     ink: new MeshBasicMaterial({ color: 0x0a1428, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false, vertexColors: true }),
@@ -231,19 +206,8 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
     core: new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }),
     gem: new MeshPhongMaterial({ color: 0xffffff, transparent: true, emissive: 0xbfefff, specular: 0xffffff, shininess: 90, flatShading: true, depthTest: false, depthWrite: false }),
     blades: additive({ opacity: 0.9, side: DoubleSide }),
-    dropTrail: additive({ vertexColors: true, opacity: 0.8 }),
-    dropBody: new MeshPhongMaterial({
-      color: 0x47b8ff,
-      emissive: 0x0b4fa0,
-      specular: 0xffffff,
-      shininess: 140,
-      flatShading: true,
-      transparent: true,
-      opacity: 0.92,
-      depthWrite: false,
-      depthTest: false
-    }),
-    glint: new MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })
+    dropTrail: additive({ vertexColors: true, opacity: 0.62 }),
+    body: new MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })
   }
 
   // Every layer is transparent with depth test off, so renderOrder alone stacks them above the arena.
@@ -254,30 +218,37 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
     dropTrail: new ShotLayer(scene, geometries.dropTrail, materials.dropTrail, 52, true),
     glow: new ShotLayer(scene, geometries.glow, materials.glow, 53, true),
     core: new ShotLayer(scene, geometries.core, materials.core, 54, true),
-    dropBody: new ShotLayer(scene, geometries.dropBody, materials.dropBody, 55, false),
     blades: new ShotLayer(scene, geometries.blades, materials.blades, 56, true),
-    gem: new ShotLayer(scene, geometries.gem, materials.gem, 57, true),
-    glint: new ShotLayer(scene, geometries.glint, materials.glint, 58, false)
+    gem: new ShotLayer(scene, geometries.gem, materials.gem, 57, true)
   }
-  const all = Object.values(layers)
+  // Share one material and atlas. Fixed UVs let each batch use the standard
+  // instanced shader even while shots from both halves of a boss coexist.
+  const bodies = projectiles.map(art => {
+    const geometry = new PlaneGeometry(2, 2)
+    const uv = geometry.getAttribute("uv")
+    const row = ROWS - 1 - Math.floor(art.index / COLUMNS)
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (art.index % COLUMNS + uv.getX(i)) / COLUMNS, (row + uv.getY(i)) / ROWS)
+    }
+    const tail = new Color(art.tint)
+    const halo = tail.clone().multiplyScalar(0.5)
+    return { geometry, tail, halo, layer: new ShotLayer(scene, geometry, materials.body, 59, false) }
+  })
+  const all = [...Object.values(layers), ...bodies.map(body => body.layer)]
 
   const tint = {
     normal: { glow: new Color(PALETTE.normal.glow), core: new Color(PALETTE.normal.core), halo: new Color(PALETTE.normal.halo).multiplyScalar(0.55) },
     hotfix: { glow: new Color(PALETTE.hotfix.glow), core: new Color(PALETTE.hotfix.core), halo: new Color(PALETTE.hotfix.halo).multiplyScalar(0.6) },
     homing: { glow: new Color(PALETTE.homing.glow), core: new Color(PALETTE.homing.core), halo: new Color(PALETTE.homing.halo).multiplyScalar(0.65) }
   }
-  const dropGlow = new Color(PALETTE.drop.glow)
-  const dropHalo = new Color(PALETTE.drop.halo).multiplyScalar(0.5)
   const scratch = new Color()
 
-  const traces = new Map<number, Trace>()
-  let stamp = 0
+  const headings = createHeadings()
 
   return {
     update(frame: WorldFrame): void {
       const { view, time } = frame
       for (const layer of all) layer.begin()
-      stamp++
 
       const hotfix = (view.player?.buffs.hotfix ?? 0) > 0
       for (const shot of view.shots) {
@@ -317,61 +288,37 @@ export function createShots(scene: Object3D, muzzle: Awaited<ReturnType<typeof c
         }
       }
 
-      let drops = 0
+      const calm = reducedMotion.matches
+      headings.begin()
       for (const shot of view.hostile) {
-        if (shot.text !== "💧") continue
-        drops++
         const x = shot.position.x
         const y = -shot.position.y
-        let trace = traces.get(shot.id)
-        if (!trace) {
-          // Unknown heading until it moves: assume falling toward the screen bottom.
-          trace = { x, y, dx: 0, dy: -1, seen: stamp }
-          traces.set(shot.id, trace)
-        } else {
-          const mx = x - trace.x
-          const my = y - trace.y
-          const d = Math.hypot(mx, my)
-          if (d > 0.01 && d < 120) {
-            trace.dx += (mx / d - trace.dx) * 0.5
-            trace.dy += (my / d - trace.dy) * 0.5
-            const n = Math.hypot(trace.dx, trace.dy) || 1
-            trace.dx /= n
-            trace.dy /= n
-          }
-          trace.x = x
-          trace.y = y
-          trace.seen = stamp
-        }
-        const c = trace.dx
-        const s = trace.dy
-        const wob = Math.sin(time * 14 + shot.id * 2.1)
-        const r = 6.2
-        // Liquid squash: alternately stretched along and across its heading.
-        const along = r * (1 + 0.07 * wob)
-        const across = r * (1 - 0.06 * wob)
-
-        layers.dropHalo.push(x - c * 2, y - s * 2, Z - 1, 1, 0, 17, 17, 1, dropHalo)
-        layers.dropTrail.push(x - c * r * 1.2, y - s * r * 1.2, Z - 0.3, c, s, across * 0.85, across * 0.85, 1, dropGlow)
-        layers.dropBody.push(x, y, Z, c, s, along, across, across)
-        // Highlight fixed toward the key light (upper-left), whatever the heading.
-        layers.glint.push(x - r * 0.38, y + r * 0.4, Z + 2, 1, 0, 1.5, 1.1, 0.4)
+        // Headings are tracked in world space (y down); the scene flips y.
+        const heading = headings.track(shot.id, shot.position.x, shot.position.y)
+        const c = heading.dx
+        const s = -heading.dy
+        const art = projectileFor(shot.text)
+        const body = bodies[art.index]!
+        const pulse = calm ? 1 : 1 + 0.1 * Math.sin(time * 9 + shot.id * 1.3)
+        const r = HOSTILE_RADIUS
+        layers.dropHalo.push(x, y, Z - 1, 1, 0, 23 * pulse, 23 * pulse, 1, body.halo)
+        if (heading.moved) layers.dropTrail.push(x - c * r * 0.3, y - s * r * 0.3, Z - 0.3, c, s, r * 0.65, r * 0.65, 1, body.tail)
+        const aim = art.aim && heading.moved
+        body.layer.push(x, y, Z, aim ? c : 1, aim ? s : 0, HALF_TILE, HALF_TILE, 1)
       }
+      headings.end()
 
       for (const layer of all) layer.end()
-
-      // Forget drops that have gone (one stale pass, no per-frame allocation).
-      if (traces.size > drops) {
-        for (const [id, trace] of traces) if (trace.seen !== stamp) traces.delete(id)
-      }
     },
 
     dispose(): void {
       for (const layer of all) layer.dispose()
       for (const geometry of Object.values(geometries)) geometry.dispose()
       for (const material of Object.values(materials)) material.dispose()
+      for (const body of bodies) body.geometry.dispose()
+      atlas.dispose()
       haloTexture.dispose()
-      traces.clear()
+      headings.clear()
     }
   }
 }

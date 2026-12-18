@@ -11,6 +11,7 @@ import type { ArenaId } from "./content/arenas.ts"
 import { bonusLevels, endlessArenaOf, endlessArenas, endlessIn, endlessLevel, isEndlessArena, levels, ticketsOf } from "./content/levels.ts"
 import type { Level, LevelId } from "./content/levels.ts"
 import { makeAudio } from "./host/audio.ts"
+import { personalImpact } from "./host/damage.ts"
 import { makeChat } from "./host/chat.ts"
 import { enterFullscreen, fullscreenSupported, standalone, toggleFullscreen } from "./host/fullscreen.ts"
 import { interpolateView } from "./host/interpolate.ts"
@@ -21,6 +22,7 @@ import { makeOwnShots } from "./host/own-shots.ts"
 import { palettes } from "./host/palette.ts"
 import { makePrediction } from "./host/predict.ts"
 import type { Connection } from "./host/net.ts"
+import { bindSettings, settingsButton } from "./host/settings.ts"
 import { bindArchive } from "./host/archive.ts"
 import { createRenderer } from "./host/renderer.ts"
 import { makeTouchControls, onTouchMode, touchMode } from "./host/touch.ts"
@@ -57,7 +59,7 @@ const audio = makeAudio()
 const toggleMute = () => {
   const muted = audio.toggleMute()
   touch.setMuted(muted)
-  renderer.showBanner(muted ? t().hud.audioOff : t().hud.audioOn, "", "#ffffff", 0.8)
+  if (mode === "playing") renderer.showBanner(muted ? t().hud.audioOff : t().hud.audioOn, "", "#ffffff", 0.8)
 }
 const touch = makeTouchControls(touchRoot, {
   pause: () => {
@@ -66,6 +68,7 @@ const touch = makeTouchControls(touchRoot, {
   mute: () => toggleMute(),
   fullscreen: () => void toggleFullscreen()
 })
+touch.setMuted(audio.isMuted())
 const input = makeInput(canvas, renderer, touch, {
   player: () => view?.player?.position ?? null,
   targets: () => (view ? [...view.bugs, ...view.bosses].map((target) => target.position) : [])
@@ -180,10 +183,12 @@ type Mode = "menu" | "lobby" | "intro" | "playing" | "paused" | "over"
 let mode: Mode = "menu"
 /** Every screen change goes through here: the touch sticks only exist while playing. */
 const setMode = (next: Mode) => {
+  if (next !== mode) overlay.querySelector<HTMLDialogElement>("dialog.settings")?.close()
   mode = next
   document.body.dataset.mode = next
   if (next === "menu" || next === "intro" || next === "lobby") betweenRuns()
   rotateText.textContent = t().touch.rotate
+  if (next === "playing" && touchMode() && view) touch.update(view)
   touch.setVisible(next === "playing" && touchMode())
   syncMusic()
 }
@@ -198,7 +203,8 @@ const syncMusic = () => {
 }
 
 const playFx = (event: FxValue) => {
-  renderer.fx(event)
+  const injury = event.type === "hurt" ? personalImpact(event, remote?.you ?? 0) : null
+  renderer.fx(event, injury)
   switch (event.type) {
     case "shoot": audio.shoot(event.weapon); break
     case "hit": if (!event.quiet) audio.hit(); break
@@ -206,7 +212,7 @@ const playFx = (event: FxValue) => {
       if (event.boss) audio.bossDown()
       else audio.kill(view?.run.combo ?? 0)
       break
-    case "hurt": audio.hurt(); break
+    case "hurt": if (injury) audio.hurt(); break
     case "pickup": audio.pickup(); break
     case "turret": audio.turret(); break
     case "hallucination": audio.hallucination(); break
@@ -248,6 +254,7 @@ const show = (content: string, className = "") => {
   overlay.className = `overlay ${className}`
   overlay.innerHTML = content
   overlay.hidden = false
+  bindSettings(overlay, audio, toggleMute)
 }
 const hide = () => {
   overlay.hidden = true
@@ -336,6 +343,7 @@ const showTitle = () => {
             </button>
           </div>
         </div>
+      ${settingsButton()}
       <div class="languages" role="group" aria-label="${t().menu.language}">
         ${locales.map((code) => html`<button data-lang="${code}" class="${code === locale() ? "active" : ""}" aria-pressed="${code === locale()}" title="${t().languageName}">${code.toUpperCase()}</button>`).join("")}
       </div>
@@ -497,6 +505,7 @@ const onServer = (message: ServerMessage) => {
       // Endless is played in the arena the host picked.
       r.level = level.endless ? endlessIn(message.arena) : level
       r.running = true
+      renderer.resetEffects()
       r.frames.reset()
       r.prediction.reset(r.level)
       r.ownShots.reset()
@@ -511,7 +520,6 @@ const onServer = (message: ServerMessage) => {
       hide()
       setMode("playing")
       audio.rewindMusic()
-      renderer.showBanner(`${r.level.sprint.toUpperCase()}: ${r.level.name.toUpperCase()}`, t().hud.startBanner, r.level.theme.accent, 2.4)
       break
     }
     case "frame":
@@ -768,6 +776,7 @@ const startLevel = (index: number) => {
     show(html`<div class="panel"><h2>${t().errors.runtime}</h2><pre>${escape(JSON.stringify(created.error, null, 2))}</pre></div>`)
     return
   }
+  renderer.resetEffects()
   sim = created.value
   previousTick = null
   currentTick = sim.view()
@@ -778,26 +787,39 @@ const startLevel = (index: number) => {
   setMode("intro")
   show(html`
     <div class="intro" style="--accent:${level.theme.accent}">
-      ${bossPortrait(levels.findIndex(l => l.boss.pattern === level.boss.pattern))}
       <div class="intro-sprint">${level.sprint}</div>
       <div class="intro-name">${level.name}</div>
       <div class="intro-tagline">${escape(t().taglines[level.id])}</div>
       ${hardcore ? html`<div class="intro-hardcore">${hardcoreRules()}</div>` : ""}
       <div class="intro-meta">${level.endless ? `${t().menu.endless(level.endless.every)} · ${t().arena.label} ${t().arena.names[endlessArenaOf(level)]}` : level.bonus ? t().menu.bonusMeta(level.bonus.tickets) : t().menu.openBugs(level.bugs.length)} · ${t().intro.clientsOnline} ${avatars(level.clients)}</div>
+      <div class="briefing">
+        ${bossPortrait(levels.findIndex(l => l.boss.pattern === level.boss.pattern))}
+        <div><strong>${level.boss.key} · ${escape(t().bossConcepts[level.boss.pattern])}</strong>
+          <p>${escape(t().archive.tactics[level.boss.pattern])}</p>
+        </div>
+      </div>
       <div class="intro-go">${touchMode() ? t().intro.startTouch : t().intro.start}</div>
     </div>`, "intro-overlay")
-  const begin = () => {
+  const opened = performance.now()
+  const begin = (event: Event) => {
+    // A second click or tap on Play can land on the newly opened briefing.
+    if (event instanceof MouseEvent && performance.now() - opened < 300) return
+    if (event instanceof KeyboardEvent && (event.repeat || event.key.toLowerCase() === "m")) return
     window.removeEventListener("keydown", begin)
-    overlay.removeEventListener("click", begin)
+    overlay.removeEventListener("click", begin, true)
     if (mode !== "intro") return
+    if (event instanceof KeyboardEvent && event.key === "Escape") {
+      sim = null
+      view = previousTick = currentTick = null
+      showTitle()
+      return
+    }
     hide()
     setMode("playing")
-    renderer.showBanner(`${level.sprint.toUpperCase()}: ${level.name.toUpperCase()}`, t().hud.startBanner, level.theme.accent, 2.4)
   }
-  window.setTimeout(() => {
-    window.addEventListener("keydown", begin)
-    overlay.addEventListener("click", begin)
-  }, 400)
+  window.addEventListener("keydown", begin)
+  // Capture has already passed for the click that selected this sprint.
+  overlay.addEventListener("click", begin, true)
 }
 
 const showPause = () => {
@@ -812,6 +834,7 @@ const showPause = () => {
         <p>${t().multi.pauseBody}</p>
         <div class="actions">
           <button data-act="resume" class="primary">${t().pause.resume}</button>
+          ${settingsButton()}
           <button data-act="leave">${t().multi.leave}</button>
         </div>
       </div>`)
@@ -824,6 +847,7 @@ const showPause = () => {
       <p>${t().pause.body}</p>
       <div class="actions">
         <button data-act="resume" class="primary">${t().pause.resume}</button>
+        ${settingsButton()}
         <button data-act="restart">${t().pause.restart}</button>
         <button data-act="menu">${t().pause.menu}</button>
       </div>
@@ -981,7 +1005,7 @@ const bindActions = () => {
 }
 
 window.addEventListener("keydown", (event) => {
-  if (typing(event)) return
+  if (typing(event) || event.repeat) return
   if (event.key === "m" || event.key === "M") toggleMute()
   if (event.key === "p" || event.key === "P" || event.key === "Escape") {
     if (mode === "playing") showPause()
@@ -1070,9 +1094,6 @@ const loop = FixedLoop.start({
       phaseShownAt = performance.now()
       syncMusic()
       if (phase === "boss") {
-        // Endless rotates bosses: name the one that actually showed up.
-        const boss = view.bosses[0] ?? view.level.boss
-        renderer.showBanner(`⚠ BOSS: ${boss.key}`, boss.title, boss.color, 3.5)
         audio.boss()
       } else if (previous === "boss" && phase === "waves") {
         renderer.showBanner(t().hud.nextRound(view.run.loop + 1), t().hud.nextRoundSub, view.level.theme.accent, 2.6)
@@ -1082,6 +1103,7 @@ const loop = FixedLoop.start({
       if (phase === "dead") showDead(view)
       else showCleared(view)
     }
+    if (mode === "playing" && touchMode()) touch.update(view)
     chat.update(view.missions, view.calls)
     renderer.draw(view, input.cursor(), mode === "playing" ? frame.elapsedSeconds : Math.min(frame.elapsedSeconds, 0.016))
     renderer.timing(frame.elapsedSeconds * 1000, performance.now() - start)

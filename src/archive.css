@@ -96,6 +96,8 @@ dialog.archive::backdrop { background: radial-gradient(ellipse at center, #04101
 .archive-specs dd { margin: 4px 0 0; font: 600 15px var(--mono); color: var(--text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .archive-bar { display: block; height: 4px; margin-top: 7px; background: #183249; transform: skew(-25deg); }
 .archive-bar i { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.archive-shot { display: flex; align-items: center; gap: 5px; }
+.archive-shot canvas { flex: none; height: 24px; }
 .archive-tagline { margin: auto 0 0; padding-left: 12px; border-left: 2px solid var(--accent); font: italic 500 15px/1.45 var(--sans); color: #9eb9cf; }
 .archive.locked .archive-name { color: #6f8ca3; letter-spacing: .1em; text-shadow: none; }
 .archive.locked .archive-key { color: #6f8ca3; }

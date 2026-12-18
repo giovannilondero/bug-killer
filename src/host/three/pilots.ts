@@ -1,3 +1,4 @@
+import { reducedMotion } from "../preferences.ts"
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -5,7 +6,6 @@ import {
   CapsuleGeometry,
   Color,
   CylinderGeometry,
-  DataTexture,
   Euler,
   Group,
   Matrix4,
@@ -15,7 +15,6 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
-  RGBAFormat,
   Shape,
   ShapeGeometry,
   SphereGeometry,
@@ -27,6 +26,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
 import { DT } from "../../sim/constants.ts"
+import { contactShadow } from "./contact-shadow.ts"
 import { LEAN } from "./projection.ts"
 import { palettes } from "../palette.ts"
 import type { WorldFrame } from "./frame.ts"
@@ -323,27 +323,6 @@ function flashGeometry() {
   return geo
 }
 
-function shadowTexture() {
-  const size = 64
-  const data = new Uint8Array(size * size * 4)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = (x + 0.5) / size * 2 - 1, dy = (y + 0.5) / size * 2 - 1
-      const d = Math.hypot(dx, dy)
-      // A tight contact core inside a soft penumbra.
-      const soft = Math.max(0, 1 - d) ** 1.6
-      const core = Math.max(0, 1 - d / 0.55) ** 0.8
-      const a = Math.min(1, soft * 0.55 + core * 0.5)
-      const i = (y * size + x) * 4
-      data[i] = data[i + 1] = data[i + 2] = 255
-      data[i + 3] = Math.round(a * 255)
-    }
-  }
-  const tex = new DataTexture(data, size, size, RGBAFormat)
-  tex.needsUpdate = true
-  return tex
-}
-
 // ---------------------------------------------------------------- motion
 
 const TAU = Math.PI * 2
@@ -377,7 +356,6 @@ interface Shared {
   cannonGlow: BufferGeometry
   flash: BufferGeometry
   shadowPlane: BufferGeometry
-  shadowMap: DataTexture
   gearMat: MeshStandardMaterial
   visorMat: MeshPhongMaterial
   glowMat: MeshBasicMaterial
@@ -386,7 +364,6 @@ interface Shared {
 }
 
 async function buildShared(checkpoint: () => Promise<void>): Promise<Shared> {
-  const shadowMap = shadowTexture()
   const parka = parkaGeometry()
   await checkpoint()
   const gear = gearGeometry()
@@ -402,12 +379,11 @@ async function buildShared(checkpoint: () => Promise<void>): Promise<Shared> {
     cannonGlow: cannonGlowGeometry(),
     flash: flashGeometry(),
     shadowPlane: new PlaneGeometry(1, 1),
-    shadowMap,
     gearMat: new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.18 }),
     visorMat: new MeshPhongMaterial({ color: 0x08101d, specular: 0xc8f4ff, shininess: 140, emissive: 0x03101c }),
     glowMat: new MeshBasicMaterial({ vertexColors: true }),
     flashMat: new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false }),
-    shadowMat: new MeshBasicMaterial({ color: 0x050d1c, map: shadowMap, transparent: true, opacity: 0.62, depthWrite: false })
+    shadowMat: contactShadow(.68)
   }
 }
 
@@ -587,7 +563,7 @@ class Pilot {
     if (dashing) {
       const dx = actor.dashDirection.x, dy = actor.dashDirection.y
       const dyaw = -Math.atan2(dy, dx)
-      const flicker = 0.85 + 0.15 * Math.sin(time * 70 + this.seed)
+      const flicker = reducedMotion.matches ? 1 : 0.85 + 0.15 * Math.sin(time * 70 + this.seed)
       this.thrust.rotation.set(0, 0, dyaw)
       this.thrust.position.set(-Math.cos(dyaw) * 24, -Math.sin(dyaw) * 24, 20)
       this.thrust.scale.set(16 * flicker, 6.5, 1)
@@ -604,9 +580,10 @@ class Pilot {
     // Contact shadow, nudged away from the key light and stretched by speed.
     const stretch = 1 + Math.min(0.5, speed / 1400)
     this.shadow.visible = visible
-    this.shadow.position.set(wx + 3.5 + this.leanX.x * 10, wy + 8 + this.leanY.x * 10, SHADOW_Z)
+    // The pilot layer already shifts the floor down by 50 * LEAN.
+    this.shadow.position.set(wx + 5 + this.leanX.x * 10, wy + 50 * LEAN - 7 + this.leanY.x * 10, SHADOW_Z)
     this.shadow.rotation.set(0, 0, speed > 30 ? heading : this.torsoYaw)
-    this.shadow.scale.set(46 * stretch, 40, 1)
+    this.shadow.scale.set(53 * stretch, 45, 1)
   }
 
   // Project the animated barrel into the same Y-down plane as the shots.
@@ -631,7 +608,6 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
   const shared = await buildShared(checkpoint)
   const pilots = new Map<number, Pilot>()
   const seen = new Set<number>()
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)")
   let lastTime: number | null = null
 
   function update(frame: WorldFrame) {
@@ -641,8 +617,6 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
     const party = view.players.length > 1
     const levelJacket = (palettes as Record<string, { jacket: string } | undefined>)[view.level.id]?.jacket ?? "#ff9a3c"
     const localSlot = view.player?.slot ?? -1
-    // Keep the silhouette and thruster visible throughout a dash.
-    const blinkOff = !(reduced && reduced.matches) && Math.floor(frame.time * 20) % 2 === 0
 
     seen.clear()
     for (const actor of view.players) {
@@ -653,9 +627,8 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
         pilots.set(actor.slot, pilot)
       }
       const down = actor.hp <= 0 && party
-      const blinking = actor.dashTime <= 0 && actor.invulnerable > 0 && actor.buffs.unitTest <= 0 && blinkOff
       const color = party ? actor.color : levelJacket
-      pilot.update(actor, color, actor.slot === localSlot, !down && !blinking, frame.time, dt)
+      pilot.update(actor, color, actor.slot === localSlot, !down, frame.time, dt)
     }
     for (const [slot, pilot] of pilots) {
       if (seen.has(slot)) continue
@@ -667,6 +640,7 @@ export async function createPilots(scene: Object3D, checkpoint: () => Promise<vo
   function dispose() {
     for (const pilot of pilots.values()) pilot.dispose()
     pilots.clear()
+    shared.shadowMat.map?.dispose()
     for (const value of Object.values(shared)) (value as { dispose(): void }).dispose()
   }
 

@@ -3,6 +3,7 @@ import type { OrthographicCamera } from "three"
 // Lean the upper parts of the models towards the top edge of the screen.
 // Projection on the playfield stays exactly 1:1 with the HUD and hit tests.
 export const LEAN = .22
+export const FLOOR_Z = -1
 
 export function projectArena(camera: OrthographicCamera, left: number, top: number, width: number, height: number) {
   camera.position.set(left + width / 2, -top - height / 2, 600)

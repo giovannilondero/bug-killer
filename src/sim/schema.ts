@@ -269,7 +269,8 @@ export type FxValue =
   | { type: "hit"; x: number; y: number; color: string; quiet?: boolean }
   /** `slot`: the developer who fired; none for a turret. */
   | { type: "shoot"; x: number; y: number; weapon: WeaponKind; slot?: number }
-  | { type: "hurt"; x: number; y: number }
+  /** Vector pointing back at the threat, before knockback. */
+  | { type: "hurt"; x: number; y: number; slot: number; dx: number; dy: number }
   | { type: "pickup"; x: number; y: number; kind: PickupKind }
   | { type: "reopen"; x: number; y: number; key: string }
   | { type: "bomb"; x: number; y: number }

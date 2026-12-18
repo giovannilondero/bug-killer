@@ -191,21 +191,15 @@ export const en: Strings = {
     flameWar: { label: "Flame war", hint: "a cone of fire: this is fine 🔥" },
     breakpoint: { label: "Breakpoint", hint: "+1 trap" }
   },
-  floorCode: [
-    "console.log('does it get here?')",
-    "// don't touch, it works",
-    "throw new Error('impossible')",
-    "// FIXME: Ugo says urgent"
-  ],
   hud: {
     sanity: "SANITY",
     backlog: (open, wave) => `BACKLOG: ${open} open bugs · wave ${wave}`,
-    hints: [
+    hints: (unlocked) => [
       "WASD / arrows  move",
       "Mouse          aim and shoot (hold)",
       "Space          dash",
       "Q / right btn  git reset --hard",
-      "F / middle btn breakpoint",
+      ...(unlocked ? ["F / middle btn breakpoint"] : []),
       "P / Esc        pause    ·    M  audio"
     ],
     breakpoints: "BREAKPOINTS  [F]",
@@ -227,7 +221,6 @@ export const en: Strings = {
     depth: (frames) => `STACK DEPTH ${frames}`,
     stackGuard: "🧱 close the dropped frames first",
     restarting: (seconds) => `⟳ restarting in ${seconds.toFixed(1)}s`,
-    startBanner: "Close the backlog before the client shows up",
     audioOn: "🔊 AUDIO ON",
     audioOff: "🔇 AUDIO OFF",
     endless: (wave, bossIn) => `ENDLESS · wave ${wave} · ${bossIn > 0 ? `boss in ${bossIn} waves` : "boss incoming"}`,
@@ -283,6 +276,7 @@ export const en: Strings = {
     next: "Next boss",
     counter: (index, total) => `${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
     shot: "Projectiles",
+    ice: "Ice crystals",
     tactics: {
       dispenser: "Circle the streams. When the hourglass turns green, move in and fire.",
       crash: "Each restart moves the boss and fires a ring of crash reports. Slip through the gaps.",
@@ -299,6 +293,15 @@ export const en: Strings = {
     model: (name) => `${name}, 3D model. Drag, or Shift + arrow keys, to turn it.`,
     rotateHint: "← → browse · Shift + arrows turn · Esc close",
     touchHint: "Drag to turn · ‹ › to browse"
+  },
+  settings: {
+    title: "Settings",
+    sound: "Sound",
+    music: "Music",
+    effects: "Effects",
+    reduce: "Reduce motion and flashes",
+    hideHints: "Hide control hints",
+    hideTickets: "Hide ticket tooltips"
   },
   intro: { clientsOnline: "clients online", start: "Click or press any key to start", startTouch: "Tap to start" },
   touch: {

@@ -1,5 +1,6 @@
-import { CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshPhongMaterial } from "three"
-import type { Scene } from "three"
+import { Group, Mesh, MeshStandardMaterial, MeshPhongMaterial } from "three"
+import type { Scene, Vector3, WebGLRenderer } from "three"
+import { createBossShadows } from "./boss-shadows.ts"
 import type { BossPattern } from "../../content/levels.ts"
 import type { BossModel } from "./boss-model.ts"
 import type { WorldFrame } from "./frame.ts"
@@ -23,22 +24,18 @@ function build(pattern: BossPattern, baku?: BossModel) {
   const model = baku ?? factories[pattern]()
   if (!baku) batchParts(model.group)
   const root = new Group()
-  const shadow = new Mesh(new CircleGeometry(1, 32), new MeshBasicMaterial({
-    color: 0x020610, transparent: true, opacity: .58, depthWrite: false
-  }))
-  shadow.scale.set(53, 47, 1)
-  shadow.position.set(2, -6, .1)
   // Flash the alloy itself. Eyes and other emissive combat tells stay legible.
   const metal = new Set<MeshStandardMaterial | MeshPhongMaterial>()
   model.group.traverse(part => {
     if (part instanceof Mesh && (part.material instanceof MeshStandardMaterial || part.material instanceof MeshPhongMaterial)
         && part.material.emissive.getHex() === 0) metal.add(part.material)
   })
-  root.add(shadow, model.group)
+  root.add(model.group)
   return { root, model, metal, variant: baku ? "baku" : "classic" }
 }
 
-export function createBosses(scene: Scene, useBaku: boolean) {
+export function createBosses(scene: Scene, useBaku: boolean, renderer: WebGLRenderer, key: Vector3) {
+  const shadows = createBossShadows(scene, renderer, key)
   type Pool = ReturnType<typeof build>[]
   const pools = new Map<BossPattern, Pool>()
   const pending = new Map<BossPattern, Promise<void>>()
@@ -80,7 +77,9 @@ export function createBosses(scene: Scene, useBaku: boolean) {
   function prepare(pattern: BossPattern) {
     return (pools.get(pattern) ?? install(pattern))[0]!
   }
-  function update({ view, time }: WorldFrame) {
+  function update(frame: WorldFrame) {
+    const { view, time } = frame
+    shadows.begin()
     if (active) for (const { root } of active) root.visible = false
     const pattern = view.bosses[0]?.pattern
     if (pattern !== current) {
@@ -99,7 +98,16 @@ export function createBosses(scene: Scene, useBaku: boolean) {
       root.scale.setScalar(boss.radius / 50)
       for (const m of metal) m.emissive.setScalar(Math.min(.14, Math.max(0, boss.hitFlash) * 1.9))
       model.update(boss, time)
+      shadows.cast(root, frame)
     }
   }
-  return { update, prepare, preload, get variant() { return active?.[0]?.variant }, dispose() { disposed = true } }
+  return {
+    update, prepare, preload,
+    warmShadow: (pattern: BossPattern) => shadows.warm(prepare(pattern).model.group),
+    get variant() { return active?.[0]?.variant },
+    dispose() {
+      disposed = true
+      shadows.dispose()
+    }
+  }
 }

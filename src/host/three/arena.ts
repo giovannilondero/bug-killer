@@ -1,3 +1,4 @@
+import { reducedMotion } from "../preferences.ts"
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -28,24 +29,24 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { arenaOf } from "../../content/arenas.ts"
 import type { Arena, Wall } from "../../content/arenas.ts"
 import type { Level } from "../../content/levels.ts"
-import { FLOOR_DENSITY, mixHex, paintFloor, rng, seedOf } from "./arena-floor.ts"
-import { themeOf } from "./arena-theme.ts"
-import type { ArenaTheme } from "./arena-theme.ts"
+import { FLOOR_DENSITY, mixHex, paintFloor, rng, seedOf } from "../arena/arena-floor.ts"
+import { themeOf } from "../arena/arena-theme.ts"
+import type { ArenaTheme } from "../arena/arena-theme.ts"
+import { FLOOR_Z } from "./projection.ts"
 import type { WorldFrame } from "./frame.ts"
 
 /**
  * The 3D arena: a beveled titanium platform hung in a dark industrial void,
  * a mechanical rim with glowing seams, themed formations around it (ice on
- * the Glacier), the baked circuit floor with its radial core, and the walls.
+ * the Glacier), the baked deck lit by the pilot, and the walls.
  *
  * Static parts are merged per material, so the whole arena is 8 draw calls.
  * Everything is rebuilt only when the level or its floor changes; per frame
- * it only moves two uniforms and a color.
+ * it updates the pilot light and rim.
  */
 
 /** How far the rim reaches outside the playfield. */
 const RIM = 46
-const FLOOR_Z = -1
 const WALL_HEIGHT = 30
 
 // ── geometry helpers ────────────────────────────────────────────────────────
@@ -181,7 +182,7 @@ const backgroundShader = {
     }`
 }
 
-const coreShader = {
+const lightShader = {
   vertex: /* glsl */ `
     varying vec2 vUv;
     void main() {
@@ -190,27 +191,15 @@ const coreShader = {
     }`,
   fragment: /* glsl */ `
     uniform vec3 accent;
-    uniform float time;
-    uniform float calm;
+    uniform float boost;
     varying vec2 vUv;
-    const float TAU = 6.2831853;
-    float ring(float r, float at, float w) { return 1.0 - smoothstep(0.0, w, abs(r - at)); }
     void main() {
-      float r = length(vUv);
-      if (r > 1.0) discard;
-      float a = atan(vUv.y, vUv.x);
-      // A radar sweep, trailing.
-      float s = fract((a - time * 0.55) / TAU);
-      float sweep = pow(1.0 - s, 8.0) * (1.0 - smoothstep(0.9, 0.98, r)) * smoothstep(0.08, 0.2, r) * 0.025;
-      // A dashed ring turning one way, three arcs the other.
-      float dash = step(0.45, fract(a / TAU * 36.0 + time * 0.12));
-      float outer = ring(r, 0.86, 0.008) * dash * 0.4;
-      float arcs = ring(r, 0.58, 0.01) * step(0.62, fract(a / TAU * 3.0 - time * 0.08)) * 0.45;
-      // A slow pulse breathing out from the middle.
-      float p = fract(time * 0.22);
-      float pulse = ring(r, p * 0.95, 0.02) * (1.0 - p) * 0.25;
-      float glow = (sweep + pulse * .16) * calm + outer * .33 + arcs * .2;
-      gl_FragColor = vec4(accent * glow, .62);
+      // Soft pool below the pilot with a forward lobe in the direction of aim.
+      float r2 = dot(vUv, vUv);
+      float near = max(0.0, 1.0 - 4.0 * r2);
+      float beam = max(0.0, 1.0 - r2 - vUv.y * vUv.y * 8.0) * smoothstep(0.0, 0.25, vUv.x);
+      float light = near * near * 0.13 + beam * beam * 0.085;
+      gl_FragColor = vec4(accent, light * boost);
       #include <colorspace_fragment>
     }`
 }
@@ -518,18 +507,18 @@ export const createArena = (scene: Scene) => {
   const floor = new Mesh(new PlaneGeometry(1, 1), floorMaterial)
   floor.position.z = FLOOR_Z
 
-  const core = new Mesh(
+  const pilotLight = new Mesh(
     new PlaneGeometry(1, 1),
     new ShaderMaterial({
-      vertexShader: coreShader.vertex,
-      fragmentShader: coreShader.fragment,
-      uniforms: { accent: { value: new Color() }, time: { value: 0 }, calm: { value: 1 } },
+      vertexShader: lightShader.vertex,
+      fragmentShader: lightShader.fragment,
+      uniforms: { accent: { value: new Color() }, boost: { value: 1 } },
       transparent: true,
       blending: AdditiveBlending,
       depthWrite: false
     })
   )
-  core.position.z = FLOOR_Z + 0.6
+  pilotLight.position.z = FLOOR_Z + 0.6
 
   const metalMaterial = new MeshStandardMaterial({ vertexColors: true, metalness: 0.42, roughness: 0.38 })
   const glowMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false })
@@ -538,7 +527,7 @@ export const createArena = (scene: Scene) => {
   const glow = new Mesh(new BufferGeometry(), glowMaterial)
   const props = new Mesh(new BufferGeometry(), propMaterial)
 
-  root.add(background, floor, core, metal, glow, props)
+  root.add(background, floor, pilotLight, metal, glow, props)
 
   let builtId = ""
   let builtWidth = 0
@@ -567,10 +556,8 @@ export const createArena = (scene: Scene) => {
     floor.scale.set(w, h, 1)
     floor.position.set(w / 2, -h / 2, FLOOR_Z)
 
-    const r = Math.min(w, h) * 0.3
-    core.scale.set(r * 2, r * 2, 1)
-    core.position.set(w / 2, -h / 2, FLOOR_Z + 0.6)
-    tint(core.material, "accent", theme.accent).multiplyScalar(0.9)
+    pilotLight.scale.set(380, 380, 1)
+    tint(pilotLight.material, "accent", theme.accent).lerp(c.white, 0.35)
 
     const bg = background.material.uniforms
     tint(background.material, "deep", mixHex(theme.background, "#000000", 0.6))
@@ -612,16 +599,21 @@ export const createArena = (scene: Scene) => {
         builtWallCount = wallCount
         build(level, arena)
       }
-      const t = frame.time
-      const time = core.material.uniforms["time"]
-      if (time) time.value = t
-      core.material.uniforms["calm"]!.value = frame.view.bosses.length ? 0 : 1
+      const t = reducedMotion.matches ? 0 : frame.time
+      const pilot = frame.view.player
+      pilotLight.visible = !!pilot && pilot.hp > 0
+      if (pilot) {
+        const { position, aim } = pilot
+        pilotLight.position.set(position.x, -position.y, FLOOR_Z + 0.6)
+        pilotLight.rotation.z = Math.atan2(position.y - aim.y, aim.x - position.x)
+        pilotLight.material.uniforms["boost"]!.value = !reducedMotion.matches && pilot.dashTime > 0 ? 1.8 : 1
+      }
       // The seams breathe, gently.
       glowMaterial.color.setScalar(0.86 + 0.14 * Math.sin(t * 2.1))
     },
     dispose(): void {
       root.removeFromParent()
-      for (const mesh of [background, floor, core, metal, glow, props]) {
+      for (const mesh of [background, floor, pilotLight, metal, glow, props]) {
         mesh.geometry.dispose()
         mesh.material.dispose()
       }

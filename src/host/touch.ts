@@ -1,5 +1,7 @@
 import { Touch } from "@typeonce/ritmo-browser"
 
+import { isUnlocked } from "../sim/tiers.ts"
+import type { View } from "../sim/simulation.ts"
 import type { Vec } from "../sim/schema.ts"
 import { fullscreenSupported, isFullscreen, onFullscreenChange } from "./fullscreen.ts"
 import { t } from "./language.ts"
@@ -75,6 +77,7 @@ const latch = (button: HTMLElement) => {
   button.addEventListener("pointerdown", (event) => {
     event.preventDefault()
     event.stopPropagation()
+    if (button.hidden || button.getAttribute("aria-disabled") === "true") return
     pressed = true
     button.classList.add("down")
   })
@@ -99,6 +102,7 @@ export const makeTouchControls = (root: HTMLElement, actions: { pause: () => voi
   const dashButton = el("button", "touch-btn dash")
   const bombButton = el("button", "touch-btn bomb", "⏪")
   const breakpointButton = el("button", "touch-btn breakpoint", "🔴")
+  breakpointButton.hidden = true
   const bar = el("div", "touch-bar")
   const pauseButton = el("button", "touch-small", "⏸")
   const muteButton = el("button", "touch-small", "🔊")
@@ -143,6 +147,19 @@ export const makeTouchControls = (root: HTMLElement, actions: { pause: () => voi
     drawMove(view.sticks.move, view.layout.sticks.move)
     drawAim(view.sticks.aim, view.layout.sticks.aim)
   }
+  const stock = (button: HTMLElement) => {
+    const count = el("span", "stock")
+    button.append(count)
+    let last = -1
+    return (n: number) => {
+      if (n === last) return
+      last = n
+      count.textContent = String(n)
+      button.setAttribute("aria-disabled", String(n === 0))
+    }
+  }
+  const bombs = stock(bombButton)
+  const traps = stock(breakpointButton)
   const dash = latch(dashButton)
   const bomb = latch(bombButton)
   const breakpoint = latch(breakpointButton)
@@ -165,10 +182,21 @@ export const makeTouchControls = (root: HTMLElement, actions: { pause: () => voi
         breakpoint: breakpoint()
       }
     },
+    update: (view: View) => {
+      const me = view.player
+      const locked = !isUnlocked("breakpoint", view.tier)
+      if (breakpointButton.hidden !== locked) breakpointButton.hidden = locked
+      bombs(me?.bombs ?? 0)
+      traps(me?.breakpoints ?? 0)
+      dashButton.classList.toggle("charging", !me || me.dashCooldown > 0)
+    },
     setVisible: (visible: boolean) => {
       root.hidden = !visible
       if (!visible) {
         // Read the layout now: the sticks a hidden overlay has none of let go of their thumbs.
+        dash()
+        bomb()
+        breakpoint()
         sticks.snapshot()
         draw()
       }
