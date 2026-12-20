@@ -3,7 +3,7 @@ import * as Random from "@typeonce/ritmo/Random"
 import { arenaOf } from "../../content/arenas.ts"
 import { bugKinds } from "../../content/bugs.ts"
 import { text } from "../../content/i18n.ts"
-import { BOMB_RADIUS, BREAKPOINT, BUFF_SECONDS, COMBO_WINDOW, DEPLOY, DT, PICKUP_RADIUS, PLAYER, ROCKET, STORY_SUBTASKS, ticketScales } from "../constants.ts"
+import { BOMB_RADIUS, BREAKPOINT, BUFF_SECONDS, CATCH, COMBO_WINDOW, DEPLOY, DT, PICKUP_RADIUS, PLAYER, ROCKET, STORY_SUBTASKS, ticketScales } from "../constants.ts"
 import { bossRules } from "../bosses.ts"
 import { bugRadius, makeBug, makePickup, makeTurret, spawnBoss, subtaskOf } from "../drafts.ts"
 import { allowedPickups } from "../hardcore.ts"
@@ -254,7 +254,7 @@ export const CombatSystem = Game.System(
       const boss = match.data.boss.get()
       const at = match.data.position.get()
       if (boss.shield > 0) {
-        if (!hit.overTime) events.fx.emit(hitFx(at, "#ffffff", hit))
+        if (!hit.overTime) events.fx.emit({ type: "deflect", x: at.x, y: at.y, radius: match.data.body.get().radius, quiet: !!hit.quiet })
         return
       }
       const hp = boss.hp - damage
@@ -410,9 +410,10 @@ export const CombatSystem = Game.System(
       explode(at, BREAKPOINT.blast, BREAKPOINT.damage, trap.data.breakpoint.get().owner, { inflict: ["freeze"] })
     }
 
+    const hostile = matches(queries.hostile, selection.hostile)
     /** Whether a projectile at `at` flew into a wall this tick: it stops there, whoever fired it. */
     const walled = (at: Vec, velocity: Vec): boolean => inWall(arena, at) || blocked(arena, { x: at.x - velocity.x * DT, y: at.y - velocity.y * DT }, at)
-    for (const shot of [...matches(queries.shots, selection.shots), ...matches(queries.hostile, selection.hostile)]) {
+    for (const shot of [...matches(queries.shots, selection.shots), ...hostile]) {
       if (!gone.has(shot.entity) && walled(shot.data.position.get(), shot.data.velocity.get())) {
         gone.add(shot.entity)
         commands.despawn(shot.entity)
@@ -449,6 +450,52 @@ export const CombatSystem = Game.System(
           hit(() => damageBoss(match, state.damage, state.owner, hitBy(state.owner)))
         }
       }
+    }
+
+    // A dash that would have taken a direct hit catches the volley. Resolve
+    // before team damage so a pilot can intercept shots for a teammate.
+    for (const { data } of playing && hostile.length ? team : []) {
+      const slot = data.player.get().slot
+      const player = states.get(slot)!
+      if (player.hp <= 0 || player.dashTime <= 0 || (player.counter && run.time - player.counter.at < PLAYER.dashTime)) continue
+      const at = data.position.get()
+      const exposed = (p: Vec) => !blocked(arena, at, p)
+      const caught = hostile.some(shot => !gone.has(shot.entity)
+        && overlaps(at, data.body.get().radius * 0.7, shot.data.position.get(), shot.data.body.get().radius)
+        && exposed(shot.data.position.get()))
+      if (!caught) continue
+
+      let cleared = 0
+      for (const shot of hostile) {
+        const p = shot.data.position.get()
+        if (gone.has(shot.entity) || distanceSquared(at, p) > CATCH.pulse ** 2 || !exposed(p)) continue
+        gone.add(shot.entity)
+        commands.despawn(shot.entity)
+        cleared++
+      }
+      states.set(slot, { ...player, counter: { at: run.time, count: (player.counter?.count ?? 0) + 1 } })
+      // A shield can't steal the return hit from a vulnerable target.
+      let best = CATCH.range ** 2
+      let target: Vec | null = null
+      let strike: (() => void) | undefined
+      for (const bug of bugs) {
+        const p = bug.data.position.get()
+        const d = distanceSquared(at, p)
+        if (d >= best || gone.has(bug.entity) || !exposed(p)) continue
+        best = d
+        target = p
+        strike = () => damageBug(bug, CATCH.damage, slot)
+      }
+      for (const boss of bosses) {
+        const p = boss.data.position.get()
+        const d = distanceSquared(at, p)
+        if (d >= best || gone.has(boss.entity) || boss.data.boss.get().shield > 0 || !exposed(p)) continue
+        best = d
+        target = p
+        strike = () => damageBoss(boss, CATCH.damage, slot)
+      }
+      events.fx.emit({ type: "catch", x: at.x, y: at.y, slot, target, cleared })
+      strike?.()
     }
 
     // Everything that hurts a developer, and what they pick up.
@@ -489,7 +536,7 @@ export const CombatSystem = Game.System(
           hurt(match.data.position.get())
         }
       }
-      for (const shot of matches(queries.hostile, selection.hostile)) {
+      for (const shot of hostile) {
         if (gone.has(shot.entity)) continue
         const shotAt = shot.data.position.get()
         if (overlaps(at, radius * 0.7, shotAt, shot.data.body.get().radius)) {
@@ -505,6 +552,10 @@ export const CombatSystem = Game.System(
         const pickupAt = pickup.data.position.get()
         if (!overlaps(at, radius + 10, pickupAt, pickup.data.body.get().radius)) continue
         const kind = pickup.data.pickup.get().kind
+        // Leave supplies for a teammate or a return trip until they expire.
+        if (kind === "pizza" && player.hp >= player.maxHp) continue
+        if (kind === "revert" && player.bombs >= PLAYER.maxBombs) continue
+        if (kind === "breakpoint" && player.breakpoints >= BREAKPOINT.max) continue
         gone.add(pickup.entity)
         commands.despawn(pickup.entity)
         events.fx.emit({ type: "pickup", x: pickupAt.x, y: pickupAt.y, kind })
@@ -513,9 +564,9 @@ export const CombatSystem = Game.System(
           commands.spawn(makeTurret(pickupAt, player.slot))
           events.fx.emit({ type: "turret", x: pickupAt.x, y: pickupAt.y })
         } else if (kind === "revert") {
-          player = { ...player, bombs: Math.min(5, player.bombs + 1) }
+          player = { ...player, bombs: player.bombs + 1 }
         } else if (kind === "breakpoint") {
-          player = { ...player, breakpoints: Math.min(BREAKPOINT.max, player.breakpoints + 1) }
+          player = { ...player, breakpoints: player.breakpoints + 1 }
         } else if (kind === "pizza") {
           player = { ...player, hp: Math.min(player.maxHp, player.hp + 2) }
         } else if (isWeapon(kind)) {

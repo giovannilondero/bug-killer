@@ -10,6 +10,7 @@ export const PLAYER = {
   speed: 270,
   maxHp: 6,
   bombs: 2,
+  maxBombs: 5,
   fireCooldown: 0.15,
   rapidCooldown: 0.065,
   dashSpeed: 760,
@@ -36,6 +37,9 @@ export const HOSTILE_SHOT = { radius: 9, life: 5 } as const
 export const PICKUP_RADIUS = 16
 /** How far from the walls and edges a call, or a pickup dropped beside a developer, is placed: clear enough to reach. */
 export const WALL_MARGIN = 40
+
+/** Catch one incoming shot per dash. Break the local volley and throw back a bolt. */
+export const CATCH = { pulse: 84, range: 700, damage: 3 } as const
 
 export const BOMB_RADIUS = 520
 

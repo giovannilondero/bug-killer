@@ -48,6 +48,8 @@ export interface Level {
   readonly bugHp?: number
   /** The highest content tier this level offers (see `src/sim/tiers.ts`); Endless climbs to it. */
   readonly tier: Tier
+  /** Solo Boss Lab uses a fixed seed and skips the backlog and client systems. */
+  readonly practice?: true
   readonly boss: Boss
   readonly bugs: ReadonlyArray<BacklogBug>
   /** Endless mode: waves never run out, and every `every` waves the next boss steps in. */
@@ -59,6 +61,12 @@ export interface Level {
    * cleared, it draws `tickets` at random from the whole backlog, then its boss.
    */
   readonly bonus?: { readonly after: number; readonly tickets: number }
+}
+
+/** Practice only the campaign bosses, with their normal arena and starting kit. */
+export const bossLab = (index: number): Level | undefined => {
+  const level = levels[index]
+  return level && { ...level, practice: true, bugs: [], clients: [] }
 }
 
 /** How many tickets a level releases before its boss: its backlog, or a bonus level's draw. */

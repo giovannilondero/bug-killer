@@ -2,6 +2,7 @@ import { Command } from "@typeonce/ritmo"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { assist } from "../src/host/aim.ts"
 import { arenaOf, arenas } from "../src/content/arenas.ts"
 import type { Arena, Wall } from "../src/content/arenas.ts"
 import { bonusLevels, endlessArenas, levels } from "../src/content/levels.ts"
@@ -85,6 +86,33 @@ test("shots stop at a wall: the bug behind it is never hit", () => {
   })
   assert.ok(fired > 0, "the developer fired")
   assert.equal(bug("HIDDEN-1")!.hp, bug("HIDDEN-1")!.maxHp)
+})
+
+test("touch and Tools ignore a nearer bug behind a wall and respect the stick direction", () => {
+  const { spawn, run, set, sim, me } = scene()
+  const clear = { x: 800, y: 430 }
+  spawn([{ key: "HIDDEN-1", at: { x: 1160, y: 750 } }, { key: "CLEAR-1", at: clear }], ["tools"])
+  run(1 / 60)
+  assert.deepEqual(assist(me, null, sim.view()), clear)
+  assert.equal(assist(me, { x: 1, y: 0 }, sim.view()), null)
+  assert.deepEqual(assist(me, { x: 0, y: -1 }, sim.view()), clear)
+  set({ fire: true, aim: { x: me.x, y: me.y - 100 } })
+  run(2 / 60)
+  const shot = sim.view().shots[0]!
+  assert.ok(shot.homing && shot.velocity.x < 0, "the shot turns left, away from the hidden bug")
+})
+
+test("Pizza stays available at full sanity and heals once when needed", () => {
+  const { spawn, run, sim, me, fx } = scene()
+  spawn([], ["pizza"])
+  run(2) // Let the starting invulnerability expire.
+  assert.equal(sim.view().pickups.length, 1)
+  spawn([], [], [{ at: me, angle: 0 }])
+  run(2 / 60)
+  assert.equal(sim.view().run.hitsTaken, 1)
+  assert.equal(sim.view().player!.hp, PLAYER.maxHp)
+  assert.equal(sim.view().pickups.length, 0)
+  assert.equal(fx.filter(e => e.type === "pickup" && e.kind === "pizza").length, 1)
 })
 
 test("hostile shots stop at a wall: the developer behind it is never hit", () => {
@@ -291,4 +319,36 @@ test("whatever spot a body is put at, it ends up clear of every wall and inside 
       }
     }
   }
+})
+
+test("one catch per dash clears a local volley and returns fire past a nearer, walled-off bug", () => {
+  const { spawn, run, set, bug, sim, fx } = scene()
+  spawn([{ key: "COVER", at: { x: 1180, y: 750 } }, { key: "OPEN", at: { x: 550, y: 750 } }], [],
+    [920, 975, 1050].map(x => ({ at: { x, y: 750 }, angle: Math.PI })))
+  set({ dash: true, move: { x: 1, y: 0 } })
+  run(1 / 60)
+  const pulse = fx.find(e => e.type === "catch")
+  assert.equal(pulse?.cleared, 2)
+  assert.equal(sim.view().hostile.length, 1)
+  assert.deepEqual(pulse?.target, bug("OPEN")!.position)
+  assert.equal(bug("COVER")!.hp, bug("COVER")!.maxHp)
+  assert.equal(bug("OPEN")!.hp, bug("OPEN")!.maxHp - 3)
+  spawn([], [], [{ at: { x: 930, y: 750 }, angle: Math.PI }])
+  run(1 / 60)
+  assert.equal(sim.view().player!.counter?.count, 1)
+  assert.equal(bug("OPEN")!.hp, bug("OPEN")!.maxHp - 3)
+})
+
+test("the grace period after a dash protects the pilot without granting a catch", () => {
+  const { spawn, run, set, sim } = scene()
+  run(2)
+  set({ dash: true, move: { x: 1, y: 0 } })
+  run(10 / 60)
+  set({})
+  spawn([], [], [{ at: sim.view().player!.position, angle: Math.PI }])
+  run(1 / 60)
+  const me = sim.view().player!
+  assert.ok(me.invulnerable > 0 && me.dashTime === 0)
+  assert.equal(me.counter, undefined)
+  assert.equal(me.hp, me.maxHp)
 })

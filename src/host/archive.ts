@@ -2,6 +2,7 @@ import { reducedMotion } from "./preferences.ts"
 // The boss archive: a modal file on every sprint's boss, its 3D model turning in the middle.
 // The caller draws the model (see `DrawModel`); this module owns the dialog, its keys and its drag.
 import { levels } from "../content/levels.ts"
+import { labBest, stopwatch } from "./lab.ts"
 import { t } from "./language.ts"
 import { projectileFor, projectileSheet, stampProjectile } from "./projectiles.ts"
 import "../archive.css"
@@ -25,7 +26,7 @@ const chevron = (d: string) => `<svg viewBox="0 0 24 24" width="22" height="22" 
  * Puts the archive's button on the menu's `.mode-bar` inside `container`, beside Hardcore.
  * Call after each menu render. Returns a cleanup that closes the dialog and removes both.
  */
-export function bindArchive(container: HTMLElement, unlocked: (index: number) => boolean, drawModel: DrawModel, ready: Promise<void>): () => void {
+export function bindArchive(container: HTMLElement, unlocked: (index: number) => boolean, drawModel: DrawModel, ready: Promise<void>, lab: { start: (index: number) => void; hardcore: boolean; initial?: number }): () => void {
   const bar = container.querySelector<HTMLElement>(".mode-bar")
   if (!bar) return () => {}
   container.querySelectorAll("[data-archive], dialog.archive").forEach((old) => old.remove())
@@ -48,7 +49,7 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
   dialog.setAttribute("aria-describedby", "archive-summary")
   container.append(dialog)
 
-  let index = 0
+  let index = lab.initial ?? 0
   let yaw = 0
   let pitch = 0
   let frame = 0
@@ -60,6 +61,7 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
     const s = t().archive
     const level = levels[index]!
     const open = unlocked(index)
+    const best = open ? labBest(level, lab.hardcore) : null
     const concept = t().bossConcepts[level.boss.pattern]
     const name = open ? concept : "???"
     const { pattern, shotText } = level.boss
@@ -98,7 +100,10 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
               <div><dt>${escape(s.shot)}</dt><dd class="archive-shot">${open ? `<canvas aria-hidden="true"></canvas><span>${escape(shotName)}</span>` : "—"}</dd></div>
               <div class="archive-health"><dt>${escape(s.health)}</dt><dd>${open ? level.boss.hp : "—"}<span class="archive-bar" aria-hidden="true"><i style="width:${open ? level.boss.hp / maxHp * 100 : 0}%"></i></span></dd></div>
             </dl>
-            ${open ? `<p class="archive-tagline">${escape(t().taglines[level.id])}</p>` : ""}
+            ${open ? `<div class="archive-lab">
+              <button type="button" data-practice><span class="play-icon" aria-hidden="true"></span>Boss Lab${lab.hardcore ? " · ☠ " + escape(t().hardcore.name) : ""}</button>
+              <span>${best === null ? escape(t().lab.rule) : escape(t().lab.best) + " · " + stopwatch(best)}</span>
+            </div>` : ""}
           </section>
         </div>
         <footer class="archive-foot">
@@ -180,6 +185,11 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
   })
   dialog.addEventListener("click", (event) => {
     const target = event.target as HTMLElement
+    if (target.closest("[data-practice]") && unlocked(index)) {
+      dialog.close()
+      lab.start(index)
+      return
+    }
     if (target === dialog) return dialog.close() // the backdrop
     const control = target.closest<HTMLElement>("[data-archive-step], [data-archive-go], [data-archive-close]")
     if (!control) return
@@ -219,6 +229,7 @@ export function bindArchive(container: HTMLElement, unlocked: (index: number) =>
   dialog.addEventListener("pointerup", release)
   dialog.addEventListener("pointercancel", release)
 
+  if (lab.initial !== undefined) button.click()
   return () => {
     resize.disconnect()
     cancelAnimationFrame(frame)

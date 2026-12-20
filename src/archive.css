@@ -98,7 +98,6 @@ dialog.archive::backdrop { background: radial-gradient(ellipse at center, #04101
 .archive-bar i { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 .archive-shot { display: flex; align-items: center; gap: 5px; }
 .archive-shot canvas { flex: none; height: 24px; }
-.archive-tagline { margin: auto 0 0; padding-left: 12px; border-left: 2px solid var(--accent); font: italic 500 15px/1.45 var(--sans); color: #9eb9cf; }
 .archive.locked .archive-name { color: #6f8ca3; letter-spacing: .1em; text-shadow: none; }
 .archive.locked .archive-key { color: #6f8ca3; }
 
@@ -121,7 +120,6 @@ dialog.archive::backdrop { background: radial-gradient(ellipse at center, #04101
   .archive-viewer { padding: 10px 10px 0; }
   .archive-stage { max-height: 44dvh; }
   .archive-file { padding: 6px 22px 20px; gap: 10px; }
-  .archive-tagline { margin-top: 4px; }
 }
 @media (max-width: 580px) {
   dialog.archive { width: calc(100vw - 16px); }
@@ -143,9 +141,35 @@ dialog.archive::backdrop { background: radial-gradient(ellipse at center, #04101
   .archive-file { padding: 12px 18px 12px 6px; gap: 8px; }
   .archive-name { font-size: 30px; }
   .archive-summary { font-size: 14px; }
-  .archive-tagline { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .archive-toggle, .archive-close, .archive-nav, .archive-pager button::before { transition: none; }
   dialog.archive::backdrop { backdrop-filter: none; }
+}
+
+.archive-lab { display: flex; gap: 12px; align-items: center; margin-top: auto; }
+.archive-lab button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 44px; padding: 9px 16px; flex: none; border: 1px solid var(--accent); border-radius: 4px;
+  background: linear-gradient(160deg, color-mix(in srgb, white 38%, var(--accent)), var(--accent));
+  color: #041423; font: 800 15px var(--display); cursor: pointer;
+}
+.archive-lab button:hover { filter: brightness(1.13); }
+.archive-lab > span { font: 500 14px/1.3 var(--sans); color: #bed6e8; }
+.archive-file { overflow: auto; }
+@media (max-width: 860px) and (orientation: portrait) {
+  .archive-body { overflow: auto; }
+  .archive-file { overflow: visible; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .archive-file { display: grid; align-content: start; grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .archive-file > * { grid-column: 1 / -1; }
+  .archive-file .archive-sprint { grid-column: 1; align-self: center; }
+  .archive-file .archive-key { grid-column: 2; grid-row: 1; font-size: 11px; }
+  .archive-file .archive-specs { margin: 0; grid-template-columns: 1.5fr 1fr; }
+  .archive-specs > div { padding: 5px 0; }
+  .archive-specs dd { font-size: 12px; }
+  .archive-lab { grid-row: 2; }
+  .archive-lab > span { font-size: 12px; }
+  .archive-lab button { min-height: 38px; font-size: 13px; padding: 7px 10px; }
 }

@@ -157,7 +157,24 @@ export interface Strings {
     readonly bonusMeta: (tickets: number) => string
     readonly bonusLocked: (sprint: number) => string
   }
-  /** The boss archive: every sprint's boss in 3D, opened from the menu. */
+  /** Timed duels against unlocked bosses. */
+  readonly lab: {
+    readonly loading: string
+    readonly practice: string
+    readonly retry: string
+    readonly select: string
+    readonly rule: string
+    readonly hint: string
+    readonly success: string
+    readonly flawless: string
+    readonly failed: string
+    readonly left: (percent: number) => string
+    readonly best: string
+    readonly record: string
+    readonly time: string
+    readonly catches: string
+    readonly hits: string
+  }
   readonly archive: {
     readonly button: string
     readonly title: string
@@ -209,7 +226,6 @@ export interface Strings {
   readonly dead: {
     readonly lines: ReadonlyArray<string>
     readonly stillOpen: string
-    readonly bossStillThere: (key: string) => string
     readonly endless: (waves: number, bosses: number) => string
     readonly record: string
     readonly retry: string

@@ -1,4 +1,4 @@
-import { lapOf } from "../sim/bosses.ts"
+import { CRASH_WARNING, lapOf } from "../sim/bosses.ts"
 import { LOOP } from "../sim/constants.ts"
 import type { BossValue } from "../sim/schema.ts"
 
@@ -22,7 +22,7 @@ export function charge(boss: Pick<BossValue, "timer" | "pattern" | "volley" | "p
   let remaining = boss.timer
   let window = 0.42
   switch (boss.pattern) {
-    case "crash": break
+    case "crash": window = CRASH_WARNING; break
     case "dispenser":
       if (next % 2 !== 0) return 0
       break

@@ -1,6 +1,7 @@
 import { preferences, reducedMotion } from "./preferences.ts"
 import type { Glacier } from "./glacier.ts"
 import { charge, drawCharge } from "./boss-cues.ts"
+import { drawRecovery, makeCounters } from "./counter.ts"
 import { drawImpact, type personalImpact } from "./damage.ts"
 import { makeHostileOverlay } from "./hostile.ts"
 import { panelOpacity } from "./hud-visibility.ts"
@@ -9,7 +10,7 @@ import { drawGlacierEffects, drawStatuses } from "./glacier-effects.ts"
 import { drawGlacierPickup } from "./glacier-props.ts"
 import { palettes } from "./palette.ts"
 import { emergingShot } from "./muzzle.ts"
-import { followCamera } from "./camera.ts"
+import { duelFocus, followCamera } from "./camera.ts"
 import { budget, Look, makeParticles } from "./particles.ts"
 import type { Particle } from "./particles.ts"
 import type { Camera } from "./camera.ts"
@@ -101,8 +102,10 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     ctx.restore()
   }
   const camera: Camera = { x: 0, y: 0, scale: 1 }
-  const follow = followCamera(camera)
+  let follow = followCamera(camera)
+  let firstFrame = true
   /** Sparks, debris and smoke: a fixed pool, so a frantic wave never grows the heap or the frame. */
+  const counters = makeCounters()
   const particles = makeParticles(900)
   /** Flame war's puffs: a particle whose colour comes from its age. */
   const flames = makeParticles(320)
@@ -114,6 +117,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   let floorLevel = ""
   let banner: { title: string; subtitle: string; color: string; life: number; max: number } | null = null
   let time = 0
+  let nextDeflection = 0
   let previousShots: View["shots"] = []
   const trails = Array.from({ length: PARTY.maxPlayers }, () => makeParticles(20))
 
@@ -206,7 +210,10 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
   }
 
   function resetEffects() {
+    firstFrame = true
+    counters.clear()
     particles.clear()
+    nextDeflection = 0
     flames.clear()
     for (const trail of trails) trail.clear()
     previousShots = []
@@ -231,6 +238,12 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
           if (onScreen) flash = 0.7
           banner = { title: t().hud.bossFixed, subtitle: t().hud.movedToDone(event.key), color: event.color, life: 3, max: 3 }
         }
+        break
+      case "deflect":
+        // One pulse for a whole spread, including sustained Flame war.
+        if (!onScreen || time < nextDeflection) break
+        nextDeflection = time + 0.16
+        particles.add(event.x, event.y, 0, 0, 0.16, "#87efff", event.radius * 1.6, Look.Ring, 1)
         break
       case "hit":
         spark(event.x, event.y, event.color)
@@ -272,6 +285,11 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         floaters.push({ x: event.x, y: event.y - 30, life: 2.6, max: 2.6, text: t().hud.resurrected(event.key), sub: t().hud.resurrectedSub(clients[event.client].name), color: "#9dff6b", big: true })
         burst(event.x, event.y, "#9dff6b", 40, 260, 4)
         if (onScreen) shake = Math.max(shake, 8)
+        break
+      case "catch":
+        counters.add(event)
+        floaters.push({ x: event.x, y: event.y - 36, life: 0.65, max: 0.65,
+          text: event.cleared > 1 ? `CATCH ×${event.cleared}` : "CATCH", sub: "", color: "#77ffda", big: false })
         break
       case "dash":
         burst(event.x, event.y, "#7fdcff", 10, 140, 2)
@@ -688,7 +706,12 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     const warning = charge(boss)
     if (warning > 0) {
       ctx.save()
-      ctx.translate(x, y)
+      const origin = boss.restartAt ?? boss.position
+      ctx.translate(origin.x, origin.y)
+      if (boss.restartAt) {
+        paintRestartGhost(ctx, boss.radius, "#ffffff")
+        label("⟳", 0, 8, "#ffffff", 22)
+      }
       drawCharge(ctx, boss.radius, warning, reducedMotion.matches)
       ctx.restore()
     }
@@ -714,17 +737,27 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     const width = canvas.clientWidth
     const height = canvas.clientHeight
     const dpr = canvas.width / Math.max(1, width)
-    const entrance = !reducedMotion.matches && view.run.phase === "boss" && view.run.phaseTime < 2
+    const entrance = !view.level.practice && !reducedMotion.matches && view.run.phase === "boss" && view.run.phaseTime < 2
       ? Math.sin(Math.PI * view.run.phaseTime / 2) ** 2 : 0
-    camera.scale = Math.max(0.5, Math.min(1.2, width / 1150, height / 760)) * (1 + entrance * .06)
+    camera.scale = view.level.practice
+      ? Math.max(0.42, Math.min(1.2, width / 1150, height / 920))
+      : Math.max(0.5, Math.min(1.2, width / 1150, height / 760)) * (1 + entrance * .06)
     const viewW = width / camera.scale
     const viewH = height / camera.scale
     screenWidth = viewW
     screenHeight = viewH
     const arena = arenaOf(view.level)
-    const focus = view.player?.position ?? { x: arena.width / 2, y: arena.height / 2 }
+    const pilot = view.player?.position ?? { x: arena.width / 2, y: arena.height / 2 }
+    const focus = view.level.practice ? duelFocus(pilot, view.bosses, viewH) : pilot
     const targetX = viewW >= arena.width ? (arena.width - viewW) / 2 : Math.max(0, Math.min(arena.width - viewW, focus.x - viewW / 2))
     const targetY = viewH >= arena.height ? (arena.height - viewH) / 2 : Math.max(0, Math.min(arena.height - viewH, focus.y - viewH / 2))
+    if (firstFrame) {
+      // A rematch starts in frame even if the previous duel ended in a corner.
+      camera.x = targetX
+      camera.y = targetY
+      follow = followCamera(camera)
+      firstFrame = false
+    }
     follow(targetX, targetY, dt)
 
     shake = reducedMotion.matches ? 0 : Math.max(0, shake - dt * 60)
@@ -927,6 +960,7 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       puff(rocket.position, rocket.velocity)
     }
 
+    counters.draw(ctx, dt, reducedMotion.matches)
     hostileOverlay(ctx, view.hostile, !!world, camera.scale)
 
     // Trail stamps belong to a single pilot and are painted exactly once,
@@ -946,7 +980,10 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
     for (const teammate of view.players) {
       if (teammate.slot !== view.player?.slot) drawPlayer(teammate, named, jacket)
     }
-    if (view.player) drawPlayer(view.player, named, jacket)
+    if (view.player) {
+      drawPlayer(view.player, named, jacket)
+      if (view.player.hp > 0) drawRecovery(ctx, view.player.position, view.player.dashCooldown)
+    }
 
     // Particles
     particles.step(dt, paintParticle)
@@ -1032,7 +1069,10 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
       ctx.restore()
       label(text, ex, ey + 28, textColor, 11)
     }
-    if (view.bosses.length && !view.bosses.some(({ position, radius }) =>
+    const restart = view.bosses[0]?.restartAt
+    if (restart) {
+      pointAt(restart, "#ff4779", "⟳", "#ffffff")
+    } else if (view.bosses.length && !view.bosses.some(({ position, radius }) =>
       position.x + radius >= camera.x && position.y + radius >= camera.y &&
       position.x - radius <= camera.x + viewW && position.y - radius <= camera.y + viewH
     )) {
@@ -1206,7 +1246,15 @@ export const makeRenderer = (canvas: HTMLCanvasElement) => {
         ctx.beginPath(); ctx.arc(m.x, m.y, 6, 0, Math.PI * 2); ctx.stroke()
       }
     }
-    for (const boss of view.bosses) dot(boss.position, 5, boss.color)
+    for (const boss of view.bosses) {
+      dot(boss.position, 5, boss.color)
+      if (boss.restartAt) {
+        const m = at(boss.restartAt)
+        ctx.strokeStyle = "#ff4779"
+        ctx.lineWidth = 2
+        ctx.beginPath(); ctx.arc(m.x, m.y, 6, 0, Math.PI * 2); ctx.stroke()
+      }
+    }
 
     ctx.globalAlpha = opacity
     for (const teammate of view.players) {

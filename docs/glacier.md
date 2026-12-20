@@ -26,7 +26,7 @@ pnpm build
 pnpm exec wrangler deploy --dry-run --outdir .wrangler/dry-run
 ```
 
-The baseline comes from the original Ritmo 0.14 simulation. It covers the eight campaign sprints, both bonus levels and a three-player run. The script replays each case twice with seed 7 for up to 240 seconds of simulated play. Each second's hash includes the previous hash, every step's view, effects and chat. The original hashes retain the original shape of the hurt event. A separate `impacts` hash covers the tick, event index, recipient and incoming direction of each hit. Investigate the first differing second before replacing any reference data. World snapshots are outside the game's save format. Local storage contains progress and records.
+The Ritmo 0.30 baseline includes safe boss entrances, Crash’s marked restart, shield deflections, target selection and pickups left at full capacity. It covers the eight campaign sprints, both bonus levels and a three-player run. The script replays each case twice with seed 7 for up to 240 seconds of simulated play. Each second's hash includes the previous hash, every step's view, effects and chat. The main hash retains the original Ritmo 0.14 shape of the hurt event. A separate `impacts` hash covers the tick, event index, recipient and incoming direction of each hit. Investigate the first differing second before replacing any reference data. World snapshots are outside the game's save format. Local storage contains progress and records.
 
 Run `pnpm dev` and leave it running for the browser checks. Set `CHROMIUM_PATH` to a Chromium executable if Playwright's browser is unavailable. Use `BASE_URL` for the game root and `BENCH_URL` for its `/bench/` page when testing a different port.
 
@@ -39,6 +39,8 @@ RENDERER=canvas node bench/qa/comfort.ts
 node bench/qa/audio.ts
 node bench/qa/archive.ts
 RENDERER=canvas node bench/qa/archive.ts
+node bench/qa/lab.ts
+RENDERER=canvas node bench/qa/lab.ts
 node bench/qa/late-load.ts
 node bench/qa/context.ts
 node bench/qa/soak.ts

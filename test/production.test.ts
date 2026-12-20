@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { assist } from "../src/host/aim.ts"
 import { locales, text } from "../src/content/i18n.ts"
 import { endlessArenas, endlessIn, endlessLevel, levels } from "../src/content/levels.ts"
 import type { Level } from "../src/content/levels.ts"
@@ -135,6 +136,15 @@ test("Stack overflow drops its top frame for each share of health lost, and take
   const hurt = until((v) => v.bosses[0]!.hp < hp, 3)
   assert.ok(hurt.bosses[0]!.hp < hp, "takes damage again")
   assert.equal(hurt.bosses[0]!.frames, 5, "no frame dropped until the next share is lost")
+})
+
+test("touch locks onto a dropped frame even with the shielded tower closer", () => {
+  const v = rocketed(36).view()
+  const boss = v.bosses[0]!
+  const frame = frames(v)[0]!
+  const from = { x: boss.position.x + 120, y: boss.position.y }
+  assert.ok(dist(from, boss.position) < dist(from, frame.position))
+  assert.deepEqual(assist(from, null, v), frame.position)
 })
 
 test("a big hit drops every frame it is owed; the last frame is the boss itself", () => {

@@ -22,3 +22,12 @@ export function followCamera(camera: Camera) {
     camera.y += (fromY - camera.y) * follow + (y - fromY) * travel
   }
 }
+
+/** In a duel, leave space above the boss for its status bar. Bias toward
+ * the pair's centre for twins so the camera never picks a favourite. */
+export function duelFocus(pilot: { x: number; y: number }, bosses: ReadonlyArray<{ position: { x: number; y: number } }>, height: number) {
+  if (!bosses.length) return pilot
+  const centre = bosses.reduce((sum, b) => sum + b.position.y, 0) / bosses.length
+  const shift = (centre - pilot.y) * 0.42
+  return { x: pilot.x, y: pilot.y + Math.max(-height * 0.19, Math.min(height * 0.14, shift)) }
+}

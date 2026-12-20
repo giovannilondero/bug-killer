@@ -197,7 +197,7 @@ export const en: Strings = {
     hints: (unlocked) => [
       "WASD / arrows  move",
       "Mouse          aim and shoot (hold)",
-      "Space          dash",
+      "Space          dash through shots",
       "Q / right btn  git reset --hard",
       ...(unlocked ? ["F / middle btn breakpoint"] : []),
       "P / Esc        pause    ·    M  audio"
@@ -268,8 +268,25 @@ export const en: Strings = {
     bonusMeta: (tickets) => `${tickets} tickets from every project · one boss`,
     bonusLocked: (sprint) => `🔒 close sprint ${sprint}`
   },
+  lab: {
+    loading: "Preparing the arena…",
+    practice: "Practice against boss",
+    retry: "Rematch",
+    select: "Change boss",
+    rule: "Solo time trial. Campaign progress stays unchanged.",
+    hint: "Dash through a shot to open a gap\nin the volley and strike back.",
+    success: "Boss resolved",
+    flawless: "Flawless victory",
+    failed: "Duel lost",
+    left: (percent) => `${percent}% health left`,
+    best: "Personal best",
+    record: "New record",
+    time: "Time",
+    catches: "Catches",
+    hits: "Hits taken"
+  },
   archive: {
-    button: "Boss archive",
+    button: "Archive & Boss Lab",
     title: "Boss archive",
     close: "Close",
     previous: "Previous boss",
@@ -278,8 +295,8 @@ export const en: Strings = {
     shot: "Projectiles",
     ice: "Ice crystals",
     tactics: {
-      dispenser: "Circle the streams. When the hourglass turns green, move in and fire.",
-      crash: "Each restart moves the boss and fires a ring of crash reports. Slip through the gaps.",
+      dispenser: "Dash through shots to strike back. Move in when the hourglass turns green.",
+      crash: "The dashed circle marks the next restart. Back away and slip through the gaps in the volley.",
       twoFactor: "Save a dash for the second login. The lock regains all its health and raises a shield.",
       undefined: "Dodge the fan of shots and clear an escape route before the ring closes in.",
       mergeConflict: "The file splits at half health. Wear both sides down before you close either one.",
@@ -351,7 +368,6 @@ export const en: Strings = {
       "You're on call. Forever."
     ],
     stillOpen: "Bugs still open:",
-    bossStillThere: (key) => `boss <b>${key}</b> is still there`,
     endless: (waves, bosses) => `You lasted ${waves} waves and fixed ${bosses} bosses.`,
     record: "🏅 New record!",
     retry: "Try again"
