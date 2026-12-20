@@ -81,6 +81,28 @@ export const nearest = (from: Vec, points: ReadonlyArray<Vec>): Vec | null => {
   return best
 }
 
+/** Keep the intended entrance when safe. Look farther out if the team
+ * occupies it, without consuming any extra random numbers. */
+export const bossLanding = (preferred: Vec, radius: number, team: ReadonlyArray<Vec>, arena: Arena, clearance: number): Vec => {
+  const space = (p: Vec) => Math.min(...team.map(player => distanceSquared(p, player)))
+  let best = clampToArena(preferred, radius, arena)
+  let distance = space(best)
+  if (distance >= clearance ** 2) return best
+  // Try nearby offsets first so the fight still opens in the same part of the arena.
+  for (const step of [clearance, clearance * 2]) {
+    for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      const spot = clampToArena({ x: preferred.x + dx * step, y: preferred.y + dy * step }, radius, arena)
+      const d = space(spot)
+      if (d >= clearance ** 2) return spot
+      if (d > distance) {
+        best = spot
+        distance = d
+      }
+    }
+  }
+  return best
+}
+
 /** How far from any wall a spawn on the edge stays: room for the biggest bug. */
 const CLEARANCE = 40
 /** How far from any wall an open point stays: room for a boss. */

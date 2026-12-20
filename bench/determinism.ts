@@ -103,7 +103,7 @@ const seat = (v: View | null, slot: number): View | null => v && { ...v, player:
 const play = (level: Level, seats: number, seed: number): Fingerprint => {
   const fx: Array<unknown> = []
   const chat: Array<unknown> = []
-  // Keep the historical 0.14 chain intact. Fingerprint the new hit metadata
+  // Keep the historical 0.14 hurt event shape. Fingerprint hit metadata
   // separately, including which tick emitted it and its place in the FX stream.
   const impacts = createHash("sha256")
   const recordFx = (event: unknown) => {

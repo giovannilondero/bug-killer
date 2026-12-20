@@ -1,5 +1,6 @@
 import type { Camera } from "./camera.ts"
 import { panelOpacity } from "./hud-visibility.ts"
+import { labTime, stopwatch } from "./lab.ts"
 import { splitHealth } from "./boss-cues.ts"
 import { preferences } from "./preferences.ts"
 // The in-run HUD in the Glacier look: navy panels with notched corners, icy cyan
@@ -346,7 +347,8 @@ const drawPlayerPanel = (ctx: Ctx, view: View, opacity: Opacity, player: Player,
 
 const drawScorePanel = (ctx: Ctx, view: View, opacity: Opacity, W: number): number => {
   const run = view.run
-  const combo = run.combo >= 2
+  const lab = view.level.practice
+  const combo = !lab && run.combo >= 2
   const x = W - MARGIN - RIGHT_W, y = MARGIN, w = RIGHT_W, h = combo ? 74 : 54
   const pad = 12
   ctx.globalAlpha = opacity(x, y, w, h)
@@ -355,10 +357,10 @@ const drawScorePanel = (ctx: Ctx, view: View, opacity: Opacity, W: number): numb
   ctx.textAlign = "right"
   font(ctx, 700, 9, MONO, 1.2)
   ctx.fillStyle = C.muted
-  ctx.fillText(w0.points, x + w - pad, y + 16)
-  const score = formatNumber(run.score)
-  let size = 26
-  font(ctx, 800, size, SANS, -0.5)
+  ctx.fillText(lab ? "BOSS LAB" : w0.points, x + w - pad, y + 16)
+  const score = lab ? stopwatch(labTime(run)) : formatNumber(run.score)
+  let size = lab ? 23 : 26
+  font(ctx, 800, size, lab ? MONO : SANS, -0.5)
   while (size > 14 && ctx.measureText(score).width > w - pad * 2) font(ctx, 800, --size, SANS, -0.5)
   ctx.fillStyle = C.white
   ctx.fillText(score, x + w - pad, y + 43)
@@ -592,7 +594,22 @@ const drawCentre = (ctx: Ctx, view: View, opacity: Opacity, W: number, touch: bo
 // --- The first seconds: how to play ---------------------------------------------
 
 const drawHints = (ctx: Ctx, view: View, opacity: Opacity, H: number, touch: boolean, scale: number, top: number) => {
-  if (preferences.hideHints || view.run.time >= 9 || view.run.phase !== "waves") return
+  if (preferences.hideHints) return
+  if (view.run.phase === "boss" && !view.player?.counter && view.run.phaseTime < 4 && (view.level.practice || view.level.id === "glacier")) {
+    const x = MARGIN, y = top + 8
+    if (y + 50 > H - (touch ? 130 / scale : 0)) return
+    ctx.save()
+    const lines = t().lab.hint.split("\n")
+    const h = 16 + lines.length * 15
+    ctx.globalAlpha = opacity(x, y, LEFT_W, h) * Math.min(1, 4 - view.run.phaseTime)
+    frame(ctx, x, y, LEFT_W, h, C.power, false)
+    font(ctx, 600, 12, SANS)
+    ctx.fillStyle = C.ice
+    lines.forEach((line, i) => ctx.fillText(line, x + 10, y + 18 + i * 15, LEFT_W - 20))
+    ctx.restore()
+    return
+  }
+  if (view.run.time >= 9 || view.run.phase !== "waves") return
   const hints = touch ? t().hud.touchHints : t().hud.hints(isUnlocked("breakpoint", view.tier))
   const lineH = 16, pad = 10
   font(ctx, 500, 11, MONO)

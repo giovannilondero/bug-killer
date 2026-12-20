@@ -1378,6 +1378,18 @@ const hardcoreRun = (level: Level, seconds: number, pilots: ReadonlyArray<Pilot>
   return sim.view()
 }
 
+test("closing the last ticket on the boss entrance leaves time to dodge in hardcore", () => {
+  const level: Level = { ...levels[0]!, bugs: [{ key: "DEMO-1", priority: "Lowest", status: "Open", summary: "Test" }], clients: [] }
+  const standOnEntrance: Pilot = (_, tick) => ({
+    snapshot: () => ({ ...idleInput, move: { x: 0, y: tick() < 87 ? -1 : 0 }, bomb: tick() === 120 })
+  })
+  const view = hardcoreRun(level, 2.2, [standOnEntrance], { seed: 8, hardcore: true, shielded: [] }, () => undefined)
+  assert.equal(view.run.phase, "boss")
+  assert.equal(view.player!.hp, 1)
+  const { x, y } = view.bosses[0]!.position
+  assert.ok(Math.hypot(x - view.player!.position.x, y - view.player!.position.y) > 200)
+})
+
 test("in hardcore a developer has one sanity, and one hit ends a solo run", () => {
   for (const level of [levels[0]!, endlessLevel]) {
     const view = hardcoreRun(level, 120, [idlePilot], { hardcore: true, shielded: [] }, () => undefined)

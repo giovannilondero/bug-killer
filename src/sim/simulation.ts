@@ -95,7 +95,7 @@ const RunClock = Game.System(
   }
 )
 
-export const updateSchedule = Game.Schedule(
+const combatSteps = [
   CaptureInputSystem,
   RunClock,
   PlayerControlSystem,
@@ -107,7 +107,12 @@ export const updateSchedule = Game.Schedule(
   HomingSystem,
   IntegrateSystem,
   LifetimeSystem,
-  CombatSystem,
+  CombatSystem
+] as const
+
+const practiceSchedule = Game.Schedule(...combatSteps, PresentSystem, Game.Schedule.applyDeferred())
+export const updateSchedule = Game.Schedule(
+  ...combatSteps,
   MissionDirectorSystem,
   CallSystem,
   ResurrectionSystem,
@@ -248,13 +253,14 @@ export const createSimulation = (options: SimulationOptions) => {
     resources: initialResources(options.level, options.seed, options.locale, options.party, options.tiers, options.hardcore)
   })
   const runtime = made.value
+  const schedule = options.level.practice ? practiceSchedule : updateSchedule
   const setup = runtime.tick(setupSchedule)
   if (!setup.ok) {
     return Result.failure(setup.error)
   }
   return Result.success({
     runtime,
-    step: () => runtime.tick(updateSchedule),
+    step: () => runtime.tick(schedule),
     view: () => Inspector.run(runtime, ViewInspector)
   })
 }

@@ -333,6 +333,18 @@ export const makeAudio = () => {
         })
       }
     },
+    counter: (returned: boolean) =>
+      sound({ bus: "events", priority: Priority.feedback, length: 0.28, pace: ONCE, key: "catch" }, ({ tone, noise }) => {
+        noise(0.055, { volume: 0.09, filter: "bandpass", from: 3400, to: 480 })
+        tone(294, 0.09, { type: "triangle", slide: 2, volume: 0.15 })
+        tone(880, 0.14, { type: "sine", volume: 0.085, delay: 0.035 })
+        if (returned) tone(1175, 0.2, { type: "sine", volume: 0.065, delay: 0.075 })
+      }),
+    deflect: () =>
+      sound({ bus: "weapons", priority: Priority.weapon, length: 0.12, pace: ONCE, key: "deflect" }, ({ tone }) => {
+        tone(740, 0.11, { type: "sine", volume: 0.065 })
+        tone(1730, 0.065, { type: "sine", volume: 0.035 })
+      }),
     hit: () =>
       sound({ bus: "weapons", priority: Priority.weapon, length: 0.05, pace: HIT, key: "hit" }, ({ tone, noise }) => {
         noise(0.025, { volume: 0.06, filter: "bandpass", from: 2600, to: 1500, q: 1.5 })

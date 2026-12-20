@@ -8,7 +8,7 @@ import { clients } from "./content/clients.ts"
 import { locales } from "./content/i18n.ts"
 import { arenaOf } from "./content/arenas.ts"
 import type { ArenaId } from "./content/arenas.ts"
-import { bonusLevels, endlessArenaOf, endlessArenas, endlessIn, endlessLevel, isEndlessArena, levels, ticketsOf } from "./content/levels.ts"
+import { bossLab, bonusLevels, endlessArenaOf, endlessArenas, endlessIn, endlessLevel, isEndlessArena, levels, ticketsOf } from "./content/levels.ts"
 import type { Level, LevelId } from "./content/levels.ts"
 import { makeAudio } from "./host/audio.ts"
 import { personalImpact } from "./host/damage.ts"
@@ -23,6 +23,7 @@ import { palettes } from "./host/palette.ts"
 import { makePrediction } from "./host/predict.ts"
 import type { Connection } from "./host/net.ts"
 import { bindSettings, settingsButton } from "./host/settings.ts"
+import { finishLab, remainingHealth, stopwatch } from "./host/lab.ts"
 import { bindArchive } from "./host/archive.ts"
 import { createRenderer } from "./host/renderer.ts"
 import { makeTouchControls, onTouchMode, touchMode } from "./host/touch.ts"
@@ -69,10 +70,7 @@ const touch = makeTouchControls(touchRoot, {
   fullscreen: () => void toggleFullscreen()
 })
 touch.setMuted(audio.isMuted())
-const input = makeInput(canvas, renderer, touch, {
-  player: () => view?.player?.position ?? null,
-  targets: () => (view ? [...view.bugs, ...view.bosses].map((target) => target.position) : [])
-})
+const input = makeInput(canvas, renderer, touch, () => view)
 let progress = readProgress()
 /** The menu's hardcore toggle: every solo run, and every run this browser hosts, until it is turned off. */
 let hardcore = localStorage.getItem("bugkiller:hardcore") === "on"
@@ -207,6 +205,7 @@ const playFx = (event: FxValue) => {
   renderer.fx(event, injury)
   switch (event.type) {
     case "shoot": audio.shoot(event.weapon); break
+    case "deflect": if (!event.quiet) audio.deflect(); break
     case "hit": if (!event.quiet) audio.hit(); break
     case "kill":
       if (event.boss) audio.bossDown()
@@ -219,6 +218,7 @@ const playFx = (event: FxValue) => {
     case "bomb": audio.bomb(); break
     case "explosion": audio.explosion(); break
     case "dash": audio.dash(); break
+    case "catch": if (event.slot === (remote?.you ?? 0)) audio.counter(!!event.target); break
     case "breakpointSet": audio.breakpointSet(); break
     case "breakpoint": audio.breakpoint(); break
     case "reopen": audio.reopen(); break
@@ -267,7 +267,7 @@ const avatars = (ids: ReadonlyArray<keyof typeof clients>) =>
 const coverModes = ["campaign", "endless", "bonus"] as const
 let coverMode: typeof coverModes[number] = "campaign"
 const bossPortrait = (i: number) => html`<span class="portrait" aria-hidden="true" style="--boss:${i * 100 / 7}%"></span>`
-const showTitle = () => {
+const showTitle = (archiveIndex?: number) => {
   setMode("menu")
   chatRoot.hidden = true
   const cleared = sprintsCleared(readProgress())
@@ -385,7 +385,9 @@ const showTitle = () => {
     startLevel(next)
   }
   const title = overlay.querySelector<HTMLElement>(".title")!
-  bindArchive(title, i => sprintUnlocked(progress, i), renderer.drawModel, ready)
+  bindArchive(title, i => sprintUnlocked(progress, i), renderer.drawModel, ready, {
+    hardcore, start: index => startLevel(index, true), ...(archiveIndex === undefined ? {} : { initial: archiveIndex })
+  })
   void ready.then(() => {
     const warm = () => {
       if (title.isConnected && !title.querySelector("dialog[open]")) renderer.prepare(featured ?? levels[next]!)
@@ -754,8 +756,9 @@ const fillOverActions = () => {
   bindActions()
 }
 
-const startLevel = (index: number) => {
-  const chosen = playable[index]
+const startLevel = (index: number, practice = false) => {
+  if (practice && !sprintUnlocked(progress, index)) return showTitle()
+  const chosen = practice ? bossLab(index) : playable[index]
   if (!chosen) return showTitle()
   // Endless is played in the arena picked in the menu.
   const level = chosen.endless ? endlessIn(pickedArena()) : chosen
@@ -767,7 +770,7 @@ const startLevel = (index: number) => {
   const created = createSimulation({
     level,
     locale: locale(),
-    seed: (Date.now() ^ (index * 7919)) >>> 0,
+    seed: practice ? 7919 + index : (Date.now() ^ (index * 7919)) >>> 0,
     hardcore,
     input,
     presentation: { fx: playFx, chat: (event) => chat.push(event) }
@@ -783,7 +786,27 @@ const startLevel = (index: number) => {
   view = currentTick
   lastPhase = "waves"
   audio.rewindMusic()
-  chatRoot.hidden = false
+  chatRoot.hidden = practice
+  if (practice) {
+    audio.unlock()
+    // Give WebGL a safe transition and load the rig before the first boss
+    // tick. The player can leave while either download is still pending.
+    setMode("intro")
+    show(html`<div class="panel lab-result">
+      <div class="lab-key">BOSS LAB · ${level.boss.key}</div>
+      <p role="status">${t().lab.loading}</p>
+      <div class="actions"><button data-act="archive">${t().lab.select}</button></div>
+    </div>`)
+    bindActions()
+    void ready.then(async () => {
+      if (sim !== created.value) return
+      await renderer.prepare(level)
+      if (sim !== created.value) return
+      hide()
+      setMode("playing")
+    })
+    return
+  }
   setMode("intro")
   show(html`
     <div class="intro" style="--accent:${level.theme.accent}">
@@ -844,16 +867,20 @@ const showPause = () => {
   show(html`
     <div class="panel">
       <h2>${t().pause.title}</h2>
-      <p>${t().pause.body}</p>
+      <p>${view?.level.practice ? t().lab.rule : t().pause.body}</p>
+      ${view?.level.practice ? html`<p>${t().lab.hint}</p>` : ""}
       <div class="actions">
         <button data-act="resume" class="primary">${t().pause.resume}</button>
         ${settingsButton()}
-        <button data-act="restart">${t().pause.restart}</button>
+        <button data-act="restart">${view?.level.practice ? t().lab.retry : t().pause.restart}</button>
+        ${view?.level.practice ? html`<button data-act="archive">${t().lab.select}</button>` : ""}
         <button data-act="menu">${t().pause.menu}</button>
       </div>
     </div>`)
   bindActions()
 }
+
+const catchCount = (v: View) => v.players.reduce((sum, p) => sum + (p.counter?.count ?? 0), 0)
 
 const stats = (v: View) => html`
   ${v.hardcore ? html`<p class="hardcore-run">${t().hardcore.run}</p>` : ""}
@@ -865,6 +892,7 @@ const stats = (v: View) => html`
     <div><b>${v.calls.answered}/${v.calls.answered + v.calls.missed}</b><span>${t().stats.calls}</span></div>
     <div><b>${v.run.hitsTaken}</b><span>${t().stats.breakdowns}</span></div>
   </div>
+  ${catchCount(v) ? html`<div class="catch-count">⟨ ${t().lab.catches} ×${catchCount(v)} ⟩</div>` : ""}
   ${team(v)}`
 
 /**
@@ -929,6 +957,45 @@ const showCleared = (v: View) => {
   fillOverActions()
 }
 
+const bossReport = (v: View) => {
+  const boss = v.bosses[0]
+  if (!boss) return ""
+  const left = remainingHealth(v.bosses)
+  return html`<div class="boss-report" style="--accent:${boss.color}">
+    ${bossPortrait(levels.findIndex(l => l.boss.pattern === boss.pattern))}
+    <div><strong>${escape(t().bossConcepts[boss.pattern])} · ${t().lab.left(left)}</strong>
+    <div class="duel-track" aria-hidden="true"><i style="width:${left}%"></i></div>
+    <p>${escape(t().archive.tactics[boss.pattern])}</p></div>
+  </div>`
+}
+
+const showLabResult = (v: View) => {
+  setMode("over")
+  const s = t().lab
+  const won = v.run.phase === "cleared"
+  const { time, record, best } = finishLab(v)
+  const title = won ? v.run.hitsTaken ? s.success : s.flawless : s.failed
+  show(html`<div class="panel lab-result" style="--accent:${v.level.boss.color}">
+    <div class="lab-key">BOSS LAB · ${v.level.boss.key}${v.hardcore ? " · ☠ " + t().hardcore.name : ""}</div>
+    <h2 class="${won ? "win" : "lose"}">${title}</h2>
+    ${won ? html`<div class="lab-finish">${bossPortrait(levelIndex)}<div>
+      <strong>${stopwatch(time)}</strong>
+      <span>${record ? s.record : s.best + " · " + stopwatch(best!)}</span>
+    </div></div>` : bossReport(v)}
+    <div class="stats">
+      <div><b>${won ? v.player!.hp + "/" + v.player!.maxHp : stopwatch(time)}</b><span>${won ? t().hud.sanity : s.time}</span></div>
+      <div><b>${catchCount(v)}</b><span>${s.catches}</span></div>
+      <div><b>${v.run.hitsTaken}</b><span>${s.hits}</span></div>
+    </div>
+    <div class="actions">
+      <button data-act="restart" class="primary">${s.retry}${touchMode() ? "" : " · R"}</button>
+      <button data-act="archive">${s.select}</button>
+      <button data-act="menu">${t().pause.menu}</button>
+    </div>
+  </div>`)
+  bindActions()
+}
+
 const showDead = (v: View) => {
   setMode("over")
   // Endless only ends here, so this is where its best score is kept.
@@ -940,16 +1007,18 @@ const showDead = (v: View) => {
   }
   const summary = v.level.endless
     ? html`${escape(t().dead.endless(v.run.wave, v.run.loop))}${record ? html` <b>${t().dead.record}</b>` : ""}`
-    : html`${t().dead.stillOpen} <b>${ticketsOf(v.level) - Math.min(ticketsOf(v.level), v.run.nextBug) + v.bugs.length}</b>${v.bosses[0] ? html` · ${t().dead.bossStillThere(v.bosses[0].key)}` : ""}`
+    : v.bosses.length ? "" : html`${t().dead.stillOpen} <b>${ticketsOf(v.level) - Math.min(ticketsOf(v.level), v.run.nextBug) + v.bugs.length}</b>`
   show(html`
     <div class="panel">
       <h2 class="lose">💀 ${t().dead.lines[Math.floor(Math.random() * t().dead.lines.length)]}</h2>
-      <p>${summary}</p>
+      ${summary ? html`<p>${summary}</p>` : ""}
+      ${bossReport(v)}
       ${stats(v)}
       ${remote
         ? html`<div class="actions" data-over-actions></div>`
         : html`<div class="actions">
           <button data-act="restart" class="primary">${t().dead.retry}</button>
+          ${v.bosses.length && levels[levelIndex] ? html`<button data-act="practice">${t().lab.practice}</button>` : ""}
           <button data-act="menu">${t().pause.menu}</button>
         </div>`}
     </div>`)
@@ -966,12 +1035,16 @@ const bindActions = () => {
           hide()
           setMode("playing")
           break
+        case "practice":
+          startLevel(levelIndex, true)
+          break
         case "restart":
-          startLevel(levelIndex)
+          startLevel(levelIndex, !!view?.level.practice)
           break
         case "next":
           startLevel(levelIndex + 1)
           break
+        case "archive":
         case "menu":
         case "leave":
           leaveRemote()
@@ -979,7 +1052,7 @@ const bindActions = () => {
           currentTick = previousTick = null
           view = null
           chat.reset()
-          showTitle()
+          showTitle(button.dataset.act === "archive" ? levelIndex : undefined)
           break
         case "mstart":
           remote?.connection.send({ t: "start", level: remote.level.id })
@@ -1006,6 +1079,10 @@ const bindActions = () => {
 
 window.addEventListener("keydown", (event) => {
   if (typing(event) || event.repeat) return
+  if (mode === "over" && view?.level.practice && event.code === "KeyR" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    startLevel(levelIndex, true)
+    return
+  }
   if (event.key === "m" || event.key === "M") toggleMute()
   if (event.key === "p" || event.key === "P" || event.key === "Escape") {
     if (mode === "playing") showPause()
@@ -1099,8 +1176,9 @@ const loop = FixedLoop.start({
         renderer.showBanner(t().hud.nextRound(view.run.loop + 1), t().hud.nextRoundSub, view.level.theme.accent, 2.6)
       }
     }
-    if (mode === "playing" && (phase === "dead" || phase === "cleared") && performance.now() - phaseShownAt > (phase === "dead" ? 1400 : 2600)) {
-      if (phase === "dead") showDead(view)
+    if (mode === "playing" && (phase === "dead" || phase === "cleared") && performance.now() - phaseShownAt > (view.level.practice ? 650 : phase === "dead" ? 1400 : 2600)) {
+      if (view.level.practice) showLabResult(view)
+      else if (phase === "dead") showDead(view)
       else showCleared(view)
     }
     if (mode === "playing" && touchMode()) touch.update(view)

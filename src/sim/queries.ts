@@ -1,3 +1,4 @@
+import type { QueryIteration } from "@typeonce/ritmo/System"
 import type { ReadCell } from "./matches.ts"
 import { Body, Boss, Bug, Game, HostileShot, Pickup, Player, Position, Shot, Velocity } from "./schema.ts"
 import type { PlayerValue, Vec } from "./schema.ts"
@@ -62,6 +63,16 @@ export const BossRead = Game.Query({
     boss: Game.Query.read(Boss)
   }
 })
+
+/** Bugs first, then vulnerable bosses, each in id order for stable tie breaks. */
+export const shotTargets = (queries: { bugs: QueryIteration<typeof BugRead>; bosses: QueryIteration<typeof BossRead> }) => {
+  const targets: Array<Vec> = []
+  queries.bugs.eachById((batch, i) => { targets.push(batch.position[i]!) })
+  queries.bosses.eachById((batch, i) => {
+    if (batch.boss[i]!.shield <= 0) targets.push(batch.position[i]!)
+  })
+  return targets
+}
 
 export const Moving = Game.Query({
   selection: {

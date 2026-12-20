@@ -4,10 +4,10 @@ import { arenaOf } from "../../content/arenas.ts"
 import type { Arena } from "../../content/arenas.ts"
 import { DEPLOY, DT, HOMING, PLAYER } from "../constants.ts"
 import { centreOf, clampToArena, distanceSquared, nearest, normalize } from "../math.ts"
-import { BossRead, BugRead, BugWrite, HostileShotWrite, Moving, PickupWrite, PlayerRead, ShotWrite, standing } from "../queries.ts"
-import { Body, Fx, Game, HostileShot, LevelSpec, Pickup, Position, Rng, Rocket, Run, Shot, Velocity, type Vec } from "../schema.ts"
+import { BossRead, BugRead, BugWrite, HostileShotWrite, Moving, PickupWrite, PlayerRead, ShotWrite, shotTargets, standing } from "../queries.ts"
+import { Body, Fx, Game, HostileShot, LevelSpec, Pickup, Position, Rng, Rocket, Run, Shot, Velocity } from "../schema.ts"
 import { speedFactor } from "../statuses.ts"
-import { detour } from "../walls.ts"
+import { blocked, detour } from "../walls.ts"
 import { Command, Ops } from "@typeonce/ritmo"
 import { matches } from "../matches.ts"
 
@@ -175,17 +175,12 @@ export const HomingSystem = Game.System(
       }),
       bugs: BugRead,
       bosses: BossRead
-    }
+    },
+    resources: { level: Game.System.readResource(LevelSpec) }
   },
-  ({ queries }) => {
-    // Bugs then bosses, each in id order: the first of two equally near targets wins.
-    const targets: Array<Vec> = []
-    queries.bugs.eachById((batch, i) => {
-      targets.push(batch.position[i]!)
-    })
-    queries.bosses.eachById((batch, i) => {
-      targets.push(batch.position[i]!)
-    })
+  ({ queries, resources }) => {
+    const arena = arenaOf(resources.level.get())
+    const targets = shotTargets(queries)
     if (targets.length === 0) {
       return
     }
@@ -198,7 +193,7 @@ export const HomingSystem = Game.System(
         let best = HOMING.range ** 2
         for (const target of targets) {
           const d = (target.x - at.x) ** 2 + (target.y - at.y) ** 2
-          if (d < best) {
+          if (d < best && !blocked(arena, at, target)) {
             best = d
             nearest = target
           }

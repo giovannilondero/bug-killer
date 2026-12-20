@@ -95,7 +95,9 @@ export async function makeGlacier(surface: HTMLCanvasElement, context: WebGL2Ren
   function prepare(level: Level, loop = 0, current?: View) {
     const rotation = level.endless?.bosses
     const pattern = (rotation?.[loop % rotation.length] ?? level.boss).pattern
-    if (lost || prepared.has(pattern)) return
+    if (lost) return
+    // A duel can start while the menu's prefetch is still in flight.
+    if (prepared.has(pattern)) return level.practice && !current ? bosses.preload(pattern) : undefined
     const first = !prepared.size
     prepared.add(pattern)
     const loading = bosses.preload(pattern)

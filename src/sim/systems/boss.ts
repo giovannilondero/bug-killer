@@ -47,13 +47,14 @@ export const BossBrainSystem = Game.System(
       boss.timer -= DT * slow
       boss.shield = Math.max(0, boss.shield - DT)
       boss.hitFlash = Math.max(0, boss.hitFlash - DT)
-      const fire = (angle: number, speed: number) => commands.spawn(makeHostileShot(position, angle, speed, boss.shotText))
+      const fire = (angle: number, speed: number) => commands.spawn(makeHostileShot(match.data.position.get(), angle, speed, boss.shotText))
       const radius = match.data.body.get().radius
       const velocity = bossRules[boss.pattern].fight({
         boss,
         position,
         radius,
         target,
+        team,
         aim: angleTo(position, target),
         rage: 1 - boss.hp / boss.maxHp,
         arena,

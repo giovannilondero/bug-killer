@@ -31,6 +31,8 @@ export interface PlayerValue {
   dashCooldown: number
   dashTime: number
   dashDirection: Vec
+  /** Last successful catch, on the run clock, and total for this pilot. */
+  counter?: { at: number; count: number }
   aim: Vec
   bombs: number
   /** Breakpoints left to place. */
@@ -89,6 +91,8 @@ export interface BossValue {
   shield: number
   timer: number
   volley: number
+  /** Crash commits to this spot for the final part of its countdown. */
+  restartAt?: Vec | null
   hitFlash: number
   age: number
   /** Status effects slow a boss but never stop it. */
@@ -266,6 +270,7 @@ export const Calls = Descriptor.TransientResource<CallsValue>()("BugKiller/Calls
 export type FxValue =
   | { type: "kill"; x: number; y: number; color: string; key: string; summary: string; points: number; boss: boolean }
   /** `quiet`: flash it, but no hit sound (a weapon whose own sound covers its hits, like Flame war). */
+  | { type: "deflect"; x: number; y: number; radius: number; quiet: boolean }
   | { type: "hit"; x: number; y: number; color: string; quiet?: boolean }
   /** `slot`: the developer who fired; none for a turret. */
   | { type: "shoot"; x: number; y: number; weapon: WeaponKind; slot?: number }
@@ -274,6 +279,7 @@ export type FxValue =
   | { type: "pickup"; x: number; y: number; kind: PickupKind }
   | { type: "reopen"; x: number; y: number; key: string }
   | { type: "bomb"; x: number; y: number }
+  | { type: "catch"; x: number; y: number; slot: number; target: Vec | null; cleared: number }
   | { type: "dash"; x: number; y: number; slot: number }
   | { type: "spawn"; x: number; y: number }
   | { type: "bossPhase"; x: number; y: number; text: string }

@@ -8,7 +8,7 @@ test("the dispenser warns on restart, never when the stream stops", () => {
   assert.equal(charge({ ...base, pattern: "dispenser", volley: 2, timer: 0 }), 0)
   assert.equal(charge({ ...base, pattern: "dispenser", volley: 3, timer: 0 }), 1)
   assert.equal(charge({ ...base, pattern: "crash", volley: 3, timer: 1 }), 0)
-  assert.equal(charge({ ...base, pattern: "crash", volley: 3, timer: 0.21 }), 0.5)
+  assert.equal(charge({ ...base, pattern: "crash", volley: 3, timer: 0.3 }), 0.5)
 })
 
 test("each half keeps its own spot even when one dies and reboots", () => {

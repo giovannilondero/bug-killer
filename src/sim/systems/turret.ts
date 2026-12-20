@@ -5,7 +5,7 @@ import { arenaOf } from "../../content/arenas.ts"
 import { DT, TURRET } from "../constants.ts"
 import { makeShot } from "../drafts.ts"
 import { angleTo, nearest } from "../math.ts"
-import { BossRead, BugRead } from "../queries.ts"
+import { BossRead, BugRead, shotTargets } from "../queries.ts"
 import { Fx, Game, LevelSpec, Position, Rng, Run, Shot, Turret } from "../schema.ts"
 import { blocked } from "../walls.ts"
 import { matches } from "../matches.ts"
@@ -38,7 +38,7 @@ export const TurretSystem = Game.System(
     if (turrets.length === 0) {
       return
     }
-    const targets = [...matches(queries.bugs, selection.bugs), ...matches(queries.bosses, selection.bosses)].map((match) => match.data.position.get())
+    const targets = shotTargets(queries)
     const random = Random.draw(resources.rng)
     const arena = arenaOf(resources.level.get())
 

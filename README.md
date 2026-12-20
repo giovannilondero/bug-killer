@@ -18,6 +18,8 @@ pnpm serve:cloudflare      # production as deployed, locally: the Worker and its
 
 Open the **Boss archive** in the menu to inspect each unlocked boss and read its attack pattern. Drag the model to rotate it, use the arrow keys to browse or hold Shift while pressing the arrows to turn it. Shift+Home resets the angle. Press Escape to return to the menu.
 
+Choose **Boss Lab** in an unlocked entry to duel that boss solo. Each rematch starts with the same seed and gear. There are no waves, calls or missions. The clock stops at the result and the browser saves your fastest win per boss, separately for normal and Hardcore. Practice leaves campaign progress unchanged. Press **R** on the result screen for a rematch. Losing to a campaign boss also gives you a shortcut to practice.
+
 [`?tutti&lang=it`](http://localhost:5199/?tutti&lang=it) unlocks every sprint for this session and selects Italian. Omit `lang=it` to keep your current language.
 
 ![Timeout and its hourglass in the boss archive](docs/archive.webp)
@@ -28,13 +30,17 @@ Open the **Boss archive** in the menu to inspect each unlocked boss and read its
 |---|---|
 | WASD / arrows | move |
 | Mouse (hold) | aim and shoot |
-| Space / Shift | dash (briefly invulnerable) |
+| Space / Shift | dash through a hostile shot to counterattack |
 | Q / E / right button | `git reset --hard`: clears the screen |
 | F / middle button | drop a Breakpoint where you stand |
 | P / Esc | pause |
 | M | audio on/off |
 
-In solo play, the sprint briefing shows the boss and a tactic. Press Esc to return to the menu. Dodge the dark-rimmed projectiles. Each boss fires a distinct shape, from Glacier’s blue ice crystals to Production’s stacked frames. Watch for segmented pink arcs around a boss before a heavy attack. A red arc on your pilot points back toward the source of a hit. In co-op, only the player who took the hit hears the damage cue and feels the camera shake.
+In solo play, the sprint briefing shows the boss and a tactic. Press Esc to return to the menu. Dodge the dark-rimmed projectiles. Each boss fires a distinct shape, from Glacier’s blue ice crystals to Production’s stacked frames. Watch for segmented pink arcs before a heavy attack. For Crash, a dashed circle marks where the boss will reappear and fire. The minimap shows the same spot. A red arc on your pilot points back toward the source of a hit. In co-op, only the player who took the hit hears the damage cue and feels the camera shake.
+
+A dash briefly protects you. Catch a projectile during the dash itself to clear nearby shots and send a bolt at the nearest exposed enemy in range. The pulse can protect a teammate, too. Each dash gives you one catch. The mint arc under your pilot tracks when you can dash again.
+
+Touch aim assist, Tools and the AI turret ignore bosses with active shields and targets behind walls. A blue ring and a metallic ping tell you when the shield blocks a shot. Pizza, git reset and Breakpoint pickups stay on the floor until they expire if you are already full, so you can come back or leave them for a teammate.
 
 Hover over a bug to read its ticket. Desktop tooltips step aside during enemy volleys. Open **Settings** from the menu or pause screen to adjust music and effects separately, reduce motion and flashes, or hide hints and ticket details. The browser remembers these choices and respects the system preference for reduced motion.
 

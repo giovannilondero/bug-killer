@@ -197,7 +197,7 @@ export const it: Strings = {
     hints: (unlocked) => [
       "WASD / frecce  muoviti",
       "Mouse          mira e spara (tieni premuto)",
-      "Spazio         dash",
+      "Spazio         schiva i colpi col dash",
       "Q / tasto dx   git reset --hard",
       ...(unlocked ? ["F / rotellina  breakpoint"] : []),
       "P / Esc        pausa    ·    M  audio"
@@ -268,8 +268,25 @@ export const it: Strings = {
     bonusMeta: (tickets) => `${tickets} ticket da tutti i progetti · un boss`,
     bonusLocked: (sprint) => `🔒 chiudi lo sprint ${sprint}`
   },
+  lab: {
+    loading: "Preparazione dell’arena…",
+    practice: "Allenati col boss",
+    retry: "Rivincita",
+    select: "Cambia boss",
+    rule: "Duello a tempo in solitaria. I progressi della campagna restano invariati.",
+    hint: "Scatta attraverso un proiettile.\nApri un varco e contrattacca.",
+    success: "Boss risolto",
+    flawless: "Senza un graffio",
+    failed: "Duello perso",
+    left: (percent) => `${percent}% di salute rimasta`,
+    best: "Tempo migliore",
+    record: "Nuovo record",
+    time: "Tempo",
+    catches: "Parate",
+    hits: "Colpi subiti"
+  },
   archive: {
-    button: "Archivio boss",
+    button: "Archivio e Boss Lab",
     title: "Archivio boss",
     close: "Chiudi",
     previous: "Boss precedente",
@@ -278,8 +295,8 @@ export const it: Strings = {
     shot: "Proiettili",
     ice: "Cristalli di ghiaccio",
     tactics: {
-      dispenser: "Gira attorno ai getti. Quando la clessidra diventa verde, avvicinati e spara.",
-      crash: "Dopo ogni riavvio cambia posizione e spara in cerchio. Cerca un varco tra i colpi.",
+      dispenser: "Scatta attraverso i colpi per contrattaccare. Avvicinati quando la clessidra è verde.",
+      crash: "Il cerchio tratteggiato indica dove riapparirà. Allontanati e passa tra i colpi.",
       twoFactor: "Salva lo scatto per il secondo accesso. Recupera tutta la salute e alza uno scudo.",
       undefined: "Schiva la raffica a ventaglio e libera una via di fuga prima dell’attacco circolare.",
       mergeConflict: "A metà salute si divide. Indebolisci entrambi i lati prima di chiuderne uno.",
@@ -351,7 +368,6 @@ export const it: Strings = {
       "Ti hanno messo in reperibilità per sempre."
     ],
     stillOpen: "Bug ancora aperti:",
-    bossStillThere: (key) => `il boss <b>${key}</b> è ancora lì`,
     endless: (waves, bosses) => `Hai resistito ${waves} ondate e risolto ${bosses} boss.`,
     record: "🏅 Nuovo record!",
     retry: "Riprova"

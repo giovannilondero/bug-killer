@@ -7,7 +7,7 @@ import type { Strings } from "../content/i18n.ts"
 import type { BossPattern, ConflictSide, RaceThread } from "../content/levels.ts"
 import { DT, LOOP, RACE, STACK } from "./constants.ts"
 import type { BugSeed } from "./drafts.ts"
-import { clamp, clampToArena, normalize, openPoint } from "./math.ts"
+import { bossLanding, clamp, clampToArena, normalize, openPoint } from "./math.ts"
 import type { BossValue, Vec } from "./schema.ts"
 
 /** What a boss knows, and can do, on one tick of its fight. */
@@ -18,6 +18,7 @@ export interface Brain {
   readonly radius: number
   /** The nearest developer still standing. */
   readonly target: Vec
+  readonly team: ReadonlyArray<Vec>
   /** The angle from the boss to `target`. */
   readonly aim: number
   /** 0 at full health, close to 1 near the end. */
@@ -124,6 +125,7 @@ export const stackTop = (position: Vec, radius: number, frames: number): Vec => 
 
 /** The key every bug a crash drops as it restarts starts with. */
 export const CRASH_PREFIX = "CRASH-"
+export const CRASH_WARNING = 0.6
 /** The key every bug an `undefined` spreads around starts with. */
 export const NULL_PREFIX = "NULL-"
 /** The key every frame a stack overflow drops starts with. */
@@ -159,9 +161,13 @@ export const bossRules: Record<BossPattern, BossRules> = {
 
   // The app that crashes and restarts somewhere else.
   crash: {
-    fight: ({ boss, rage, target, arena, random, strings, minions, ring, chase, teleport, spawnMinion }) => {
+    fight: ({ boss, rage, target, team, radius, arena, random, strings, minions, ring, chase, teleport, spawnMinion }) => {
+      if (boss.timer > CRASH_WARNING) return chase(60)
+      // Lock the destination once. The warning stays true even if a pilot dashes into it.
+      boss.restartAt ??= bossLanding(openPoint(random, target, 320, arena), radius, team, arena, 320)
       if (boss.timer > 0) return chase(60)
-      const to = openPoint(random, target, 320, arena)
+      const to = boss.restartAt
+      boss.restartAt = null
       teleport(to)
       boss.volley += 1
       boss.timer = 2.6 - rage

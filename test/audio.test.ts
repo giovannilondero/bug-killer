@@ -221,6 +221,18 @@ test("a frame full of hits plays as one, and a sustained flurry stays bounded an
   assert.ok(played.at(-1)!.gain.value < 0.5, "a long flurry is quieter than a single hit")
 })
 
+test("deflections ring once per burst without silencing a damaging hit", () => {
+  const { audio, ctx } = started()
+  const before = ctx.made.get("oscillator") ?? 0
+  for (let i = 0; i < 10; i++) {
+    audio.deflect()
+    ctx.currentTime += 0.02
+  }
+  assert.equal(ctx.made.get("oscillator"), before + 2)
+  audio.hit()
+  assert.equal(ctx.made.get("oscillator"), before + 3)
+})
+
 test("weapons are not throttled by each other: a turret's shot never swallows a rocket", () => {
   const { audio, ctx } = started()
   const weapons = busGains(ctx).weapons
