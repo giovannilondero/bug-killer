@@ -3,6 +3,8 @@
  * lobby, and the simulation each running room steps. The WebSocket layer
  * (`socket.ts`) feeds it messages and a clock; tests drive it directly.
  */
+import { Inspector } from "@typeonce/ritmo"
+
 import type { ArenaId } from "../content/arenas.ts"
 import { isLocale } from "../content/i18n.ts"
 import type { Locale } from "../content/i18n.ts"
@@ -11,6 +13,7 @@ import type { Level, LevelId } from "../content/levels.ts"
 import { cleanName, readClientMessage } from "../net/protocol.ts"
 import type { ErrorCode, Member, NetView, RoomInfo, ServerMessage } from "../net/protocol.ts"
 import { DT, PARTY } from "../sim/constants.ts"
+import { Game, Run } from "../sim/schema.ts"
 import type { ChatValue, FxValue, InputValue } from "../sim/schema.ts"
 import { createSimulation, idleInput } from "../sim/simulation.ts"
 
@@ -39,6 +42,9 @@ const levelOf = (id: LevelId, arena: ArenaId): Level => {
   const level = playable.find((candidate) => candidate.id === id) ?? endlessLevel
   return level.endless ? endlessIn(arena) : level
 }
+
+/** Only how the run is going: asked several times a step, when the whole view is needed once a frame. */
+const PhaseInspector = Game.Inspector("BugKiller/Phase", { resources: { run: Game.System.readResource(Run) } }, ({ resources }) => resources.run.get().phase)
 
 /** One browser connection, as the rooms see it. */
 export interface Peer {
@@ -108,7 +114,8 @@ export const makeRooms = (options: RoomsOptions = {}) => {
   const colorOf = (slot: number) => PARTY.colors[slot % PARTY.colors.length] ?? PARTY.colors[0]
 
   const over = (room: Room) => {
-    const phase = room.sim?.view().run.phase
+    if (!room.sim) return false
+    const phase = Inspector.run(room.sim.runtime, PhaseInspector)
     return phase === "dead" || phase === "cleared"
   }
 
