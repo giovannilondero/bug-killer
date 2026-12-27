@@ -24,6 +24,12 @@ export const launch = (): Promise<Browser> =>
     args: headless ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : []
   })
 
+/**
+ * How many times longer than here everything may take: a hosted CI runner draws without a GPU on a couple of
+ * cores, and what takes a second on a desk takes several there. Every limit on a wait is multiplied by it.
+ */
+export const patience = Math.max(1, Number(process.env.QA_PATIENCE) || 1)
+
 export const errors: string[] = []
 /** Errors that are part of what a script does to the page (a refused socket, say): `watch` leaves them out. */
 export const tolerated: RegExp[] = []
@@ -33,7 +39,7 @@ const report = (error: string) => {
 
 /** Collects uncaught errors and console errors from the page. */
 export const watch = (page: Page, name: string): Page => {
-  page.setDefaultTimeout(15000)
+  page.setDefaultTimeout(15000 * patience)
   page.on("pageerror", (e) => report(`${name}: ${e.message}`))
   page.on("console", (m) => {
     if (m.type() === "error") report(`${name} console: ${m.text()}`)

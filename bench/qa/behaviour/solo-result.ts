@@ -5,7 +5,7 @@ import type { BrowserContext, Page } from "playwright-core"
 import { bonusLevels, endlessLevel, levels } from "../../../src/content/levels.ts"
 import type { Phase } from "../../../src/sim/schema.ts"
 import type { View } from "../../../src/sim/simulation.ts"
-import { check, gameUrl, playing, watch } from "../browser.ts"
+import { check, gameUrl, patience, playing, watch } from "../browser.ts"
 import { prove, stored, STORED } from "./harness.ts"
 
 interface Hook {
@@ -51,7 +51,7 @@ const clear = async (page: Page, pause: boolean) => {
     }
     if (pause) window.dispatchEvent(new KeyboardEvent("keydown", { key: "p", code: "KeyP" }))
     return run
-  }, pause, { timeout: 60000 })
+  }, pause, { timeout: 60000 * patience })
   return (await run.jsonValue())!
 }
 

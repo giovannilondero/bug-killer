@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import type { BrowserContext, WebSocketRoute } from "playwright-core"
 import type { ClientMessage, ServerMessage } from "../../../src/net/protocol.ts"
 import type { View } from "../../../src/sim/simulation.ts"
-import { gameUrl, watch } from "../browser.ts"
+import { gameUrl, patience, watch } from "../browser.ts"
 import { prove, said, stored } from "./harness.ts"
 
 const seat = { t: "join", code: "RUN-1234", name: "Guest" }
@@ -78,7 +78,7 @@ prove("a guest cut off mid-run gets back into it by themselves", async (context)
   assert.equal(await page.locator("#overlay").isHidden(), true)
   // And their input reaches the server again.
   const before = inputs.length
-  for (let waited = 0; inputs.length < before + 3 && waited < 200; waited++) await page.waitForTimeout(25)
+  for (let waited = 0; inputs.length < before + 3 && waited < 200 * patience; waited++) await page.waitForTimeout(25)
   assert.ok(inputs.length >= before + 3, "no input after coming back")
 })
 
@@ -109,7 +109,7 @@ prove("with the server unreachable the tries end, rejoining by hand still works,
   // Reachable again: only the button asks, and this server never answers.
   server.reachable = true
   await page.locator('[data-act="rejoin"]').click()
-  for (let waited = 0; joins.length < 2 && waited < 200; waited++) await page.waitForTimeout(25)
+  for (let waited = 0; joins.length < 2 && waited < 200 * patience; waited++) await page.waitForTimeout(25)
   assert.deepEqual(joins, [seat, seat])
   assert.equal(await status.textContent(), trying)
   // Left without an answer, it asks again on another socket.

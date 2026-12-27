@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import type { BrowserContext, WebSocketRoute } from "playwright-core"
 import type { ClientMessage, ServerMessage } from "../../../src/net/protocol.ts"
 import type { View } from "../../../src/sim/simulation.ts"
-import { gameUrl, watch } from "../browser.ts"
+import { gameUrl, patience, watch } from "../browser.ts"
 import { prove, said } from "./harness.ts"
 
 type Input = Extract<ClientMessage, { t: "input" }>
@@ -37,7 +37,7 @@ const heard = async (context: BrowserContext, name: string) => {
   const next = (count: number) =>
     new Promise<Input[]>((resolve, reject) => {
       const from = inputs.length
-      const late = setTimeout(() => reject(new Error(`only ${inputs.length - from} of ${count} inputs came`)), 10000)
+      const late = setTimeout(() => reject(new Error(`only ${inputs.length - from} of ${count} inputs came`)), 10000 * patience)
       news = () => {
         if (inputs.length < from + count) return
         clearTimeout(late)

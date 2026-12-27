@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import type { Page } from "playwright-core"
 import type { View } from "../../../src/sim/simulation.ts"
-import { gameUrl, playing, watch } from "../browser.ts"
+import { gameUrl, patience, playing, watch } from "../browser.ts"
 import { guest, prove, said } from "./harness.ts"
 
 const notice = (page: Page) => page.locator('[role="status"]', { hasText: /until you close this tab/i })
@@ -19,7 +19,7 @@ for (const fails of [true, false]) {
     send(said.frame(2, "cleared"))
     await page.waitForSelector(".win")
     const check = async () => {
-      if (fails) await notice(page).waitFor({ timeout: 3000 })
+      if (fails) await notice(page).waitFor({ timeout: 3000 * patience })
       else assert.equal(await page.locator(".save-notice").count(), 0)
     }
     await check()
@@ -46,7 +46,7 @@ prove("the menu warns in Italian on the first failed save and clears the warning
     }
   })
   await page.locator("[data-hardcore]").click()
-  await warning.waitFor({ timeout: 3000 })
+  await warning.waitFor({ timeout: 3000 * patience })
   await page.locator("[data-hardcore]").click()
   assert.equal(await warning.count(), 0)
 })
@@ -78,9 +78,9 @@ for (const lab of [true, false]) {
       }
       game.burn()
       return false
-    }, lab, { timeout: 60000 })
+    }, lab, { timeout: 60000 * patience })
     await page.waitForSelector(lab ? ".lab-finish" : ".lose")
-    await page.locator('[role="status"]', { hasText: /finché non chiudi questa scheda/i }).waitFor({ timeout: 3000 })
+    await page.locator('[role="status"]', { hasText: /finché non chiudi questa scheda/i }).waitFor({ timeout: 3000 * patience })
     assert.ok(await page.locator(".actions").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
   })
 }

@@ -41,8 +41,10 @@ jobs:
       # The system libraries are installed every time; the browser only when the cache did not have it.
       - name: Install the browser
         run: pnpm exec playwright-core install --with-deps --only-shell chromium
+      # Nine to thirteen minutes on a hosted runner, which draws without a GPU: locally it takes two or three.
+      # QA_PATIENCE lets every wait of the check last that many times longer than on a desk.
       - name: Check the behaviour in a browser
-        timeout-minutes: 10
+        timeout-minutes: 25
         run: |
           CHROMIUM_PATH=$(ls ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell)
           export CHROMIUM_PATH
@@ -50,6 +52,7 @@ jobs:
         env:
           HEADLESS: 1
           RENDERER: canvas
+          QA_PATIENCE: 3
       - run: pnpm build
       - name: Bundle the Worker
         run: pnpm exec wrangler deploy --dry-run --outdir .wrangler/dry-run
