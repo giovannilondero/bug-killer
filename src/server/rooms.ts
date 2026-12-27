@@ -9,7 +9,7 @@ import type { Locale } from "../content/i18n.ts"
 import { bonusLevels, endlessIn, endlessLevel, levelIds, levels } from "../content/levels.ts"
 import type { Level, LevelId } from "../content/levels.ts"
 import { cleanName, readClientMessage } from "../net/protocol.ts"
-import type { ErrorCode, Member, RoomInfo, ServerMessage } from "../net/protocol.ts"
+import type { ErrorCode, Member, NetView, RoomInfo, ServerMessage } from "../net/protocol.ts"
 import { DT, PARTY } from "../sim/constants.ts"
 import type { ChatValue, FxValue, InputValue } from "../sim/schema.ts"
 import { createSimulation, idleInput } from "../sim/simulation.ts"
@@ -66,6 +66,8 @@ interface Room {
   host: number
   seats: Array<Seat>
   sim: Simulation | null
+  /** What the run is played on: between runs the host may already have picked something else for the next. */
+  played: { readonly level: LevelId; readonly arena: ArenaId }
   /** Each seat's latest input; a dash, bomb or Breakpoint is kept until a step uses it. */
   inputs: Array<InputValue>
   fx: Array<FxValue>
@@ -190,12 +192,15 @@ export const makeRooms = (options: RoomsOptions = {}) => {
     announce(room)
   }
 
+  const started = (room: Room, seat: Seat): ServerMessage => ({ t: "started", ...room.played, locale: room.locale, you: seat.slot })
+
   const start = (room: Room, level: LevelId, hardcore: boolean, arena: ArenaId) => {
     // Whoever left between runs does not get a seat in the next one.
     room.seats = room.seats.filter((seat) => seat.peer !== null)
     room.level = level
     room.hardcore = hardcore
     room.arena = arena
+    room.played = { level, arena }
     const party = room.seats.map((seat) => ({ slot: seat.slot, name: seat.name, color: colorOf(seat.slot) }))
     room.inputs = []
     for (const seat of room.seats) {
@@ -220,14 +225,20 @@ export const makeRooms = (options: RoomsOptions = {}) => {
     room.sim = made.value
     room.pending = 0
     room.steps = 0
-    broadcast(room, (seat) => ({ t: "started", level, arena, locale: room.locale, you: seat.slot }))
+    broadcast(room, (seat) => started(room, seat))
     announce(room)
     sendFrame(room)
   }
 
+  /** The world as it travels: the level goes as its id, in `started`. */
+  const netView = (sim: Simulation): NetView => {
+    const { level: _level, ...view } = sim.view()
+    return view
+  }
+
   const sendFrame = (room: Room) => {
     if (!room.sim) return
-    const { level: _level, ...view } = room.sim.view()
+    const view = netView(room.sim)
     const fx = room.fx
     const chat = room.chat
     room.fx = []
@@ -255,6 +266,7 @@ export const makeRooms = (options: RoomsOptions = {}) => {
           host: 0,
           seats: [],
           sim: null,
+          played: { level: message.level, arena: message.arena ?? "normal" },
           inputs: [],
           fx: [],
           chat: [],
@@ -282,8 +294,10 @@ export const makeRooms = (options: RoomsOptions = {}) => {
           if (at) leave(peer)
           seatPeer(room, namesake, peer)
           announce(room)
-          if (running) {
-            peer.send({ t: "started", level: room.level, arena: room.arena, locale: room.locale, you: namesake.slot })
+          if (room.sim) {
+            peer.send(started(room, namesake))
+            // The run ended without them and no more frames are coming: the last one says how it went.
+            if (!running) peer.send({ t: "frame", step: room.steps, ack: namesake.ack, view: netView(room.sim), fx: [], chat: [] })
           }
           return
         }

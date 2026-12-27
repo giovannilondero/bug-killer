@@ -466,3 +466,87 @@ test("when everyone drops and comes back, whoever is first is the one host", () 
     assert.equal(first!.last("room")?.room.state, "playing")
   }
 })
+
+/** What a browser coming back to a run that is over is told, in order: the final frame, and nothing it missed. */
+const assertFinal = (who: ReturnType<typeof browser>, phase: "dead" | "cleared", slot: number) => {
+  assert.deepEqual(who.inbox.map((m) => m.t), ["room", "started", "frame"])
+  assert.equal(who.last("room")?.room.state, "lobby")
+  assert.equal(who.last("started")?.you, slot)
+  const frame = who.last("frame")!
+  assert.equal(frame.view.run.phase, phase)
+  assert.ok(!("level" in frame.view))
+  assert.equal(frame.ack, -1, "a new connection numbers its inputs from scratch")
+  assert.deepEqual([frame.fx, frame.chat], [[], []])
+}
+
+test("whoever comes back after the team burned out gets the final frame, and only they do", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  burnOut()
+  const seen = ada.inbox.length
+  const returned = back("Bob")
+  assertFinal(returned, "dead", 1)
+  assert.equal(returned.last("frame")!.step, ada.last("frame")!.step)
+  assert.deepEqual(ada.inbox.slice(seen).map((m) => m.t), ["room"], "Ada only hears that Bob is back")
+})
+
+test("a run that is over is told as it was played, not as the host has set up the next one", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  burnOut()
+  send(rooms, ada, { t: "settings", level: "endless", arena: "small" })
+  const returned = back("Bob")
+  assert.equal(returned.last("room")?.room.level, "endless", "the lobby shows the next one")
+  assert.equal(returned.last("started")?.level, "glacier")
+  assert.equal(returned.last("started")?.arena, "normal")
+})
+
+type Frame = Extract<ServerMessage, { t: "frame" }>
+
+/** Kites the nearest bug and shoots it. */
+const autopilot = (view: Frame["view"], slot: number) => {
+  const me = view.players.find((p) => p.slot === slot)!.position
+  const away = (at: { x: number; y: number }) => Math.hypot(at.x - me.x, at.y - me.y)
+  const nearest = [...view.bugs, ...view.bosses].map((t) => t.position).sort((a, b) => away(a) - away(b))[0]
+  if (!nearest) return { move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, fire: false, dash: false, bomb: false, breakpoint: false }
+  const far = away(nearest) || 1
+  const [x, y] = [(me.x - nearest.x) / far, (me.y - nearest.y) / far]
+  const back = far < 220 ? 1 : -0.4
+  return { move: { x: x * back - y * 0.6, y: y * back + x * 0.6 }, aim: nearest, fire: true, dash: far < 60, bomb: view.bugs.length > 12, breakpoint: false }
+}
+
+test("a sprint the team cleared while a teammate was away reaches them when they come back", () => {
+  const rooms = makeRooms({ random: seeded() })
+  const party = [browser(), browser(), browser()]
+  const [ada, , cara] = party as [ReturnType<typeof browser>, ReturnType<typeof browser>, ReturnType<typeof browser>]
+  send(rooms, ada, { t: "create", name: "Ada", level: "glacier", locale: "en" })
+  const code = ada.last("room")!.room.code
+  for (const [i, who] of party.slice(1).entries()) send(rooms, who, { t: "join", code, name: ["Bob", "Cara"][i] })
+  send(rooms, ada, { t: "start" })
+  let away = false
+  for (let i = 0; i < 60 * 120 && rooms.room(code)?.state === "playing"; i++) {
+    const { view } = ada.last("frame")!
+    if (!away && view.run.phase === "boss") {
+      rooms.leave(cara.peer)
+      away = true
+    }
+    for (const [slot, who] of party.entries()) send(rooms, who, { t: "input", input: autopilot(view, slot) })
+    rooms.advance(1 / 60)
+  }
+  assert.ok(away, "Cara missed the boss")
+  assert.equal(ada.last("frame")!.view.run.phase, "cleared", "three autopilots win Glacier")
+  const returned = browser()
+  send(rooms, returned, { t: "join", code, name: "Cara" })
+  assertFinal(returned, "cleared", 2)
+  assert.equal(returned.last("frame")!.view.run.score, ada.last("frame")!.view.run.score)
+})
+
+test("whoever comes back mid-run is told of the run, and gets the next frame with everyone", () => {
+  const { rooms, bob, back } = duo()
+  rooms.leave(bob.peer)
+  rooms.advance(1 / 30)
+  const returned = back("Bob")
+  assert.deepEqual(returned.inbox.map((m) => m.t), ["room", "started"])
+  rooms.advance(1 / 30)
+  assert.equal(returned.last("frame")?.view.run.phase, "waves")
+})
