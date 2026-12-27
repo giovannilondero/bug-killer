@@ -18,6 +18,7 @@ import { interpolateView } from "./host/interpolate.ts"
 import { makeInput, typing } from "./host/input.ts"
 import { formatNumber, locale, setLocale, t } from "./host/language.ts"
 import { connect, makeFrames } from "./host/net.ts"
+import { makeOutcome } from "./host/outcome.ts"
 import { makeOwnShots } from "./host/own-shots.ts"
 import { palettes } from "./host/palette.ts"
 import { makePrediction } from "./host/predict.ts"
@@ -35,10 +36,13 @@ import type { Progress, RunResult } from "./progress.ts"
 import { minionPrefixes } from "./sim/bosses.ts"
 import { STEP } from "./sim/constants.ts"
 import { makePickup } from "./sim/drafts.ts"
+import { matches } from "./sim/matches.ts"
+import { BossWrite, BugWrite, PlayerWrite } from "./sim/queries.ts"
 import { Game, Pickup } from "./sim/schema.ts"
 import type { FxValue, InputValue, Phase, PickupKind } from "./sim/schema.ts"
 import { createSimulation, idleInput } from "./sim/simulation.ts"
 import type { View } from "./sim/simulation.ts"
+import { applyStatus } from "./sim/statuses.ts"
 import "@fontsource/oxanium/latin-800.css"
 import "@fontsource/oxanium/latin-600.css"
 import "@fontsource/barlow/latin-500.css"
@@ -816,6 +820,7 @@ const startLevel = (index: number, practice = false) => {
   }
   renderer.resetEffects()
   sim = created.value
+  outcome.reset()
   previousTick = null
   currentTick = sim.view()
   view = currentTick
@@ -962,10 +967,24 @@ const releaseNotes = (v: View) => {
 const markdownNotes = (v: View) =>
   [`## Release notes — ${v.level.name}`, "", ...v.run.fixed.filter(noteworthy).map((f) => `- **${f.key}**${f.type === "bug" ? "" : ` _${t().ticketTypes[f.type].label}_`} ${f.summary}`), ...(v.run.subtasks ? ["", t().notes.subtasks(v.run.subtasks)] : [])].join("\n")
 
+/**
+ * What a solo run won, decided and kept on the tick it ended: the results come seconds later, and the player
+ * may pause, leave or start again before them. Together, the server's frame credits a clear and nothing sets a record.
+ */
+const outcome = makeOutcome((v: View) => {
+  if (v.level.practice) return { record: false, lab: finishLab(v) }
+  const result = { score: v.run.score, solo: true, hardcore: v.hardcore }
+  if (v.run.phase === "cleared") creditClear(v.level, levelIndex, result)
+  if (!v.level.endless) return { record: false, lab: null }
+  // Endless only ends in defeat, so this is where its best score is kept.
+  // A record is one against what this browser holds, whichever tab set it.
+  const ended = endEndless(mergeProgress(readProgress(), progress), { ...result, arena: endlessArenaOf(v.level) })
+  if (ended.record) progress = writeProgress(ended.progress)
+  return { record: ended.record, lab: null }
+})
+
 const showCleared = (v: View) => {
   setMode("over")
-  // A sprint cleared together unlocks the next one here too; best scores stay solo. A bonus level unlocks nothing.
-  creditClear(v.level, levelIndex, { score: v.run.score, solo: !remote, hardcore: v.hardcore })
   const last = levelIndex === levels.length - 1
   const next = !last && !v.level.bonus
   show(html`
@@ -1002,11 +1021,10 @@ const bossReport = (v: View) => {
   </div>`
 }
 
-const showLabResult = (v: View) => {
+const showLabResult = (v: View, { time, record, best }: ReturnType<typeof finishLab>) => {
   setMode("over")
   const s = t().lab
   const won = v.run.phase === "cleared"
-  const { time, record, best } = finishLab(v)
   const title = won ? v.run.hitsTaken ? s.success : s.flawless : s.failed
   show(html`<div class="panel lab-result" style="--accent:${v.level.boss.color}">
     <div class="lab-key">BOSS LAB · ${v.level.boss.key}${v.hardcore ? " · ☠ " + t().hardcore.name : ""}</div>
@@ -1029,15 +1047,8 @@ const showLabResult = (v: View) => {
   bindActions()
 }
 
-const showDead = (v: View) => {
+const showDead = (v: View, record: boolean) => {
   setMode("over")
-  // Endless only ends here, so this is where its best score is kept.
-  // A record is one against what this browser holds, whichever tab set it.
-  const ended = v.level.endless !== undefined ? endEndless(mergeProgress(readProgress(), progress), { score: v.run.score, solo: !remote, hardcore: v.hardcore, arena: endlessArenaOf(v.level) }) : undefined
-  const record = ended?.record ?? false
-  if (ended && record) {
-    progress = writeProgress(ended.progress)
-  }
   const summary = v.level.endless
     ? html`${escape(t().dead.endless(v.run.wave, v.run.loop))}${record ? html` <b>${t().dead.record}</b>` : ""}`
     : v.bosses.length ? "" : html`${t().dead.stillOpen} <b>${ticketsOf(v.level) - Math.min(ticketsOf(v.level), v.run.nextBug) + v.bugs.length}</b>`
@@ -1098,13 +1109,16 @@ const bindActions = () => {
         case "reload":
           location.reload()
           break
-        case "copy":
-          if (view) {
-            void navigator.clipboard.writeText(markdownNotes(view)).then(() => {
+        case "copy": {
+          // The notes on the screen: a solo run's are those it ended with.
+          const shown = (remote ? null : outcome.ended()?.view) ?? view
+          if (shown) {
+            void navigator.clipboard.writeText(markdownNotes(shown)).then(() => {
               button.textContent = t().cleared.copied
             })
           }
           break
+        }
       }
     })
   )
@@ -1168,6 +1182,7 @@ const loop = FixedLoop.start({
     if (result.ok) {
       previousTick = currentTick
       currentTick = sim.view()
+      outcome.see(currentTick)
     }
     return result
   },
@@ -1210,9 +1225,12 @@ const loop = FixedLoop.start({
       }
     }
     if (mode === "playing" && (phase === "dead" || phase === "cleared") && performance.now() - phaseShownAt > (view.level.practice ? 650 : phase === "dead" ? 1400 : 2600)) {
-      if (view.level.practice) showLabResult(view)
-      else if (phase === "dead") showDead(view)
-      else showCleared(view)
+      // A solo run is shown as it ended, not as it went on; together, the server stops at the end.
+      const end = remote ? null : outcome.ended()
+      const last = end?.view ?? view
+      if (end?.decided.lab) showLabResult(last, end.decided.lab)
+      else if (phase === "dead") showDead(last, end?.decided.record ?? false)
+      else showCleared(last)
     }
     if (mode === "playing" && touchMode()) touch.update(view)
     chat.update(view.missions, view.calls)
@@ -1240,8 +1258,25 @@ if (import.meta.env.DEV) {
     const ran = sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred()))
     if (!ran.ok) console.error(ran.error)
   }
+  // For scripted checks, which cannot play a whole run: they only take health away, and the simulation's own rules do
+  // the rest. `burn()` leaves every bug and boss in a solo run a breath from fixed and on fire, `faint()` the developer at zero sanity.
+  const burn = () => {
+    const Burn = Game.System("Dev/Burn", { queries: { bugs: BugWrite, bosses: BossWrite } }, ({ queries }) => {
+      for (const { data } of matches(queries.bugs, BugWrite)) data.bug.update((bug) => ({ ...bug, hp: 0.01, statuses: applyStatus(bug.statuses, "burn", 0) }))
+      for (const { data } of matches(queries.bosses, BossWrite)) data.boss.update((boss) => ({ ...boss, hp: 0.01, shield: 0, statuses: applyStatus(boss.statuses, "burn", 0) }))
+    })
+    const ran = sim?.runtime.tick(Game.Schedule(Burn))
+    if (ran && !ran.ok) console.error(ran.error)
+  }
+  const faint = () => {
+    const Faint = Game.System("Dev/Faint", { queries: { player: PlayerWrite } }, ({ queries }) => {
+      for (const { data } of matches(queries.player, PlayerWrite)) data.player.update((player) => ({ ...player, hp: 0 }))
+    })
+    const ran = sim?.runtime.tick(Game.Schedule(Faint))
+    if (ran && !ran.ok) console.error(ran.error)
+  }
   Object.assign(window, {
-    __bugKiller: { view: () => view, camera: renderer.camera, drop }
+    __bugKiller: { view: () => view, camera: renderer.camera, drop, burn, faint }
   })
 }
 
