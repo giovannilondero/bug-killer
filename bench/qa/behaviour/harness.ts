@@ -1,5 +1,5 @@
 // What the behaviour cases share: the run server played by the script (`routeWebSocket`), a guest page joined to
-// its run, and what the page stored. A case file calls `prove` at its top level; `bench/qa/behaviour.ts` runs them.
+// its run, what the page shows and what it stored. A case file calls `prove` at its top level; `bench/qa/behaviour.ts` runs them.
 import assert from "node:assert/strict"
 import type { BrowserContext, Page, WebSocketRoute } from "playwright-core"
 import { levels } from "../../../src/content/levels.ts"
@@ -60,7 +60,7 @@ export const guest = async (context: BrowserContext, name: string) => {
   const start = async () => {
     send(said.started, said.room("playing"), said.frame(0, "waves"))
     await page.waitForSelector('body[data-mode="playing"]')
-    await page.waitForFunction(() => (Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()?.run.phase === "waves")
+    await reached(page, "waves")
   }
   return { page, send, start, hang: () => route!.close() }
 }
@@ -68,12 +68,46 @@ export const guest = async (context: BrowserContext, name: string) => {
 export const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null") as { unlocked?: number; best?: Record<string, number>; badges?: string[] } | null, STORED)
 export const me = (page: Page) => page.evaluate(() => (Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()!.player!)
 
-export interface Case {
+/** The screen draws a frame in this phase: everything the server said up to that frame has been heard. */
+export const reached = async (page: Page, phase: Phase): Promise<void> => {
+  await page.waitForFunction((wanted) => (Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()?.run.phase === wanted, phase)
+}
+
+/** The run's own clock, in seconds: it stands still on a briefing and on a solo pause. */
+export const clock = (page: Page) => page.evaluate(() => (Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()!.run.time)
+
+/**
+ * The developer as soon as the run has gone on for a few steps past `time`: whatever was pressed before has had its
+ * effect. Read in the page at that very moment, before a dash can cool down: start waiting before the key that lets
+ * the run go on (`Promise.all`).
+ */
+export const playedOn = async (page: Page, time: number) => {
+  const player = await page.waitForFunction((from) => {
+    const view = (Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()
+    return view?.player && view.run.time > from + 0.1 ? structuredClone(view.player) : null
+  }, time)
+  return (await player.jsonValue())!
+}
+
+/** Clicks the briefing until the run begins: it ignores clicks at first, in case they are the second half of a double click on Play. */
+export const begin = async (page: Page): Promise<void> => {
+  await page.waitForSelector(".intro")
+  while (await page.evaluate(() => document.body.dataset.mode === "intro")) await page.locator(".intro").click()
+  await page.waitForSelector('body[data-mode="playing"]')
+}
+
+export interface Expectations {
+  /** Errors the page may log because of what the case does to it, matched against `<page name>: …` or `<page name> console: …`. Any other error fails the case. */
+  readonly expects?: ReadonlyArray<RegExp>
+  /** How long the case may take before it fails; a minute unless said otherwise. */
+  readonly seconds?: number
+}
+export interface Case extends Expectations {
   readonly name: string
   readonly body: (context: BrowserContext) => Promise<void>
 }
 export const cases: Array<Case> = []
 /** Each case on its own, in a browser context of its own, so that one that fails does not hide the others. */
-export const prove = (name: string, body: (context: BrowserContext) => Promise<void>): void => {
-  cases.push({ name, body })
+export const prove = (name: string, body: (context: BrowserContext) => Promise<void>, expectations: Expectations = {}): void => {
+  cases.push({ ...expectations, name, body })
 }
