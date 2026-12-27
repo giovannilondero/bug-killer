@@ -41,8 +41,9 @@ jobs:
       # The system libraries are installed every time; the browser only when the cache did not have it.
       - name: Install the browser
         run: pnpm exec playwright-core install --with-deps --only-shell chromium
+      # Nine to ten minutes on a hosted runner, which draws without a GPU: locally it takes two or three.
       - name: Check the behaviour in a browser
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           CHROMIUM_PATH=$(ls ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell)
           export CHROMIUM_PATH
