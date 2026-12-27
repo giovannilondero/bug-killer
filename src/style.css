@@ -193,6 +193,18 @@ code { font-family: var(--mono); color: #ffd84a; }
 .panel h2.win { color: #58e6a0; }
 .panel h2.lose { color: #ff4d6d; }
 .panel p { color: var(--muted); line-height: 1.5; }
+/* A save that lasts only for this tab, by the result or the choice of sprint. */
+.save-notice {
+  min-height: 31px;
+  margin: 10px 0;
+  padding: 5px 10px;
+  border-left: 3px solid var(--flame);
+  background: #ffac4810;
+  color: #ffcf89;
+  font: 500 15px/1.35 var(--sans);
+}
+.hangar .save-notice { margin-bottom: 0; }
+
 .panel pre { font: 12px var(--mono); white-space: pre-wrap; color: #ffb3c0; max-height: 240px; overflow: auto; }
 
 .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 20px 0; }
@@ -565,6 +577,10 @@ body.touch .text { min-width: 0; margin: 0; font-size: 11px; white-space: nowrap
   .languages { margin-top: 8px; }
   .intro-name { font-size: 40px; }
   .panel { padding: 16px; }
+  .panel:has(.save-notice) > p { margin-block: 8px; }
+  .save-notice ~ .stats { margin-block: 10px; }
+  .save-notice ~ .actions { margin-top: 10px; }
+  .save-notice ~ .stats div { padding-block: 6px; }
 }
 
 @media (max-width: 760px) {

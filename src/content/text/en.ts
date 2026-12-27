@@ -248,6 +248,7 @@ export const en: Strings = {
     combo: (progress, goal) => `⚡ best combo ${progress}/${goal}`,
     killCount: (progress, goal) => `🐞 ${progress}/${goal} bugs closed`
   },
+  saveNotice: "You can keep playing. New progress lasts only until you close this tab.",
   menu: {
     play: "Play",
     subtitle: "The backlog won't close itself.",

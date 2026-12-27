@@ -136,6 +136,7 @@ export interface Strings {
     readonly combo: (progress: number, goal: number) => string
     readonly killCount: (progress: number, goal: number) => string
   }
+  readonly saveNotice: string
   readonly menu: {
     readonly play: string
     readonly subtitle: string

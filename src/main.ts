@@ -27,7 +27,7 @@ import { bindSettings, settingsButton } from "./host/settings.ts"
 import { finishLab, remainingHealth, stopwatch } from "./host/lab.ts"
 import { bindArchive } from "./host/archive.ts"
 import { createRenderer } from "./host/renderer.ts"
-import { read, readStored, write } from "./host/storage.ts"
+import { read, readStored, savingFails, write } from "./host/storage.ts"
 import { makeTouchControls, onTouchMode, touchMode } from "./host/touch.ts"
 import { codePattern, NAME_MAX } from "./net/protocol.ts"
 import type { ErrorCode, RoomInfo, ServerMessage } from "./net/protocol.ts"
@@ -288,11 +288,18 @@ const html = (strings: TemplateStringsArray, ...values: Array<unknown>) =>
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
+const saveNotice = () => savingFails() ? html`<div class="save-notice" role="status"></div>` : ""
+
 const show = (content: string, className = "") => {
   overlay.className = `overlay ${className}`
   overlay.innerHTML = content
   overlay.hidden = false
   bindSettings(overlay, audio, toggleMute)
+  // Let assistive technology find the live region before giving it the news.
+  const notice = overlay.querySelector(".save-notice")
+  if (notice) requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (notice.isConnected) notice.textContent = t().saveNotice
+  }))
 }
 const hide = () => {
   overlay.hidden = true
@@ -306,6 +313,8 @@ const coverModes = ["campaign", "endless", "bonus"] as const
 let coverMode: typeof coverModes[number] = "campaign"
 const bossPortrait = (i: number) => html`<span class="portrait" aria-hidden="true" style="--boss:${i * 100 / 7}%"></span>`
 const showTitle = (archiveIndex?: number) => {
+  // Leave is at the foot of the results. Open the menu at the top even after a long scroll.
+  if (mode !== "menu") overlay.scrollTop = 0
   setMode("menu")
   chatRoot.hidden = true
   // Another tab may have gone further: the whole menu is drawn from what the two won between them.
@@ -389,6 +398,7 @@ const showTitle = (archiveIndex?: number) => {
       </div>
       </header>
       <main class="hangar">
+        ${saveNotice()}
         <div class="mode-bar">
           <div class="modes" role="group" aria-label="${t().menu.extras}">
             ${coverModes.map((m, i) => html`<button data-mode-tab="${m}" aria-pressed="${m === coverMode}">${modeNames[i]}</button>`).join("")}
@@ -1104,6 +1114,7 @@ const showCleared = (v: View) => {
           <p>${t().cleared.allBody}</p>
           <div class="final-msg"><span class="avatar" style="background:${clients.ugo.color}">${clients.ugo.name[0]}</span><div><b style="color:${clients.ugo.color}">Ugo</b><p>${t().cleared.ugoFinal}</p></div></div>`
         : html`<h2 class="win">${t().cleared.title}</h2><p>${escape(t().cleared.body(v.level.name))}</p>`}
+      ${saveNotice()}
       ${stats(v)}
       ${releaseNotes(v)}
       ${remote
@@ -1143,6 +1154,7 @@ const showLabResult = (v: View, { time, record, best }: ReturnType<typeof finish
       <strong>${stopwatch(time)}</strong>
       <span>${record ? s.record : s.best + " · " + stopwatch(best!)}</span>
     </div></div>` : bossReport(v)}
+    ${record ? saveNotice() : ""}
     <div class="stats">
       <div><b>${won ? v.player!.hp + "/" + v.player!.maxHp : stopwatch(time)}</b><span>${won ? t().hud.sanity : s.time}</span></div>
       <div><b>${catchCount(v)}</b><span>${s.catches}</span></div>
@@ -1166,6 +1178,7 @@ const showDead = (v: View, record: boolean) => {
     <div class="panel">
       <h2 class="lose">💀 ${t().dead.lines[Math.floor(Math.random() * t().dead.lines.length)]}</h2>
       ${summary ? html`<p>${summary}</p>` : ""}
+      ${record ? saveNotice() : ""}
       ${bossReport(v)}
       ${stats(v)}
       ${remote
