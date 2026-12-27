@@ -63,15 +63,19 @@ export type ClientMessage =
   /**
    * One input per step, oldest first; `seq` numbers the last, the ones before
    * it count down. A page loaded before steps were numbered sends one `input`
-   * and no `seq`.
+   * and no `seq`. `run`: the run they were taken in, as `started` numbered it,
+   * so that what was sent late in one run is not played in the next; a page
+   * from before runs were numbered leaves it out, and its inputs are the
+   * current run's.
    */
-  | { readonly t: "input"; readonly inputs: ReadonlyArray<InputValue>; readonly seq?: number }
+  | { readonly t: "input"; readonly inputs: ReadonlyArray<InputValue>; readonly seq?: number; readonly run?: number }
   | { readonly t: "leave" }
   | { readonly t: "ping" }
 
 export type ServerMessage =
   | { readonly t: "room"; readonly room: RoomInfo; readonly you: number }
-  | { readonly t: "started"; readonly level: LevelId; readonly arena: ArenaId; readonly locale: Locale; readonly you: number }
+  /** `run`: which of the room's runs this is, counted from 1; a server from before runs were numbered leaves it out. */
+  | { readonly t: "started"; readonly level: LevelId; readonly arena: ArenaId; readonly locale: Locale; readonly you: number; readonly run?: number }
   /**
    * `step`: the server steps the run had taken, its clock; the browser places the frame on it, not on when it arrived.
    * `ack`: the `seq` of this browser's last input the server has stepped, -1 before any.
@@ -102,6 +106,9 @@ const finite = (value: unknown, limit: number): number =>
 
 /** An optional flag: absent, or a real boolean. */
 const isFlag = (value: unknown): value is boolean | undefined => value === undefined || typeof value === "boolean"
+
+/** An optional run number: absent, or a count from 1. */
+const isRun = (value: unknown): value is number | undefined => value === undefined || (typeof value === "number" && Number.isSafeInteger(value) && value >= 1)
 
 /** An optional Endless arena: absent, or one Endless offers. */
 const isArena = (value: unknown): value is ArenaId | undefined => value === undefined || isEndlessArena(value)
@@ -161,6 +168,8 @@ export const readClientMessage = (raw: string, isLevel: (id: unknown) => id is L
         ...(data.arena === undefined ? {} : { arena: data.arena })
       }
     case "input": {
+      if (!isRun(data.run)) return null
+      const run = data.run === undefined ? {} : { run: data.run }
       if (data.inputs === undefined) {
         const input = readInput(data.input)
         return input && { t: "input", inputs: [input] }
@@ -174,7 +183,7 @@ export const readClientMessage = (raw: string, isLevel: (id: unknown) => id is L
         if (!input) return null
         inputs.push(input)
       }
-      return { t: "input", inputs, seq }
+      return { t: "input", inputs, seq, ...run }
     }
     case "leave":
       return { t: "leave" }
