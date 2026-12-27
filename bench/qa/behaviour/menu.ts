@@ -60,3 +60,42 @@ prove("?tutti opens everything for the session, and a win saves only what was wo
   assert.equal(await page.locator(".intro-name").textContent(), levels.at(-1)!.name)
   assert.deepEqual(await stored(page), { unlocked: 2, best: {} })
 })
+
+prove("the menu agrees with itself when another tab has gone further", async (context) => {
+  const page = watch(await context.newPage(), "menu tab")
+  await page.goto(gameUrl("lang=en"))
+  await page.waitForSelector("[data-play]")
+  assert.equal(await page.locator(".stage:enabled").count(), 1)
+  const other = watch(await context.newPage(), "further tab")
+  await other.goto(gameUrl("lang=en"))
+  await other.waitForSelector("[data-play]")
+  await other.evaluate((key) => localStorage.setItem(key, JSON.stringify({ unlocked: 5, best: { glacier: 9000 }, badges: ["sidequests"] })), STORED)
+  await other.close()
+
+  await page.locator("[data-hardcore]").click()
+  await page.waitForSelector('[data-hardcore][aria-pressed="true"]')
+  assert.deepEqual({
+    open: await page.locator(".stage:enabled").count(),
+    done: await page.locator(".stage .complete").count(),
+    badges: await page.locator(".stage .hardcore-badge").count(),
+    next: await page.locator(".stage.next:enabled").getAttribute("data-level", { timeout: 1000 }).catch(() => "locked"),
+    play: (await page.locator("[data-play]").innerText()).toLowerCase()
+  }, { open: 5, done: 4, badges: 1, next: "4", play: `play · ${levels[4]!.sprint}`.toLowerCase() })
+  await page.locator("[data-play]").click()
+  await page.waitForSelector(".intro")
+  assert.equal(await page.locator(".intro-name").textContent(), levels[4]!.name)
+})
+
+prove("a level that is still locked does not start, whatever the card says", async (context) => {
+  const page = watch(await context.newPage(), "locked")
+  await page.goto(gameUrl("lang=en"))
+  await page.waitForSelector("[data-play]")
+  for (const card of ['.stage[data-level="4"]', ".level.bonus"]) {
+    await page.locator(card).first().evaluate((el) => {
+      const button = el as HTMLButtonElement
+      button.disabled = false
+      button.click()
+    })
+    assert.equal(await page.evaluate(() => document.body.dataset.mode), "menu", card)
+  }
+})

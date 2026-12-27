@@ -290,7 +290,9 @@ const bossPortrait = (i: number) => html`<span class="portrait" aria-hidden="tru
 const showTitle = (archiveIndex?: number) => {
   setMode("menu")
   chatRoot.hidden = true
-  const cleared = sprintsCleared(readProgress())
+  // Another tab may have gone further: the whole menu is drawn from what the two won between them.
+  progress = mergeProgress(readProgress(), progress)
+  const cleared = sprintsCleared(progress)
   const next = Math.min(cleared, levels.length - 1)
   const cards = levels.map((level, i) => {
     const locked = !sprintUnlocked(unlockedHere(), i)
@@ -493,10 +495,14 @@ const showTitle = (archiveIndex?: number) => {
 const loadName = () => read("bugkiller:name") ?? ""
 const saveName = (name: string) => write("bugkiller:name", name)
 
+/** Whether a level of `playable` is open here: Endless always is. */
+const canPlay = (level: Level, index: number): boolean =>
+  level.endless !== undefined || (level.bonus ? bonusUnlocked(unlockedHere(), level) : sprintUnlocked(unlockedHere(), index))
+
 /** The sprints and bonus levels this browser has unlocked, and endless: what a host may pick. */
 const levelOptions = (selected: LevelId) =>
   playable
-    .filter((level, i) => level.endless !== undefined || (level.bonus ? bonusUnlocked(unlockedHere(), level) : sprintUnlocked(unlockedHere(), i)))
+    .filter(canPlay)
     .map((level) => html`<option value="${level.id}" ${level.id === selected ? "selected" : ""}>${level.endless ? "∞" : level.bonus ? "★" : escape(level.sprint)} · ${escape(level.name)}</option>`)
     .join("")
 
@@ -785,8 +791,9 @@ const fillOverActions = () => {
 }
 
 const startLevel = (index: number, practice = false) => {
-  if (practice && !sprintUnlocked(unlockedHere(), index)) return showTitle()
-  const chosen = practice ? bossLab(index) : playable[index]
+  const picked = playable[index]
+  if (!picked || !canPlay(picked, index)) return showTitle()
+  const chosen = practice ? bossLab(index) : picked
   if (!chosen) return showTitle()
   // Endless is played in the arena picked in the menu.
   const level = chosen.endless ? endlessIn(pickedArena()) : chosen
