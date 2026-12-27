@@ -150,12 +150,21 @@ export const makeRooms = (options: RoomsOptions = {}) => {
 
   const sameName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "accent" }) === 0
 
+  /** While anyone is connected the host is one of them: only the host can start the next run. */
+  const keepHost = (room: Room) => {
+    const connected = room.seats.filter((seat) => seat.peer !== null)
+    if (connected.some((seat) => seat.slot === room.host)) return
+    // With nobody there the host stays who it was, until someone comes back.
+    room.host = connected[0]?.slot ?? room.host
+  }
+
   const seatPeer = (room: Room, seat: Seat, peer: Peer) => {
     seat.peer = peer
     // A new connection numbers its inputs from scratch.
     seat.queue = []
     seat.ack = -1
     where.set(peer, { room, slot: seat.slot })
+    keepHost(room)
   }
 
   const leave = (peer: Peer) => {
@@ -173,14 +182,11 @@ export const makeRooms = (options: RoomsOptions = {}) => {
     } else {
       room.seats = room.seats.filter((s) => s !== seat)
     }
-    const connected = room.seats.filter((s) => s.peer !== null)
-    if (connected.length === 0 && !(room.sim && !over(room))) {
+    if (room.seats.every((s) => s.peer === null) && !(room.sim && !over(room))) {
       rooms.delete(room.code)
       return
     }
-    if (room.host === seat.slot) {
-      room.host = (connected[0] ?? room.seats[0])?.slot ?? 0
-    }
+    keepHost(room)
     announce(room)
   }
 

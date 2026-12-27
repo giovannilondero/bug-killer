@@ -396,3 +396,73 @@ test("every seat sees the hit but only its victim receives personal feedback", (
   }
   assert.equal(victims.size, 3)
 })
+
+/** A room with Ada (the host) and Bob, their run just started. */
+const duo = (random = seeded()) => {
+  const rooms = makeRooms({ random })
+  const ada = browser()
+  const bob = browser()
+  send(rooms, ada, { t: "create", name: "Ada", level: "glacier", locale: "en", hardcore: true })
+  const code = ada.last("room")!.room.code
+  send(rooms, bob, { t: "join", code, name: "Bob" })
+  send(rooms, ada, { t: "start" })
+  /** A new browser taking back the seat left by `name`. */
+  const back = (name: string) => {
+    const who = browser()
+    send(rooms, who, { t: "join", code, name })
+    return who
+  }
+  /** Nobody moves: hardcore burns everyone out in a few seconds. */
+  const burnOut = () => {
+    for (let i = 0; i < 60 * 50 && rooms.room(code)?.state === "playing"; i++) rooms.advance(1 / 60)
+    assert.equal(rooms.room(code)?.state, "lobby", "the run ended")
+  }
+  return { rooms, ada, bob, code, back, burnOut }
+}
+
+test("a guest who comes back alone is the host, and can start the next run", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  rooms.leave(ada.peer)
+  const guest = back("Bob")
+  assert.equal(guest.last("room")?.room.host, 1, "the seat that is there, not Ada's empty one")
+  burnOut()
+  send(rooms, guest, { t: "start" })
+  assert.equal(guest.last("error"), undefined)
+  assert.equal(guest.last("room")?.room.state, "playing")
+})
+
+test("a guest who comes back alone after the run ended can start the next one too", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  rooms.leave(ada.peer)
+  burnOut()
+  const guest = back("Bob")
+  assert.equal(guest.last("room")?.room.host, 1)
+  send(rooms, guest, { t: "start" })
+  assert.equal(guest.last("room")?.room.state, "playing")
+})
+
+test("someone new who finds only empty seats after the run is the host", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  rooms.leave(ada.peer)
+  burnOut()
+  assert.equal(back("Carla").last("room")?.room.host, 2)
+})
+
+test("when everyone drops and comes back, whoever is first is the one host", () => {
+  for (const order of [["Ada", "Bob"], ["Bob", "Ada"]]) {
+    const { rooms, ada, bob, back, burnOut } = duo()
+    rooms.leave(ada.peer)
+    rooms.leave(bob.peer)
+    const [first, second] = order.map(back)
+    assert.equal(first!.last("room")?.room.host, first!.last("room")?.you)
+    assert.equal(second!.last("room")?.room.host, first!.last("room")?.you, "everyone is told the same host")
+    burnOut()
+    send(rooms, second!, { t: "start" })
+    assert.equal(second!.last("error")?.code, "notHost")
+    send(rooms, first!, { t: "start" })
+    assert.equal(first!.last("room")?.room.state, "playing")
+  }
+})
