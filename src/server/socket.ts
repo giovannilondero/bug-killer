@@ -21,7 +21,10 @@ export const attachRuns = (http: Server) => {
   const alive = new WeakMap<WebSocket, boolean>()
 
   http.on("upgrade", (request, socket, head) => {
-    const path = new URL(request.url ?? "/", "http://localhost").pathname
+    // A connection cut while it is asking, or left waiting on another path, is only its own end, not the server's.
+    socket.on("error", () => socket.destroy())
+    // None for an address that makes no sense: throwing here would stop the server.
+    const path = URL.parse(request.url ?? "/", "http://localhost")?.pathname
     // Other upgrades (Vite's hot reload) are not ours.
     if (path !== SOCKET_PATH) return
     sockets.handleUpgrade(request, socket, head, (ws) => sockets.emit("connection", ws, request))
