@@ -47,7 +47,11 @@ node bench/qa/behaviour.ts
 node bench/qa/soak.ts
 ```
 
-The behaviour check plays the run server itself: it proves that a sprint cleared together is kept by a guest whatever screen they are on, that two tabs of one browser do not overwrite each other's progress, and that keys pressed on a briefing or a pause are not the run's first moves. The comfort check exercises double clicks and taps, keyboard focus, saved settings and touch inventory. The audio check uses Chromium’s offline audio context at 48 kHz to measure a boss encounter with overlapping weapons, explosions and damage. It checks for silence and clipping. Listen on speakers and headphones to evaluate the balance.
+The behaviour check plays the run server itself: it proves that a sprint cleared together is kept by a guest whatever screen they are on, that two tabs of one browser do not overwrite each other's progress, and that keys pressed on a briefing or a pause are not the run's first moves. `node bench/qa/behaviour.ts` uses the game at `BASE_URL`. `pnpm qa:behaviour` needs nothing running: it adds `--serve`, which starts a dev server on a free port and closes it at the end. CI runs it after `pnpm check`, headless and with Canvas (`HEADLESS=1 RENDERER=canvas pnpm qa:behaviour`).
+
+The cases live in `bench/qa/behaviour/`, one file per subject. Words after the command run only the files and cases whose name contains one of them: `pnpm qa:behaviour presses` runs one file, `pnpm qa:behaviour "paused all through"` one case. A case fails if its page logs an error, or if it takes more than a minute. A case that causes an error on purpose declares it by pattern: `prove(name, body, { expects: [/WebSocket connection .* failed/] })`. Any other error still fails it. Cases wait for what the page shows, such as a phase, the run's clock or a stored value, and never for a fixed time.
+
+The comfort check exercises double clicks and taps, keyboard focus, saved settings and touch inventory. The audio check uses Chromium’s offline audio context at 48 kHz to measure a boss encounter with overlapping weapons, explosions and damage. It checks for silence and clipping. Listen on speakers and headphones to evaluate the balance.
 
 The game check launches each level, exercises touch and a two-browser room and captures the saved scenes. `node bench/fixtures.ts` regenerates those scenes from the autopilot. Compare screenshots against a previous run of the same renderer with `node bench/shots.ts /tmp/new three /tmp/reference`.
 
