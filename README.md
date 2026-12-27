@@ -20,7 +20,7 @@ Open the **Boss archive** in the menu to inspect each unlocked boss and read its
 
 Choose **Boss Lab** in an unlocked entry to duel that boss solo. Each rematch starts with the same seed and gear. There are no waves, calls or missions. The clock stops at the result and the browser saves your fastest win per boss, separately for normal and Hardcore. Practice leaves campaign progress unchanged. Press **R** on the result screen for a rematch. Losing to a campaign boss also gives you a shortcut to practice.
 
-[`?tutti&lang=it`](http://localhost:5199/?tutti&lang=it) unlocks every sprint for this session and selects Italian. Omit `lang=it` to keep your current language.
+[`?tutti&lang=it`](http://localhost:5199/?tutti&lang=it) unlocks every sprint for this session and selects Italian. Only what you win is saved. Omit `lang=it` to keep your current language.
 
 ![Timeout and its hourglass in the boss archive](docs/archive.webp)
 

@@ -139,5 +139,5 @@ export const mergeProgress = (stored: Progress, mine: Progress): Progress => {
   }
 }
 
-/** Every sprint playable, scores untouched: the `?tutti` shortcut for demos and playtests. */
+/** Every sprint playable, scores untouched: the `?tutti` shortcut for demos and playtests. For deciding what can be played, never for saving. */
 export const unlockEverySprint = (progress: Progress): Progress => ({ ...progress, unlocked: Math.max(progress.unlocked, levels.length) })

@@ -78,7 +78,12 @@ const touch = makeTouchControls(touchRoot, {
 })
 touch.setMuted(audio.isMuted())
 const input = makeInput(canvas, renderer, touch, () => view)
+/** What this browser really achieved: what gets saved, and what the menu shows as won. */
 let progress = readProgress()
+/** `?tutti` opens every sprint for this session, for demos and playtests: nothing of it is saved or shown as won. */
+const demo = new URLSearchParams(location.search).has("tutti")
+/** What can be played or picked here: what was won, or everything in a demo. */
+const unlockedHere = (): Progress => (demo ? unlockEverySprint(progress) : progress)
 /** The menu's hardcore toggle: every solo run, and every run this browser hosts, until it is turned off. */
 let hardcore = read("bugkiller:hardcore") === "on"
 const setHardcore = (on: boolean) => {
@@ -95,7 +100,7 @@ const setEndlessArena = (arena: ArenaId) => {
   write("bugkiller:arena", arena)
 }
 /** The picked arena while it is unlocked here, the normal one otherwise. */
-const pickedArena = (): ArenaId => (endlessArenaUnlocked(progress, endlessArena) ? endlessArena : "normal")
+const pickedArena = (): ArenaId => (endlessArenaUnlocked(unlockedHere(), endlessArena) ? endlessArena : "normal")
 /** What a locked arena says: the bonus level that opens it. */
 const arenaLock = (arena: ArenaId) => {
   const by = endlessArenas.find((entry) => entry.id === arena)?.unlockedBy
@@ -104,7 +109,7 @@ const arenaLock = (arena: ArenaId) => {
 /** The arenas a host may pick: those unlocked here. Shown only while Endless is the chosen level. */
 const arenaField = (selected: ArenaId, level: LevelId) => html`
   <label class="field" data-arena-field ${levelById(level).endless ? "" : "hidden"}><span>${t().arena.label}</span><select name="arena">${endlessArenas
-    .filter(({ id }) => endlessArenaUnlocked(progress, id))
+    .filter(({ id }) => endlessArenaUnlocked(unlockedHere(), id))
     .map(({ id }) => html`<option value="${id}" ${id === selected ? "selected" : ""}>${t().arena.names[id]}</option>`)
     .join("")}</select></label>`
 /** Shows the arena field when the level picked next to it is Endless. */
@@ -288,7 +293,7 @@ const showTitle = (archiveIndex?: number) => {
   const cleared = sprintsCleared(readProgress())
   const next = Math.min(cleared, levels.length - 1)
   const cards = levels.map((level, i) => {
-    const locked = !sprintUnlocked(progress, i)
+    const locked = !sprintUnlocked(unlockedHere(), i)
     const best = bestScore(progress, level.id)
     const status = locked ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh
     return html`
@@ -304,7 +309,7 @@ const showTitle = (archiveIndex?: number) => {
     const best = bestScore(progress, level.id)
     return html`<span class="mission-copy"><b>${level.name}</b> ${escape(t().taglines[level.id])}</span>
       <span class="stage-info">${avatars(level.clients)}<span>${t().menu.openBugs(level.bugs.length)}<br/><strong>${level.boss.key}</strong> · ${escape(t().bossConcepts[level.boss.pattern])}</span></span>
-      <span class="stage-record">${!sprintUnlocked(progress, i) ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh}</span>`
+      <span class="stage-record">${!sprintUnlocked(unlockedHere(), i) ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh}</span>`
   }
   // The record of the arena picked and the mode the toggle is on: each combination keeps its own.
   const endlessRecord = endlessBest(progress, { hardcore, arena: pickedArena() })
@@ -320,13 +325,13 @@ const showTitle = (archiveIndex?: number) => {
     <div class="arena-picker" role="group" aria-label="${t().arena.label}">
       <span class="arena-label">∞ ${t().arena.label}</span>
       ${endlessArenas.map(({ id }) => {
-        const locked = !endlessArenaUnlocked(progress, id)
+        const locked = !endlessArenaUnlocked(unlockedHere(), id)
         return html`<button data-arena="${id}" aria-pressed="${id === pickedArena()}" ${locked ? "disabled" : ""}>${t().arena.names[id]}${locked ? html` <span class="arena-locked">${escape(arenaLock(id))}</span>` : ""}</button>`
       }).join("")}
     </div>`
   // Bonus levels: their own group and a tagged, dashed card, so they don't read as one more sprint.
   const bonusCards = bonusLevels.map((level) => {
-    const locked = !bonusUnlocked(progress, level)
+    const locked = !bonusUnlocked(unlockedHere(), level)
     const best = bestScore(progress, level.id)
     return html`
       <button class="level bonus ${locked ? "locked" : ""}" data-level="${playable.indexOf(level)}" ${locked ? "disabled" : ""} style="--accent:${level.theme.accent}">
@@ -400,7 +405,7 @@ const showTitle = (archiveIndex?: number) => {
     startLevel(next)
   }
   const title = overlay.querySelector<HTMLElement>(".title")!
-  bindArchive(title, i => sprintUnlocked(progress, i), renderer.drawModel, ready, {
+  bindArchive(title, i => sprintUnlocked(unlockedHere(), i), renderer.drawModel, ready, {
     hardcore, start: index => startLevel(index, true), ...(archiveIndex === undefined ? {} : { initial: archiveIndex })
   })
   void ready.then(() => {
@@ -491,7 +496,7 @@ const saveName = (name: string) => write("bugkiller:name", name)
 /** The sprints and bonus levels this browser has unlocked, and endless: what a host may pick. */
 const levelOptions = (selected: LevelId) =>
   playable
-    .filter((level, i) => level.endless !== undefined || (level.bonus ? bonusUnlocked(progress, level) : sprintUnlocked(progress, i)))
+    .filter((level, i) => level.endless !== undefined || (level.bonus ? bonusUnlocked(unlockedHere(), level) : sprintUnlocked(unlockedHere(), i)))
     .map((level) => html`<option value="${level.id}" ${level.id === selected ? "selected" : ""}>${level.endless ? "∞" : level.bonus ? "★" : escape(level.sprint)} · ${escape(level.name)}</option>`)
     .join("")
 
@@ -780,7 +785,7 @@ const fillOverActions = () => {
 }
 
 const startLevel = (index: number, practice = false) => {
-  if (practice && !sprintUnlocked(progress, index)) return showTitle()
+  if (practice && !sprintUnlocked(unlockedHere(), index)) return showTitle()
   const chosen = practice ? bossLab(index) : playable[index]
   if (!chosen) return showTitle()
   // Endless is played in the arena picked in the menu.
@@ -1215,11 +1220,6 @@ const loop = FixedLoop.start({
 })
 
 if (!loop.ok) console.error(loop.error)
-
-// `?tutti` unlocks every sprint for this session, for demos and playtests.
-if (new URLSearchParams(location.search).has("tutti")) {
-  progress = unlockEverySprint(progress)
-}
 
 if (import.meta.env.DEV) {
   // Lets a scripted playtest read the world and aim like a player.
