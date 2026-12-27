@@ -4,7 +4,7 @@ import { levels } from "../../../src/content/levels.ts"
 import { PLAYER } from "../../../src/sim/constants.ts"
 import type { View } from "../../../src/sim/simulation.ts"
 import { gameUrl, playing, watch } from "../browser.ts"
-import { me, prove } from "./harness.ts"
+import { begin, clock, playedOn, prove } from "./harness.ts"
 
 prove("the key that starts a sprint from its briefing is not its first dash, nor its first bomb", async (context) => {
   for (const key of [" ", "q"]) {
@@ -12,11 +12,9 @@ prove("the key that starts a sprint from its briefing is not its first dash, nor
     await page.goto(gameUrl("lang=en"))
     await page.locator("[data-play]").click()
     await page.waitForSelector(".intro")
-    await page.waitForTimeout(550)
-    await page.keyboard.press(key)
+    const briefing = await clock(page)
+    const [player] = await Promise.all([playedOn(page, briefing), page.keyboard.press(key)])
     await playing(page, levels[0]!.id)
-    await page.waitForTimeout(150)
-    const player = await me(page)
     assert.deepEqual([player.dashCooldown, player.dashTime, player.bombs], [0, 0, PLAYER.bombs], `after "${key}"`)
     // A dash asked for in the run is still one.
     await page.keyboard.press(" ")
@@ -29,17 +27,13 @@ prove("keys pressed while paused do nothing when the run goes on", async (contex
   const page = watch(await context.newPage(), "pause")
   await page.goto(gameUrl("lang=en"))
   await page.locator("[data-play]").click()
-  await page.waitForSelector(".intro")
-  await page.waitForTimeout(550)
-  await page.locator(".intro").click()
+  await begin(page)
   await playing(page, levels[0]!.id)
   await page.keyboard.press("p")
   await page.waitForSelector('body[data-mode="paused"]')
+  const paused = await clock(page)
   await page.keyboard.press(" ")
   await page.keyboard.press("q")
-  await page.keyboard.press("p")
-  await page.waitForSelector('body[data-mode="playing"]')
-  await page.waitForTimeout(150)
-  const player = await me(page)
+  const [player] = await Promise.all([playedOn(page, paused), page.keyboard.press("p")])
   assert.deepEqual([player.dashCooldown, player.dashTime, player.bombs], [0, 0, PLAYER.bombs])
 })
