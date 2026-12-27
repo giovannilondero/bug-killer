@@ -20,15 +20,20 @@ const wired = async (context: BrowserContext, name: string) => {
     line.sockets += 1
     if (line.down) return void ws.close()
     const server = ws.connectToServer()
+    let open = true
+    // Nothing crosses a line that was cut: what was still on its way is lost, as on a real one.
     ws.onMessage((data) => {
+      if (!open) return
       said.push(JSON.parse(String(data)) as ClientMessage)
       server.send(data)
     })
     server.onMessage((data) => {
+      if (!open) return
       heard.push(JSON.parse(String(data)) as ServerMessage)
       ws.send(data)
     })
     line.cut = () => {
+      open = false
       void ws.close()
       void server.close()
     }
@@ -117,8 +122,14 @@ prove("with the run server itself: a run that ended while the guest was away is 
   // The host alone, standing still in hardcore, does not last.
   await host.page.waitForSelector('body[data-mode="over"] [data-act="mstart"]', { timeout: 90000 })
   guest.line.down = false
-  await guest.page.locator('[data-act="rejoin"]').click()
-  await guest.page.waitForSelector('body[data-mode="over"] [data-over-actions] .waiting', { timeout: 30000 })
+  // By hand if the button is still there: the page's own next try may have got through first.
+  await guest.page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-act="rejoin"]')?.click())
+  await guest.page.waitForSelector('body[data-mode="over"] [data-over-actions] .waiting', { timeout: 30000 }).catch(async (error: unknown) => {
+    // Said with the failure: which screen the guest was left on, and what the server last told them.
+    const screen = await guest.page.evaluate(() => `${document.body.dataset.mode}: ${document.querySelector("#overlay")?.textContent?.replace(/\s+/g, " ").trim().slice(0, 160)}`)
+    const told = guest.heard.filter((message) => message.t !== "frame").slice(-4).map((message) => message.t === "room" ? `room ${message.room.state} host ${message.room.host} you ${message.you}` : JSON.stringify(message))
+    throw new Error(`${String(error)}\nthe guest was on ${screen}\nlast heard: ${told.join(" | ")}; frames ${guest.heard.filter((message) => message.t === "frame").length}; sockets ${guest.line.sockets}`)
+  })
   assert.equal(await phase(guest.page), "dead")
   const last = guest.heard.filter((message) => message.t === "frame").at(-1)
   assert.equal(last?.view.run.phase, "dead", "the final frame came with the seat")
