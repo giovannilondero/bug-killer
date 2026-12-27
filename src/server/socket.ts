@@ -2,20 +2,27 @@
  * The rooms over WebSockets, on any Node HTTP server: Vite's dev server
  * (see `vite.config.ts`) or the production one (`main.ts`).
  */
-import type { Server } from "node:http"
+import type { IncomingMessage, Server } from "node:http"
 
 import { WebSocketServer } from "ws"
 import type { WebSocket } from "ws"
 
 import { MESSAGE_MAX, SOCKET_PATH } from "../net/protocol.ts"
 import type { ServerMessage } from "../net/protocol.ts"
+import { peerAddress } from "./address.ts"
+import type { ProxyTrust } from "./address.ts"
 import { makeRooms } from "./rooms.ts"
 import type { Peer } from "./rooms.ts"
 
 const TICK_MS = 1000 / 60
 const HEARTBEAT_MS = 15000
 
-export const attachRuns = (http: Server) => {
+export interface RunsOptions {
+  /** The proxy whose word for a browser's address is believed; by default none. */
+  readonly trust?: ProxyTrust
+}
+
+export const attachRuns = (http: Server, options: RunsOptions = {}) => {
   const rooms = makeRooms()
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MESSAGE_MAX })
   const alive = new WeakMap<WebSocket, boolean>()
@@ -30,11 +37,13 @@ export const attachRuns = (http: Server) => {
     sockets.handleUpgrade(request, socket, head, (ws) => sockets.emit("connection", ws, request))
   })
 
-  sockets.on("connection", (ws: WebSocket) => {
+  sockets.on("connection", (ws: WebSocket, request: IncomingMessage) => {
+    const address = peerAddress(request.socket.remoteAddress, request.headers, options.trust ?? null)
     const peer: Peer = {
       send: (message: ServerMessage) => {
         if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message))
-      }
+      },
+      ...(address === undefined ? {} : { address })
     }
     alive.set(ws, true)
     ws.on("pong", () => alive.set(ws, true))
