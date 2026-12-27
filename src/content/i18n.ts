@@ -260,7 +260,7 @@ export interface Strings {
     readonly connecting: string
     readonly lost: string
     /** Under it: the browser is trying to come back by itself, or has stopped trying. */
-    readonly rejoining: string
+    readonly rejoining: (seatHeld: boolean) => string
     readonly rejoinStopped: string
     readonly rejoin: string
     /** Why there is no coming back: the run is gone, or the team began a new one. */

@@ -642,26 +642,44 @@ const showLost = (r: Remote) => {
   setMode("over")
   chatRoot.hidden = true
   show(html`
-    <div class="panel">
-      <h2 class="lose">📡 ${t().multi.lost}</h2>
-      <p role="status">${t().multi.rejoining}</p>
+    <div class="panel reconnect">
+      <div class="run-code">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 3l18 18M2 8q1-1 3-2m4-1q7-1 13 3M5 12q2-2 5-2m5 0q2 0 4 2M8 16q4-3 8 0M12 20h.01"/>
+        </svg>
+        ${escape(r.room!.code)}
+      </div>
+      <h2 id="lost-title">${t().multi.lost}</h2>
+      <p id="rejoin-status" role="status"></p>
       <div class="actions">
-        <button data-act="rejoin" class="primary">${t().multi.rejoin}</button>
+        <button data-act="rejoin" class="primary" aria-describedby="lost-title rejoin-status"></button>
         <button data-act="menu">${t().pause.menu}</button>
       </div>
     </div>`)
   bindActions()
-  overlay.querySelector('[data-act="rejoin"]')?.addEventListener("click", () => {
-    if (!r.lost) return
-    // Asked for by hand, the tries start over; one already waiting for its answer is not cut short.
-    r.lost = { since: performance.now(), tries: 0, asking: r.lost.asking }
-    if (!r.lost.asking) rejoin(r)
+  sayRejoin(r)
+  const button = overlay.querySelector<HTMLButtonElement>('[data-act="rejoin"]')!
+  button.focus()
+  button.addEventListener("click", () => {
+    if (!r.lost || r.lost.asking) return
+    r.lost = { since: performance.now(), tries: 0, asking: false }
+    rejoin(r)
   })
 }
 
-const sayRejoin = (text: string) => {
-  const line = overlay.querySelector('[role="status"]')
-  if (line && line.textContent !== text) line.textContent = text
+/** Only a seat lost mid-run is held. Keep the same live line between automatic tries. */
+const sayRejoin = (r: Remote, stopped = false) => {
+  const s = t().multi
+  const line = overlay.querySelector("#rejoin-status")
+  const button = overlay.querySelector('[data-act="rejoin"]')
+  if (!line || !button) return
+  const text = stopped ? s.rejoinStopped : s.rejoining(r.room?.state === "playing" && !runOver(r))
+  if (line.textContent !== text) line.textContent = text
+  const busy = !!r.lost?.asking
+  // A native disabled button would lose keyboard focus on every try.
+  button.setAttribute("aria-disabled", String(busy))
+  button.setAttribute("aria-busy", String(busy))
+  button.textContent = busy ? s.connecting : s.rejoin
 }
 
 const rejoinLater = (r: Remote) => {
@@ -669,8 +687,8 @@ const rejoinLater = (r: Remote) => {
   clearTimeout(r.timer)
   r.lost.asking = false
   const wait = rejoinWait(r.lost.tries, performance.now() - r.lost.since)
-  if (wait === null) return sayRejoin(t().multi.rejoinStopped)
-  r.timer = window.setTimeout(() => rejoin(r), wait)
+  sayRejoin(r, wait === null)
+  if (wait !== null) r.timer = window.setTimeout(() => rejoin(r), wait)
 }
 
 /** One try: a new socket, asking for the same seat of the same run. */
@@ -679,7 +697,7 @@ const rejoin = (r: Remote) => {
   clearTimeout(r.timer)
   r.lost.tries += 1
   r.lost.asking = true
-  sayRejoin(t().multi.rejoining)
+  sayRejoin(r)
   r.connection = dial()
   r.connection.send({ t: "join", code: r.room.code, name: r.name })
   r.timer = window.setTimeout(() => {
@@ -697,13 +715,14 @@ const rejoinRefused = (r: Remote, code: ErrorCode) => {
   }
   leaveRemote()
   const why = code === "notFound" ? t().multi.rejoinGone : code === "started" ? t().multi.rejoinStarted : t().multi.errors[code]
-  show(html`
-    <div class="panel">
-      <h2 class="lose">📡 ${t().multi.lost}</h2>
-      <p role="status">${why}</p>
-      <div class="actions"><button data-act="menu" class="primary">${t().pause.menu}</button></div>
-    </div>`)
-  bindActions()
+  const line = overlay.querySelector("#rejoin-status")
+  if (!line) return
+  line.textContent = why
+  overlay.querySelector('[data-act="rejoin"]')!.remove()
+  const menu = overlay.querySelector<HTMLButtonElement>('[data-act="menu"]')!
+  menu.classList.add("primary")
+  menu.setAttribute("aria-describedby", "rejoin-status")
+  menu.focus()
 }
 
 /** The connection to the run server, opened if there is none, for a seat under `name`. */
