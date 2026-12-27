@@ -78,18 +78,31 @@ prove("every input says which run it is from, and a finished run gets no more of
 })
 
 prove("pausing after the team is down sends nothing either", async (context) => {
-  const { page, inputs, send, shows, next, begin } = await heard(context, "paused at the end")
+  const { page, send, next, begin } = await heard(context, "paused at the end")
   await begin(1)
   await next(2)
-  send(said.frame(2, "dead"))
-  await shows("dead")
-  const sent = inputs.length
-  await page.keyboard.press("p")
-  await page.waitForSelector('body[data-mode="paused"]')
-  // The next run's inputs come after anything the pause would have sent.
-  await begin(2)
+  // Counted in the page, where sending and pausing happen in one order; the script only hears of them later.
+  await page.evaluate(() => {
+    const sent = { inputs: 0 }
+    Reflect.set(window, "__inputsSent", sent)
+    const send = WebSocket.prototype.send
+    WebSocket.prototype.send = function (this: WebSocket, data) {
+      if (typeof data === "string" && data.startsWith('{"t":"input"')) sent.inputs += 1
+      send.call(this, data)
+    }
+  })
   await next(2)
-  assert.deepEqual([...new Set(inputs.slice(sent).map((message) => message.run))], [2])
+  assert.ok(await page.evaluate(() => (Reflect.get(window, "__inputsSent") as { inputs: number }).inputs > 0), "the count sees the inputs of a run being played")
+  send(said.frame(2, "dead"))
+  // P the moment the end is on the screen: a second and a half later the results are there, and it would pause nothing.
+  const paused = await page.waitForFunction(() => {
+    if ((Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()?.run.phase !== "dead") return null
+    const sent = Reflect.get(window, "__inputsSent") as { inputs: number }
+    const before = sent.inputs
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "p" }))
+    return { mode: document.body.dataset.mode, inputs: sent.inputs - before }
+  })
+  assert.deepEqual(await paused.jsonValue(), { mode: "paused", inputs: 0 })
 })
 
 prove("a server that does not number its runs gets inputs without a number", async (context) => {

@@ -248,7 +248,7 @@ export const it: Strings = {
     combo: (progress, goal) => `⚡ miglior combo ${progress}/${goal}`,
     killCount: (progress, goal) => `🐞 ${progress}/${goal} bug chiusi`
   },
-  saveNotice: "Puoi giocare. I nuovi progressi durano finché non chiudi questa scheda.",
+  saveNotice: "Puoi continuare a giocare. I nuovi progressi durano solo finché non chiudi questa scheda.",
   menu: {
     play: "Gioca",
     subtitle: "Il backlog non si chiude da solo.",

@@ -71,7 +71,7 @@ const inputs = (said: ReadonlyArray<ClientMessage>) => said.filter((message): me
 
 prove("with the run server itself: a guest cut off mid-run is back in the same run by itself, and its inputs are that run's", async (context) => {
   const { guest, code } = await together(context)
-  await guest.page.waitForFunction(() => (Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()!.run.time > 0.3)
+  await guest.page.waitForFunction(() => ((Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()?.run.time ?? 0) > 0.3)
   assert.ok(inputs(guest.said).length > 0)
   assert.ok(inputs(guest.said).every((message) => message.run === 1), "the server numbered the run, and every input says so")
 
@@ -79,13 +79,15 @@ prove("with the run server itself: a guest cut off mid-run is back in the same r
   guest.line.cut()
   await guest.page.waitForFunction(() => document.body.dataset.mode === "playing" && document.querySelector('[data-act="rejoin"]') === null)
   await expectSoon(() => guest.line.sockets === 2)
-  assert.deepEqual(guest.said[before], { t: "join", code, name: "Guest" })
+  // An input or two may still have been on their way when the line was cut.
+  assert.deepEqual(guest.said.slice(before).find((message) => message.t !== "input"), { t: "join", code, name: "Guest" })
   assert.equal(guest.heard.filter((message) => message.t === "started").at(-1)?.run, 1, "the same run, not a new one")
   // The world goes on for the guest, and what they do reaches it again.
   const then = await clock(guest.page)
-  await guest.page.waitForFunction((time) => (Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()!.run.time > time + 0.3, then)
-  await expectSoon(() => inputs(guest.said.slice(before)).length > 0)
-  assert.ok(inputs(guest.said.slice(before)).every((message) => message.run === 1))
+  await guest.page.waitForFunction((time) => ((Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()?.run.time ?? 0) > time + 0.3, then)
+  const back = guest.said.findIndex((message, i) => i >= before && message.t === "join")
+  await expectSoon(() => inputs(guest.said.slice(back)).length > 0)
+  assert.ok(inputs(guest.said.slice(back)).every((message) => message.run === 1))
   assert.equal(new URL(guest.page.url()).searchParams.get("run"), code)
 })
 
