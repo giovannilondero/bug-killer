@@ -13,7 +13,7 @@ import type { Level, LevelId } from "./content/levels.ts"
 import { makeAudio } from "./host/audio.ts"
 import { personalImpact } from "./host/damage.ts"
 import { makeChat } from "./host/chat.ts"
-import { enterFullscreen, fullscreenSupported, standalone, toggleFullscreen } from "./host/fullscreen.ts"
+import { enterFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange, standalone, toggleFullscreen } from "./host/fullscreen.ts"
 import { interpolateView } from "./host/interpolate.ts"
 import { makeInput, typing } from "./host/input.ts"
 import { formatNumber, locale, setLocale, t } from "./host/language.ts"
@@ -152,6 +152,8 @@ interface Remote {
   connection: Connection
   /** The name this browser asked for its seat with: the same one gives it back. */
   name: string
+  /** Leaving fullscreen opts out for the rest of this room. The touch control still works. */
+  windowed: boolean
   /** While the connection is lost: since when, the tries made since, and whether one is waiting for its answer. */
   lost: { readonly since: number; tries: number; asking: boolean } | null
   /** The next try to come back, or the end of the wait for an answer. */
@@ -520,6 +522,15 @@ const showTitle = (archiveIndex?: number) => {
 
 // --- Playing together -----------------------------------------------------
 
+onFullscreenChange(() => {
+  if (remote && !isFullscreen()) remote.windowed = true
+})
+
+/** A guest has no start button. Ask on their way into the room, never on a server message. */
+const fullscreenForRun = (event: Event) => {
+  if (event.isTrusted && touchMode() && !remote?.windowed && !standalone()) void enterFullscreen()
+}
+
 const loadName = () => read("bugkiller:name") ?? ""
 const saveName = (name: string) => write("bugkiller:name", name)
 
@@ -660,8 +671,9 @@ const showLost = (r: Remote) => {
   sayRejoin(r)
   const button = overlay.querySelector<HTMLButtonElement>('[data-act="rejoin"]')!
   button.focus()
-  button.addEventListener("click", () => {
+  button.addEventListener("click", (event) => {
     if (!r.lost || r.lost.asking) return
+    fullscreenForRun(event)
     r.lost = { since: performance.now(), tries: 0, asking: false }
     rejoin(r)
   })
@@ -734,6 +746,7 @@ const openRemote = (name: string): Remote => {
   remote = {
     connection: dial(),
     name,
+    windowed: false,
     lost: null,
     timer: undefined,
     frames: makeFrames(),
@@ -802,17 +815,19 @@ const showMulti = (error?: ErrorCode, code = new URLSearchParams(location.search
     form.querySelector(".multi-error")!.textContent = ""
     return value
   }
-  const join = () => {
+  const join = (event: Event) => {
     const name = chosenName()
     const runCode = field("code").value.trim().toUpperCase()
     if (!name) return
     if (!codePattern.test(runCode)) return fail("notFound")
+    fullscreenForRun(event)
     audio.unlock()
     openRemote(name).connection.send({ t: "join", code: runCode, name })
   }
-  form.querySelector("[data-create]")!.addEventListener("click", () => {
+  form.querySelector("[data-create]")!.addEventListener("click", (event) => {
     const name = chosenName()
     if (!name) return
+    fullscreenForRun(event)
     audio.unlock()
     const level = form.querySelector<HTMLSelectElement>("[name=level]")!.value
     openRemote(name).connection.send({ t: "create", name, level: playable.find((l) => l.id === level)?.id ?? "glacier", locale: locale(), hardcore, arena: chosenArena(form, pickedArena()) })
@@ -822,7 +837,7 @@ const showMulti = (error?: ErrorCode, code = new URLSearchParams(location.search
   form.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return
     event.preventDefault()
-    if (field("code").value.trim()) join()
+    if (field("code").value.trim()) join(event)
     else field("code").focus()
   })
   form.querySelector("[data-back]")!.addEventListener("click", () => {
@@ -890,7 +905,8 @@ const showLobby = () => {
       button.textContent = t().multi.copied
     })
   })
-  overlay.querySelector<HTMLButtonElement>("[data-start]")?.addEventListener("click", () => {
+  overlay.querySelector<HTMLButtonElement>("[data-start]")?.addEventListener("click", (event) => {
+    fullscreenForRun(event)
     audio.unlock()
     r.connection.send({ t: "start", ...chosen() })
   })
@@ -1214,7 +1230,7 @@ const showDead = (v: View, record: boolean) => {
 
 const bindActions = () => {
   overlay.querySelectorAll<HTMLButtonElement>("[data-act]").forEach((button) =>
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       audio.unlock()
       switch (button.dataset.act) {
         case "resume":
@@ -1241,9 +1257,11 @@ const bindActions = () => {
           showTitle(button.dataset.act === "archive" ? levelIndex : undefined)
           break
         case "mstart":
+          fullscreenForRun(event)
           remote?.connection.send({ t: "start", level: remote.level.id })
           break
         case "mnext": {
+          fullscreenForRun(event)
           const next = playable[levelIndex + 1]
           if (next) remote?.connection.send({ t: "start", level: next.id })
           break
