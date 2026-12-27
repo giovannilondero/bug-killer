@@ -13,11 +13,12 @@ import type { Level, LevelId } from "./content/levels.ts"
 import { makeAudio } from "./host/audio.ts"
 import { personalImpact } from "./host/damage.ts"
 import { makeChat } from "./host/chat.ts"
-import { enterFullscreen, fullscreenSupported, standalone, toggleFullscreen } from "./host/fullscreen.ts"
+import { enterFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange, standalone, toggleFullscreen } from "./host/fullscreen.ts"
 import { interpolateView } from "./host/interpolate.ts"
 import { makeInput, typing } from "./host/input.ts"
-import { formatNumber, locale, setLocale, t } from "./host/language.ts"
-import { connect, makeFrames } from "./host/net.ts"
+import { formatNumber, locale, setLocale, setRunLocale, t } from "./host/language.ts"
+import { connect, makeFrames, REJOIN_ANSWER_MS, rejoinWait } from "./host/net.ts"
+import { makeOutcome } from "./host/outcome.ts"
 import { makeOwnShots } from "./host/own-shots.ts"
 import { palettes } from "./host/palette.ts"
 import { makePrediction } from "./host/predict.ts"
@@ -26,18 +27,22 @@ import { bindSettings, settingsButton } from "./host/settings.ts"
 import { finishLab, remainingHealth, stopwatch } from "./host/lab.ts"
 import { bindArchive } from "./host/archive.ts"
 import { createRenderer } from "./host/renderer.ts"
+import { read, readStored, savingFails, write } from "./host/storage.ts"
 import { makeTouchControls, onTouchMode, touchMode } from "./host/touch.ts"
 import { codePattern, NAME_MAX } from "./net/protocol.ts"
 import type { ErrorCode, RoomInfo, ServerMessage } from "./net/protocol.ts"
-import { bestScore, bonusUnlocked, clearBonus, clearSprint, endEndless, endlessArenaUnlocked, endlessBest, hardcoreBadge, loadProgress, saveProgress, sprintsCleared, sprintUnlocked, unlockEverySprint } from "./progress.ts"
-import type { Progress } from "./progress.ts"
+import { bestScore, bonusUnlocked, clearBonus, clearSprint, endEndless, endlessArenaUnlocked, endlessBest, hardcoreBadge, loadProgress, mergeProgress, saveProgress, sprintsCleared, sprintUnlocked, unlockEverySprint } from "./progress.ts"
+import type { Progress, RunResult } from "./progress.ts"
 import { minionPrefixes } from "./sim/bosses.ts"
 import { STEP } from "./sim/constants.ts"
 import { makePickup } from "./sim/drafts.ts"
+import { matches } from "./sim/matches.ts"
+import { BossWrite, BugWrite, PlayerWrite } from "./sim/queries.ts"
 import { Game, Pickup } from "./sim/schema.ts"
 import type { FxValue, InputValue, Phase, PickupKind } from "./sim/schema.ts"
 import { createSimulation, idleInput } from "./sim/simulation.ts"
 import type { View } from "./sim/simulation.ts"
+import { applyStatus } from "./sim/statuses.ts"
 import "@fontsource/oxanium/latin-800.css"
 import "@fontsource/oxanium/latin-600.css"
 import "@fontsource/barlow/latin-500.css"
@@ -47,8 +52,14 @@ import "./glacier.css"
 
 type Simulation = Extract<ReturnType<typeof createSimulation>, { ok: true }>["value"]
 
-const readProgress = () => loadProgress(localStorage.getItem("bugkiller:progress"))
-const writeProgress = (p: Progress) => localStorage.setItem("bugkiller:progress", saveProgress(p))
+/** What is stored, with what this tab could not save on top: another tab may have won something since. */
+const readProgress = () => mergeProgress(loadProgress(readStored("bugkiller:progress")), loadProgress(read("bugkiller:progress")))
+/** Saves on top of what is stored, not over it: another tab may have won something since this one read. Returns what was saved. */
+const writeProgress = (p: Progress): Progress => {
+  const merged = mergeProgress(readProgress(), p)
+  write("bugkiller:progress", saveProgress(merged))
+  return merged
+}
 
 const overlay = document.querySelector<HTMLElement>("#overlay")!
 const chatRoot = document.querySelector<HTMLElement>("#chat")!
@@ -71,24 +82,29 @@ const touch = makeTouchControls(touchRoot, {
 })
 touch.setMuted(audio.isMuted())
 const input = makeInput(canvas, renderer, touch, () => view)
+/** What this browser really achieved: what gets saved, and what the menu shows as won. */
 let progress = readProgress()
+/** `?tutti` opens every sprint for this session, for demos and playtests: nothing of it is saved or shown as won. */
+const demo = new URLSearchParams(location.search).has("tutti")
+/** What can be played or picked here: what was won, or everything in a demo. */
+const unlockedHere = (): Progress => (demo ? unlockEverySprint(progress) : progress)
 /** The menu's hardcore toggle: every solo run, and every run this browser hosts, until it is turned off. */
-let hardcore = localStorage.getItem("bugkiller:hardcore") === "on"
+let hardcore = read("bugkiller:hardcore") === "on"
 const setHardcore = (on: boolean) => {
   hardcore = on
-  localStorage.setItem("bugkiller:hardcore", on ? "on" : "off")
+  write("bugkiller:hardcore", on ? "on" : "off")
 }
 /** Endless's arena, picked in the menu: every solo Endless, and every room this browser opens. */
 let endlessArena: ArenaId = (() => {
-  const saved = localStorage.getItem("bugkiller:arena")
+  const saved = read("bugkiller:arena")
   return isEndlessArena(saved) ? saved : "normal"
 })()
 const setEndlessArena = (arena: ArenaId) => {
   endlessArena = arena
-  localStorage.setItem("bugkiller:arena", arena)
+  write("bugkiller:arena", arena)
 }
 /** The picked arena while it is unlocked here, the normal one otherwise. */
-const pickedArena = (): ArenaId => (endlessArenaUnlocked(progress, endlessArena) ? endlessArena : "normal")
+const pickedArena = (): ArenaId => (endlessArenaUnlocked(unlockedHere(), endlessArena) ? endlessArena : "normal")
 /** What a locked arena says: the bonus level that opens it. */
 const arenaLock = (arena: ArenaId) => {
   const by = endlessArenas.find((entry) => entry.id === arena)?.unlockedBy
@@ -97,7 +113,7 @@ const arenaLock = (arena: ArenaId) => {
 /** The arenas a host may pick: those unlocked here. Shown only while Endless is the chosen level. */
 const arenaField = (selected: ArenaId, level: LevelId) => html`
   <label class="field" data-arena-field ${levelById(level).endless ? "" : "hidden"}><span>${t().arena.label}</span><select name="arena">${endlessArenas
-    .filter(({ id }) => endlessArenaUnlocked(progress, id))
+    .filter(({ id }) => endlessArenaUnlocked(unlockedHere(), id))
     .map(({ id }) => html`<option value="${id}" ${id === selected ? "selected" : ""}>${t().arena.names[id]}</option>`)
     .join("")}</select></label>`
 /** Shows the arena field when the level picked next to it is Endless. */
@@ -125,10 +141,23 @@ let view: View | null = null
 let previousTick: View | null = null
 let currentTick: View | null = null
 let levelIndex = 0
+/** A level cleared, solo or together, is kept the moment it is known. Crediting the same clear twice changes nothing. */
+const creditClear = (level: Level, index: number, result: RunResult) => {
+  progress = writeProgress(level.bonus ? clearBonus(progress, level, result) : clearSprint(progress, index, result))
+}
 
 /** A multiplayer run: the server steps the world, this browser sends input and draws its frames. */
 interface Remote {
-  readonly connection: Connection
+  /** A new one for every try to come back. */
+  connection: Connection
+  /** The name this browser asked for its seat with: the same one gives it back. */
+  name: string
+  /** Leaving fullscreen opts out for the rest of this room. The touch control still works. */
+  windowed: boolean
+  /** While the connection is lost: since when, the tries made since, and whether one is waiting for its answer. */
+  lost: { readonly since: number; tries: number; asking: boolean } | null
+  /** The next try to come back, or the end of the wait for an answer. */
+  timer: number | undefined
   readonly frames: ReturnType<typeof makeFrames>
   /** This browser's developer, drawn ahead of the frames: where its input has already taken them. */
   readonly prediction: ReturnType<typeof makePrediction>
@@ -138,6 +167,10 @@ interface Remote {
   you: number
   level: Level
   running: boolean
+  /** The room's number for the run being played; none from a server that does not count them. */
+  run: number | undefined
+  /** Whether the run being played has already been counted as cleared. */
+  credited: boolean
 }
 let remote: Remote | null = null
 /**
@@ -160,9 +193,14 @@ const record = (r: Remote, value: InputValue) => {
 }
 /** What this browser already showed when its developer did it: the server's copy would come a round trip late. */
 const predictedFx = (event: FxValue, you: number) => (event.type === "shoot" || event.type === "dash" || event.type === "flame") && event.slot === you
+/** Once the server says how the run ended, nothing the developer does belongs to it any more. */
+const runOver = (r: Remote) => {
+  const phase = r.frames.latest()?.run.phase
+  return phase === "dead" || phase === "cleared"
+}
 const flushInput = (r: Remote) => {
   if (unsent.length === 0) return
-  r.connection.send({ t: "input", inputs: unsent, seq: unsentSeq })
+  r.connection.send({ t: "input", inputs: unsent, seq: unsentSeq, ...(r.run === undefined ? {} : { run: r.run }) })
   sent = unsent[unsent.length - 1]!
   unsent = []
 }
@@ -182,6 +220,8 @@ let mode: Mode = "menu"
 /** Every screen change goes through here: the touch sticks only exist while playing. */
 const setMode = (next: Mode) => {
   if (next !== mode) overlay.querySelector<HTMLDialogElement>("dialog.settings")?.close()
+  // Keys and buttons pressed on the screen being left are not the run's first moves.
+  if (next === "playing" && mode !== "playing") input.forget()
   mode = next
   document.body.dataset.mode = next
   if (next === "menu" || next === "intro" || next === "lobby") betweenRuns()
@@ -250,11 +290,18 @@ const html = (strings: TemplateStringsArray, ...values: Array<unknown>) =>
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
+const saveNotice = () => savingFails() ? html`<div class="save-notice" role="status"></div>` : ""
+
 const show = (content: string, className = "") => {
   overlay.className = `overlay ${className}`
   overlay.innerHTML = content
   overlay.hidden = false
   bindSettings(overlay, audio, toggleMute)
+  // Let assistive technology find the live region before giving it the news.
+  const notice = overlay.querySelector(".save-notice")
+  if (notice) requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (notice.isConnected) notice.textContent = t().saveNotice
+  }))
 }
 const hide = () => {
   overlay.hidden = true
@@ -268,12 +315,16 @@ const coverModes = ["campaign", "endless", "bonus"] as const
 let coverMode: typeof coverModes[number] = "campaign"
 const bossPortrait = (i: number) => html`<span class="portrait" aria-hidden="true" style="--boss:${i * 100 / 7}%"></span>`
 const showTitle = (archiveIndex?: number) => {
+  // Leave is at the foot of the results. Open the menu at the top even after a long scroll.
+  if (mode !== "menu") overlay.scrollTop = 0
   setMode("menu")
   chatRoot.hidden = true
-  const cleared = sprintsCleared(readProgress())
+  // Another tab may have gone further: the whole menu is drawn from what the two won between them.
+  progress = mergeProgress(readProgress(), progress)
+  const cleared = sprintsCleared(progress)
   const next = Math.min(cleared, levels.length - 1)
   const cards = levels.map((level, i) => {
-    const locked = !sprintUnlocked(progress, i)
+    const locked = !sprintUnlocked(unlockedHere(), i)
     const best = bestScore(progress, level.id)
     const status = locked ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh
     return html`
@@ -289,7 +340,7 @@ const showTitle = (archiveIndex?: number) => {
     const best = bestScore(progress, level.id)
     return html`<span class="mission-copy"><b>${level.name}</b> ${escape(t().taglines[level.id])}</span>
       <span class="stage-info">${avatars(level.clients)}<span>${t().menu.openBugs(level.bugs.length)}<br/><strong>${level.boss.key}</strong> · ${escape(t().bossConcepts[level.boss.pattern])}</span></span>
-      <span class="stage-record">${!sprintUnlocked(progress, i) ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh}</span>`
+      <span class="stage-record">${!sprintUnlocked(unlockedHere(), i) ? t().menu.locked : best ? t().menu.best(formatNumber(best)) : t().menu.fresh}</span>`
   }
   // The record of the arena picked and the mode the toggle is on: each combination keeps its own.
   const endlessRecord = endlessBest(progress, { hardcore, arena: pickedArena() })
@@ -305,13 +356,13 @@ const showTitle = (archiveIndex?: number) => {
     <div class="arena-picker" role="group" aria-label="${t().arena.label}">
       <span class="arena-label">∞ ${t().arena.label}</span>
       ${endlessArenas.map(({ id }) => {
-        const locked = !endlessArenaUnlocked(progress, id)
+        const locked = !endlessArenaUnlocked(unlockedHere(), id)
         return html`<button data-arena="${id}" aria-pressed="${id === pickedArena()}" ${locked ? "disabled" : ""}>${t().arena.names[id]}${locked ? html` <span class="arena-locked">${escape(arenaLock(id))}</span>` : ""}</button>`
       }).join("")}
     </div>`
   // Bonus levels: their own group and a tagged, dashed card, so they don't read as one more sprint.
   const bonusCards = bonusLevels.map((level) => {
-    const locked = !bonusUnlocked(progress, level)
+    const locked = !bonusUnlocked(unlockedHere(), level)
     const best = bestScore(progress, level.id)
     return html`
       <button class="level bonus ${locked ? "locked" : ""}" data-level="${playable.indexOf(level)}" ${locked ? "disabled" : ""} style="--accent:${level.theme.accent}">
@@ -349,6 +400,7 @@ const showTitle = (archiveIndex?: number) => {
       </div>
       </header>
       <main class="hangar">
+        ${saveNotice()}
         <div class="mode-bar">
           <div class="modes" role="group" aria-label="${t().menu.extras}">
             ${coverModes.map((m, i) => html`<button data-mode-tab="${m}" aria-pressed="${m === coverMode}">${modeNames[i]}</button>`).join("")}
@@ -385,7 +437,7 @@ const showTitle = (archiveIndex?: number) => {
     startLevel(next)
   }
   const title = overlay.querySelector<HTMLElement>(".title")!
-  bindArchive(title, i => sprintUnlocked(progress, i), renderer.drawModel, ready, {
+  bindArchive(title, i => sprintUnlocked(unlockedHere(), i), renderer.drawModel, ready, {
     hardcore, start: index => startLevel(index, true), ...(archiveIndex === undefined ? {} : { initial: archiveIndex })
   })
   void ready.then(() => {
@@ -470,13 +522,26 @@ const showTitle = (archiveIndex?: number) => {
 
 // --- Playing together -----------------------------------------------------
 
-const loadName = () => localStorage.getItem("bugkiller:name") ?? ""
-const saveName = (name: string) => localStorage.setItem("bugkiller:name", name)
+onFullscreenChange(() => {
+  if (remote && !isFullscreen()) remote.windowed = true
+})
+
+/** A guest has no start button. Ask on their way into the room, never on a server message. */
+const fullscreenForRun = (event: Event) => {
+  if (event.isTrusted && touchMode() && !remote?.windowed && !standalone()) void enterFullscreen()
+}
+
+const loadName = () => read("bugkiller:name") ?? ""
+const saveName = (name: string) => write("bugkiller:name", name)
+
+/** Whether a level of `playable` is open here: Endless always is. */
+const canPlay = (level: Level, index: number): boolean =>
+  level.endless !== undefined || (level.bonus ? bonusUnlocked(unlockedHere(), level) : sprintUnlocked(unlockedHere(), index))
 
 /** The sprints and bonus levels this browser has unlocked, and endless: what a host may pick. */
 const levelOptions = (selected: LevelId) =>
   playable
-    .filter((level, i) => level.endless !== undefined || (level.bonus ? bonusUnlocked(progress, level) : sprintUnlocked(progress, i)))
+    .filter(canPlay)
     .map((level) => html`<option value="${level.id}" ${level.id === selected ? "selected" : ""}>${level.endless ? "∞" : level.bonus ? "★" : escape(level.sprint)} · ${escape(level.name)}</option>`)
     .join("")
 
@@ -498,15 +563,23 @@ const onServer = (message: ServerMessage) => {
       r.room = message.room
       r.you = message.you
       markRun(message.room.code)
-      if (mode === "lobby") showLobby()
+      if (r.lost) {
+        // Back in the seat. A run in progress, or one that ended meanwhile, follows with its own `started`.
+        clearTimeout(r.timer)
+        r.lost = null
+        if (message.room.state === "lobby") showLobby()
+      } else if (mode === "lobby") showLobby()
       else if (mode === "over") fillOverActions()
       break
     case "started": {
+      setRunLocale(message.locale)
       r.you = message.you
       const level = levelById(message.level)
       // Endless is played in the arena the host picked.
       r.level = level.endless ? endlessIn(message.arena) : level
       r.running = true
+      r.run = message.run
+      r.credited = false
       renderer.resetEffects()
       r.frames.reset()
       r.prediction.reset(r.level)
@@ -533,50 +606,169 @@ const onServer = (message: ServerMessage) => {
       )
       for (const event of message.fx) if (!predictedFx(event, r.you)) playFx(event)
       for (const event of message.chat) chat.push(event)
+      // The clear is this browser's as soon as the server says so: the results come seconds later,
+      // and a pause, the next run or a lost connection may come before them.
+      if (r.running && !r.credited && message.view.run.phase === "cleared") {
+        r.credited = true
+        creditClear(r.level, levelIndex, { score: message.view.run.score, solo: false, hardcore: message.view.hardcore })
+      }
       break
     case "error":
-      if (mode === "lobby" && !r.room) showMulti(message.code)
+      if (r.lost) rejoinRefused(r, message.code)
+      else if (mode === "lobby" && !r.room) showMulti(message.code)
       else showLobbyError(message.code)
       break
   }
 }
 
-const openRemote = (): Remote => {
-  if (remote) return remote
-  const opened: Remote = {
-    connection: connect({
-      message: onServer,
-      closed: () => {
-        if (remote !== opened) return
-        remote = null
-        markRun(null)
-        if (mode === "menu") return
-        if (mode === "lobby" && !opened.room) {
-          // Still on the form: a busy or unreachable server is said there, not on a screen of its own.
-          const line = overlay.querySelector(".multi-error")
-          if (line && !line.textContent) line.textContent = t().multi.unreachable
-          return
-        }
-        setMode("over")
-        chatRoot.hidden = true
-        show(html`<div class="panel"><h2 class="lose">📡 ${t().multi.lost}</h2><div class="actions"><button data-act="menu" class="primary">${t().pause.menu}</button></div></div>`)
-        bindActions()
-      }
-    }),
+/** A socket to the run server; what it says counts only while it is the run's own, not one given up on. */
+const dial = (): Connection => {
+  const connection = connect({
+    message: (message) => {
+      if (remote?.connection === connection) onServer(message)
+    },
+    closed: () => {
+      if (remote?.connection === connection) onClosed(remote)
+    }
+  })
+  return connection
+}
+
+const onClosed = (r: Remote) => {
+  if (r.room) {
+    if (!r.lost) showLost(r)
+    rejoinLater(r)
+    return
+  }
+  remote = null
+  markRun(null)
+  // Still on the form: a busy or unreachable server is said there, not on a screen of its own.
+  const line = overlay.querySelector(".multi-error")
+  if (line && !line.textContent) line.textContent = t().multi.unreachable
+}
+
+/** The connection dropped with a seat in the room: the server keeps it for a while, and this browser asks for it back. */
+const showLost = (r: Remote) => {
+  // Recovery instructions are for this player. Coming back to the run brings its language back too.
+  setRunLocale(null)
+  r.lost = { since: performance.now(), tries: 0, asking: false }
+  r.running = false
+  setMode("over")
+  chatRoot.hidden = true
+  show(html`
+    <div class="panel reconnect">
+      <div class="run-code">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 3l18 18M2 8q1-1 3-2m4-1q7-1 13 3M5 12q2-2 5-2m5 0q2 0 4 2M8 16q4-3 8 0M12 20h.01"/>
+        </svg>
+        ${escape(r.room!.code)}
+      </div>
+      <h2 id="lost-title">${t().multi.lost}</h2>
+      <p id="rejoin-status" role="status"></p>
+      <div class="actions">
+        <button data-act="rejoin" class="primary" aria-describedby="lost-title rejoin-status"></button>
+        <button data-act="menu">${t().pause.menu}</button>
+      </div>
+    </div>`)
+  bindActions()
+  sayRejoin(r)
+  const button = overlay.querySelector<HTMLButtonElement>('[data-act="rejoin"]')!
+  button.focus()
+  button.addEventListener("click", (event) => {
+    if (!r.lost || r.lost.asking) return
+    fullscreenForRun(event)
+    r.lost = { since: performance.now(), tries: 0, asking: false }
+    rejoin(r)
+  })
+}
+
+/** Only a seat lost mid-run is held. Keep the same live line between automatic tries. */
+const sayRejoin = (r: Remote, stopped = false) => {
+  const s = t().multi
+  const line = overlay.querySelector("#rejoin-status")
+  const button = overlay.querySelector('[data-act="rejoin"]')
+  if (!line || !button) return
+  const text = stopped ? s.rejoinStopped : s.rejoining(r.room?.state === "playing" && !runOver(r))
+  if (line.textContent !== text) line.textContent = text
+  const busy = !!r.lost?.asking
+  // A native disabled button would lose keyboard focus on every try.
+  button.setAttribute("aria-disabled", String(busy))
+  button.setAttribute("aria-busy", String(busy))
+  button.textContent = busy ? s.connecting : s.rejoin
+}
+
+const rejoinLater = (r: Remote) => {
+  if (!r.lost) return
+  clearTimeout(r.timer)
+  r.lost.asking = false
+  const wait = rejoinWait(r.lost.tries, performance.now() - r.lost.since)
+  sayRejoin(r, wait === null)
+  if (wait !== null) r.timer = window.setTimeout(() => rejoin(r), wait)
+}
+
+/** One try: a new socket, asking for the same seat of the same run. */
+const rejoin = (r: Remote) => {
+  if (!r.lost || !r.room) return
+  clearTimeout(r.timer)
+  r.lost.tries += 1
+  r.lost.asking = true
+  sayRejoin(r)
+  r.connection = dial()
+  r.connection.send({ t: "join", code: r.room.code, name: r.name })
+  r.timer = window.setTimeout(() => {
+    r.connection.close()
+    rejoinLater(r)
+  }, REJOIN_ANSWER_MS)
+}
+
+const rejoinRefused = (r: Remote, code: ErrorCode) => {
+  // The server may not have noticed yet that the old connection is dead, or may be full for a moment.
+  if (code === "nameTaken" || code === "busy") {
+    r.connection.close()
+    rejoinLater(r)
+    return
+  }
+  leaveRemote()
+  const why = code === "notFound" ? t().multi.rejoinGone : code === "started" ? t().multi.rejoinStarted : t().multi.errors[code]
+  const line = overlay.querySelector("#rejoin-status")
+  if (!line) return
+  line.textContent = why
+  overlay.querySelector('[data-act="rejoin"]')!.remove()
+  const menu = overlay.querySelector<HTMLButtonElement>('[data-act="menu"]')!
+  menu.classList.add("primary")
+  menu.setAttribute("aria-describedby", "rejoin-status")
+  menu.focus()
+}
+
+/** The connection to the run server, opened if there is none, for a seat under `name`. */
+const openRemote = (name: string): Remote => {
+  if (remote) {
+    remote.name = name
+    return remote
+  }
+  remote = {
+    connection: dial(),
+    name,
+    windowed: false,
+    lost: null,
+    timer: undefined,
     frames: makeFrames(),
     prediction: makePrediction(),
     ownShots: makeOwnShots(),
     room: null,
     you: 0,
     level: playable[0] ?? endlessLevel,
-    running: false
+    running: false,
+    run: undefined,
+    credited: false
   }
-  remote = opened
-  return opened
+  return remote
 }
 
 const leaveRemote = () => {
   if (!remote) return
+  setRunLocale(null)
+  clearTimeout(remote.timer)
   remote.connection.send({ t: "leave" })
   remote.connection.close()
   remote = null
@@ -627,27 +819,29 @@ const showMulti = (error?: ErrorCode, code = new URLSearchParams(location.search
     form.querySelector(".multi-error")!.textContent = ""
     return value
   }
-  const join = () => {
+  const join = (event: Event) => {
     const name = chosenName()
     const runCode = field("code").value.trim().toUpperCase()
     if (!name) return
     if (!codePattern.test(runCode)) return fail("notFound")
+    fullscreenForRun(event)
     audio.unlock()
-    openRemote().connection.send({ t: "join", code: runCode, name })
+    openRemote(name).connection.send({ t: "join", code: runCode, name })
   }
-  form.querySelector("[data-create]")!.addEventListener("click", () => {
+  form.querySelector("[data-create]")!.addEventListener("click", (event) => {
     const name = chosenName()
     if (!name) return
+    fullscreenForRun(event)
     audio.unlock()
     const level = form.querySelector<HTMLSelectElement>("[name=level]")!.value
-    openRemote().connection.send({ t: "create", name, level: playable.find((l) => l.id === level)?.id ?? "glacier", locale: locale(), hardcore, arena: chosenArena(form, pickedArena()) })
+    openRemote(name).connection.send({ t: "create", name, level: playable.find((l) => l.id === level)?.id ?? "glacier", locale: locale(), hardcore, arena: chosenArena(form, pickedArena()) })
   })
   form.querySelector("[data-join]")!.addEventListener("click", join)
   // Two text fields and no submit button: the browser would not send the form on Enter by itself.
   form.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return
     event.preventDefault()
-    if (field("code").value.trim()) join()
+    if (field("code").value.trim()) join(event)
     else field("code").focus()
   })
   form.querySelector("[data-back]")!.addEventListener("click", () => {
@@ -715,7 +909,8 @@ const showLobby = () => {
       button.textContent = t().multi.copied
     })
   })
-  overlay.querySelector<HTMLButtonElement>("[data-start]")?.addEventListener("click", () => {
+  overlay.querySelector<HTMLButtonElement>("[data-start]")?.addEventListener("click", (event) => {
+    fullscreenForRun(event)
     audio.unlock()
     r.connection.send({ t: "start", ...chosen() })
   })
@@ -757,8 +952,9 @@ const fillOverActions = () => {
 }
 
 const startLevel = (index: number, practice = false) => {
-  if (practice && !sprintUnlocked(progress, index)) return showTitle()
-  const chosen = practice ? bossLab(index) : playable[index]
+  const picked = playable[index]
+  if (!picked || !canPlay(picked, index)) return showTitle()
+  const chosen = practice ? bossLab(index) : picked
   if (!chosen) return showTitle()
   // Endless is played in the arena picked in the menu.
   const level = chosen.endless ? endlessIn(pickedArena()) : chosen
@@ -781,6 +977,7 @@ const startLevel = (index: number, practice = false) => {
   }
   renderer.resetEffects()
   sim = created.value
+  outcome.reset()
   previousTick = null
   currentTick = sim.view()
   view = currentTick
@@ -849,8 +1046,10 @@ const showPause = () => {
   setMode("paused")
   if (remote) {
     // The run goes on: stand still rather than keep running into the bugs.
-    record(remote, { ...idleInput, aim: view?.player?.aim ?? idleInput.aim })
-    flushInput(remote)
+    if (!runOver(remote)) {
+      record(remote, { ...idleInput, aim: view?.player?.aim ?? idleInput.aim })
+      flushInput(remote)
+    }
     show(html`
       <div class="panel">
         <h2>${t().pause.title}</h2>
@@ -927,12 +1126,24 @@ const releaseNotes = (v: View) => {
 const markdownNotes = (v: View) =>
   [`## Release notes — ${v.level.name}`, "", ...v.run.fixed.filter(noteworthy).map((f) => `- **${f.key}**${f.type === "bug" ? "" : ` _${t().ticketTypes[f.type].label}_`} ${f.summary}`), ...(v.run.subtasks ? ["", t().notes.subtasks(v.run.subtasks)] : [])].join("\n")
 
+/**
+ * What a solo run won, decided and kept on the tick it ended: the results come seconds later, and the player
+ * may pause, leave or start again before them. Together, the server's frame credits a clear and nothing sets a record.
+ */
+const outcome = makeOutcome((v: View) => {
+  if (v.level.practice) return { record: false, lab: finishLab(v) }
+  const result = { score: v.run.score, solo: true, hardcore: v.hardcore }
+  if (v.run.phase === "cleared") creditClear(v.level, levelIndex, result)
+  if (!v.level.endless) return { record: false, lab: null }
+  // Endless only ends in defeat, so this is where its best score is kept.
+  // A record is one against what this browser holds, whichever tab set it.
+  const ended = endEndless(mergeProgress(readProgress(), progress), { ...result, arena: endlessArenaOf(v.level) })
+  if (ended.record) progress = writeProgress(ended.progress)
+  return { record: ended.record, lab: null }
+})
+
 const showCleared = (v: View) => {
   setMode("over")
-  // A sprint cleared together unlocks the next one here too; best scores stay solo. A bonus level unlocks nothing.
-  const result = { score: v.run.score, solo: !remote, hardcore: v.hardcore }
-  progress = v.level.bonus ? clearBonus(progress, v.level, result) : clearSprint(progress, levelIndex, result)
-  writeProgress(progress)
   const last = levelIndex === levels.length - 1
   const next = !last && !v.level.bonus
   show(html`
@@ -942,6 +1153,7 @@ const showCleared = (v: View) => {
           <p>${t().cleared.allBody}</p>
           <div class="final-msg"><span class="avatar" style="background:${clients.ugo.color}">${clients.ugo.name[0]}</span><div><b style="color:${clients.ugo.color}">Ugo</b><p>${t().cleared.ugoFinal}</p></div></div>`
         : html`<h2 class="win">${t().cleared.title}</h2><p>${escape(t().cleared.body(v.level.name))}</p>`}
+      ${saveNotice()}
       ${stats(v)}
       ${releaseNotes(v)}
       ${remote
@@ -969,11 +1181,10 @@ const bossReport = (v: View) => {
   </div>`
 }
 
-const showLabResult = (v: View) => {
+const showLabResult = (v: View, { time, record, best }: ReturnType<typeof finishLab>) => {
   setMode("over")
   const s = t().lab
   const won = v.run.phase === "cleared"
-  const { time, record, best } = finishLab(v)
   const title = won ? v.run.hitsTaken ? s.success : s.flawless : s.failed
   show(html`<div class="panel lab-result" style="--accent:${v.level.boss.color}">
     <div class="lab-key">BOSS LAB · ${v.level.boss.key}${v.hardcore ? " · ☠ " + t().hardcore.name : ""}</div>
@@ -982,6 +1193,7 @@ const showLabResult = (v: View) => {
       <strong>${stopwatch(time)}</strong>
       <span>${record ? s.record : s.best + " · " + stopwatch(best!)}</span>
     </div></div>` : bossReport(v)}
+    ${record ? saveNotice() : ""}
     <div class="stats">
       <div><b>${won ? v.player!.hp + "/" + v.player!.maxHp : stopwatch(time)}</b><span>${won ? t().hud.sanity : s.time}</span></div>
       <div><b>${catchCount(v)}</b><span>${s.catches}</span></div>
@@ -996,15 +1208,8 @@ const showLabResult = (v: View) => {
   bindActions()
 }
 
-const showDead = (v: View) => {
+const showDead = (v: View, record: boolean) => {
   setMode("over")
-  // Endless only ends here, so this is where its best score is kept.
-  const ended = v.level.endless !== undefined ? endEndless(progress, { score: v.run.score, solo: !remote, hardcore: v.hardcore, arena: endlessArenaOf(v.level) }) : undefined
-  const record = ended?.record ?? false
-  if (ended && record) {
-    progress = ended.progress
-    writeProgress(progress)
-  }
   const summary = v.level.endless
     ? html`${escape(t().dead.endless(v.run.wave, v.run.loop))}${record ? html` <b>${t().dead.record}</b>` : ""}`
     : v.bosses.length ? "" : html`${t().dead.stillOpen} <b>${ticketsOf(v.level) - Math.min(ticketsOf(v.level), v.run.nextBug) + v.bugs.length}</b>`
@@ -1012,6 +1217,7 @@ const showDead = (v: View) => {
     <div class="panel">
       <h2 class="lose">💀 ${t().dead.lines[Math.floor(Math.random() * t().dead.lines.length)]}</h2>
       ${summary ? html`<p>${summary}</p>` : ""}
+      ${record ? saveNotice() : ""}
       ${bossReport(v)}
       ${stats(v)}
       ${remote
@@ -1028,7 +1234,7 @@ const showDead = (v: View) => {
 
 const bindActions = () => {
   overlay.querySelectorAll<HTMLButtonElement>("[data-act]").forEach((button) =>
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       audio.unlock()
       switch (button.dataset.act) {
         case "resume":
@@ -1055,9 +1261,11 @@ const bindActions = () => {
           showTitle(button.dataset.act === "archive" ? levelIndex : undefined)
           break
         case "mstart":
+          fullscreenForRun(event)
           remote?.connection.send({ t: "start", level: remote.level.id })
           break
         case "mnext": {
+          fullscreenForRun(event)
           const next = playable[levelIndex + 1]
           if (next) remote?.connection.send({ t: "start", level: next.id })
           break
@@ -1065,13 +1273,16 @@ const bindActions = () => {
         case "reload":
           location.reload()
           break
-        case "copy":
-          if (view) {
-            void navigator.clipboard.writeText(markdownNotes(view)).then(() => {
+        case "copy": {
+          // The notes on the screen: a solo run's are those it ended with.
+          const shown = (remote ? null : outcome.ended()?.view) ?? view
+          if (shown) {
+            void navigator.clipboard.writeText(markdownNotes(shown)).then(() => {
               button.textContent = t().cleared.copied
             })
           }
           break
+        }
       }
     })
   )
@@ -1123,7 +1334,7 @@ const loop = FixedLoop.start({
     updateStart ||= performance.now()
     if (remote) {
       // Multiplayer: the server steps the world; this browser only says what its developer does.
-      if (remote.running && mode === "playing") {
+      if (remote.running && mode === "playing" && !runOver(remote)) {
         const latest = input.snapshot()
         record(remote, latest)
         if (unsent.length >= INPUT_EVERY || urgent(latest)) flushInput(remote)
@@ -1135,6 +1346,7 @@ const loop = FixedLoop.start({
     if (result.ok) {
       previousTick = currentTick
       currentTick = sim.view()
+      outcome.see(currentTick)
     }
     return result
   },
@@ -1177,9 +1389,12 @@ const loop = FixedLoop.start({
       }
     }
     if (mode === "playing" && (phase === "dead" || phase === "cleared") && performance.now() - phaseShownAt > (view.level.practice ? 650 : phase === "dead" ? 1400 : 2600)) {
-      if (view.level.practice) showLabResult(view)
-      else if (phase === "dead") showDead(view)
-      else showCleared(view)
+      // A solo run is shown as it ended, not as it went on; together, the server stops at the end.
+      const end = remote ? null : outcome.ended()
+      const last = end?.view ?? view
+      if (end?.decided.lab) showLabResult(last, end.decided.lab)
+      else if (phase === "dead") showDead(last, end?.decided.record ?? false)
+      else showCleared(last)
     }
     if (mode === "playing" && touchMode()) touch.update(view)
     chat.update(view.missions, view.calls)
@@ -1195,11 +1410,6 @@ const loop = FixedLoop.start({
 
 if (!loop.ok) console.error(loop.error)
 
-// `?tutti` unlocks every sprint for this session, for demos and playtests.
-if (new URLSearchParams(location.search).has("tutti")) {
-  progress = unlockEverySprint(progress)
-}
-
 if (import.meta.env.DEV) {
   // Lets a scripted playtest read the world and aim like a player.
   // `drop("ai")` drops a power-up at the developer's feet in a solo run, to try it without waiting for luck.
@@ -1212,8 +1422,25 @@ if (import.meta.env.DEV) {
     const ran = sim.runtime.tick(Game.Schedule(Drop, Game.Schedule.applyDeferred()))
     if (!ran.ok) console.error(ran.error)
   }
+  // For scripted checks, which cannot play a whole run: they only take health away, and the simulation's own rules do
+  // the rest. `burn()` leaves every bug and boss in a solo run a breath from fixed and on fire, `faint()` the developer at zero sanity.
+  const burn = () => {
+    const Burn = Game.System("Dev/Burn", { queries: { bugs: BugWrite, bosses: BossWrite } }, ({ queries }) => {
+      for (const { data } of matches(queries.bugs, BugWrite)) data.bug.update((bug) => ({ ...bug, hp: 0.01, statuses: applyStatus(bug.statuses, "burn", 0) }))
+      for (const { data } of matches(queries.bosses, BossWrite)) data.boss.update((boss) => ({ ...boss, hp: 0.01, shield: 0, statuses: applyStatus(boss.statuses, "burn", 0) }))
+    })
+    const ran = sim?.runtime.tick(Game.Schedule(Burn))
+    if (ran && !ran.ok) console.error(ran.error)
+  }
+  const faint = () => {
+    const Faint = Game.System("Dev/Faint", { queries: { player: PlayerWrite } }, ({ queries }) => {
+      for (const { data } of matches(queries.player, PlayerWrite)) data.player.update((player) => ({ ...player, hp: 0 }))
+    })
+    const ran = sim?.runtime.tick(Game.Schedule(Faint))
+    if (ran && !ran.ok) console.error(ran.error)
+  }
   Object.assign(window, {
-    __bugKiller: { view: () => view, camera: renderer.camera, drop }
+    __bugKiller: { view: () => view, camera: renderer.camera, drop, burn, faint }
   })
 }
 

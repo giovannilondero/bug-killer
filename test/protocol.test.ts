@@ -29,3 +29,10 @@ test("inputs come numbered, a few steps at a time; a page from before numbering 
   assert.equal(read({ t: "input", inputs: [input, "nope"], seq: 3 }), null)
   assert.equal(read({ t: "input", inputs: [input] }), null)
 })
+
+test("inputs may say which run they were taken in; a page from before runs were numbered does not", () => {
+  const input = { move: { x: 0, y: 0 }, aim: { x: 5, y: 5 }, fire: false, dash: false, bomb: true, breakpoint: false }
+  assert.deepEqual(read({ t: "input", inputs: [input], seq: 4, run: 2 }), { t: "input", inputs: [input], seq: 4, run: 2 })
+  assert.deepEqual(read({ t: "input", inputs: [input], seq: 4 }), { t: "input", inputs: [input], seq: 4 })
+  for (const run of [0, -1, 1.5, "2", null]) assert.equal(read({ t: "input", inputs: [input], seq: 4, run }), null, `run ${String(run)}`)
+})

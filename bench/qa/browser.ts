@@ -25,13 +25,18 @@ export const launch = (): Promise<Browser> =>
   })
 
 export const errors: string[] = []
+/** Errors that are part of what a script does to the page (a refused socket, say): `watch` leaves them out. */
+export const tolerated: RegExp[] = []
+const report = (error: string) => {
+  if (!tolerated.some((pattern) => pattern.test(error))) errors.push(error)
+}
 
 /** Collects uncaught errors and console errors from the page. */
 export const watch = (page: Page, name: string): Page => {
   page.setDefaultTimeout(15000)
-  page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`))
+  page.on("pageerror", (e) => report(`${name}: ${e.message}`))
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(`${name} console: ${m.text()}`)
+    if (m.type() === "error") report(`${name} console: ${m.text()}`)
   })
   return page
 }

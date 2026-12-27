@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "test": "node --test test/*.test.ts",
     "check": "pnpm typecheck && pnpm lint && node --test test/*.test.ts",
+    "qa:behaviour": "node bench/qa/behaviour.ts --serve",
     "lint": "oxlint src test && ritmo-devtools lint src/sim/lint.ts",
     "serve": "node src/server/main.ts",
     "serve:cloudflare": "pnpm build && wrangler dev"

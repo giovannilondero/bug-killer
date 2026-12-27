@@ -24,7 +24,8 @@ export const connect = (handlers: { readonly message: (message: ServerMessage) =
     for (const data of queue.splice(0)) socket.send(data)
   })
   socket.addEventListener("message", (event) => {
-    if (typeof event.data !== "string") return
+    // Whatever was still on its way when this browser hung up is not for it any more.
+    if (closing || typeof event.data !== "string") return
     try {
       handlers.message(JSON.parse(event.data) as ServerMessage)
     } catch (error) {
@@ -49,6 +50,20 @@ export const connect = (handlers: { readonly message: (message: ServerMessage) =
       socket.close()
     }
   }
+}
+
+/** The first wait before trying to get back into a run; each one after it is twice as long, up to the longest. */
+const REJOIN_FIRST_MS = 500
+const REJOIN_LONGEST_MS = 4000
+/** As long as the server keeps a run nobody is connected to: after that there may be nothing to come back to. */
+const REJOIN_FOR_MS = 60000
+/** A server that says nothing for this long is not going to: the next try gets a socket of its own. */
+export const REJOIN_ANSWER_MS = 5000
+
+/** How long to wait before the next try to rejoin, after `tries` of them and `elapsed` ms without a connection; null when it is time to stop. */
+export const rejoinWait = (tries: number, elapsed: number): number | null => {
+  const wait = Math.min(REJOIN_LONGEST_MS, REJOIN_FIRST_MS * 2 ** tries)
+  return elapsed + wait > REJOIN_FOR_MS ? null : wait
 }
 
 /** Frames leave the server every other step: this far apart on its clock. */
@@ -123,7 +138,8 @@ export const makeFrames = () => {
       else behind += Math.max(-DRIFT * elapsed, Math.min(DRIFT * elapsed, target - behind))
       const time = now - behind
       let a = frames[0]!
-      let b = last
+      // Before the oldest frame there is only the oldest frame: a newer one would show what has not happened yet.
+      let b = time < a.server ? a : last
       for (let i = frames.length - 1; i > 0; i--) {
         if (frames[i - 1]!.server <= time) {
           a = frames[i - 1]!

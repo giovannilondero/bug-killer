@@ -32,6 +32,24 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # The browser is the one the locked playwright-core asks for: the exact key never brings back an older one.
+      - name: Cache the browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      # The system libraries are installed every time; the browser only when the cache did not have it.
+      - name: Install the browser
+        run: pnpm exec playwright-core install --with-deps --only-shell chromium
+      - name: Check the behaviour in a browser
+        timeout-minutes: 10
+        run: |
+          CHROMIUM_PATH=$(ls ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell)
+          export CHROMIUM_PATH
+          pnpm qa:behaviour
+        env:
+          HEADLESS: 1
+          RENDERER: canvas
       - run: pnpm build
       - name: Bundle the Worker
         run: pnpm exec wrangler deploy --dry-run --outdir .wrangler/dry-run

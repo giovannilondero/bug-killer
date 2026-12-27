@@ -396,3 +396,193 @@ test("every seat sees the hit but only its victim receives personal feedback", (
   }
   assert.equal(victims.size, 3)
 })
+
+/** A room with Ada (the host) and Bob, their run just started. */
+const duo = (random = seeded()) => {
+  const rooms = makeRooms({ random })
+  const ada = browser()
+  const bob = browser()
+  send(rooms, ada, { t: "create", name: "Ada", level: "glacier", locale: "en", hardcore: true })
+  const code = ada.last("room")!.room.code
+  send(rooms, bob, { t: "join", code, name: "Bob" })
+  send(rooms, ada, { t: "start" })
+  /** A new browser taking back the seat left by `name`. */
+  const back = (name: string) => {
+    const who = browser()
+    send(rooms, who, { t: "join", code, name })
+    return who
+  }
+  /** Nobody moves: hardcore burns everyone out in a few seconds. */
+  const burnOut = () => {
+    for (let i = 0; i < 60 * 50 && rooms.room(code)?.state === "playing"; i++) rooms.advance(1 / 60)
+    assert.equal(rooms.room(code)?.state, "lobby", "the run ended")
+  }
+  return { rooms, ada, bob, code, back, burnOut }
+}
+
+test("a guest who comes back alone is the host, and can start the next run", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  rooms.leave(ada.peer)
+  const guest = back("Bob")
+  assert.equal(guest.last("room")?.room.host, 1, "the seat that is there, not Ada's empty one")
+  burnOut()
+  send(rooms, guest, { t: "start" })
+  assert.equal(guest.last("error"), undefined)
+  assert.equal(guest.last("room")?.room.state, "playing")
+})
+
+test("a guest who comes back alone after the run ended can start the next one too", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  rooms.leave(ada.peer)
+  burnOut()
+  const guest = back("Bob")
+  assert.equal(guest.last("room")?.room.host, 1)
+  send(rooms, guest, { t: "start" })
+  assert.equal(guest.last("room")?.room.state, "playing")
+})
+
+test("someone new who finds only empty seats after the run is the host", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  rooms.leave(ada.peer)
+  burnOut()
+  assert.equal(back("Carla").last("room")?.room.host, 2)
+})
+
+test("when everyone drops and comes back, whoever is first is the one host", () => {
+  for (const order of [["Ada", "Bob"], ["Bob", "Ada"]]) {
+    const { rooms, ada, bob, back, burnOut } = duo()
+    rooms.leave(ada.peer)
+    rooms.leave(bob.peer)
+    const [first, second] = order.map(back)
+    assert.equal(first!.last("room")?.room.host, first!.last("room")?.you)
+    assert.equal(second!.last("room")?.room.host, first!.last("room")?.you, "everyone is told the same host")
+    burnOut()
+    send(rooms, second!, { t: "start" })
+    assert.equal(second!.last("error")?.code, "notHost")
+    send(rooms, first!, { t: "start" })
+    assert.equal(first!.last("room")?.room.state, "playing")
+  }
+})
+
+/** What a browser coming back to a run that is over is told, in order: the final frame, and nothing it missed. */
+const assertFinal = (who: ReturnType<typeof browser>, phase: "dead" | "cleared", slot: number) => {
+  assert.deepEqual(who.inbox.map((m) => m.t), ["room", "started", "frame"])
+  assert.equal(who.last("room")?.room.state, "lobby")
+  assert.equal(who.last("started")?.you, slot)
+  const frame = who.last("frame")!
+  assert.equal(frame.view.run.phase, phase)
+  assert.ok(!("level" in frame.view))
+  assert.equal(frame.ack, -1, "a new connection numbers its inputs from scratch")
+  assert.deepEqual([frame.fx, frame.chat], [[], []])
+}
+
+test("whoever comes back after the team burned out gets the final frame, and only they do", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  burnOut()
+  const seen = ada.inbox.length
+  const returned = back("Bob")
+  assertFinal(returned, "dead", 1)
+  assert.equal(returned.last("frame")!.step, ada.last("frame")!.step)
+  assert.deepEqual(ada.inbox.slice(seen).map((m) => m.t), ["room"], "Ada only hears that Bob is back")
+})
+
+test("a run that is over is told as it was played, not as the host has set up the next one", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  rooms.leave(bob.peer)
+  burnOut()
+  send(rooms, ada, { t: "settings", level: "endless", arena: "small" })
+  const returned = back("Bob")
+  assert.equal(returned.last("room")?.room.level, "endless", "the lobby shows the next one")
+  assert.equal(returned.last("started")?.level, "glacier")
+  assert.equal(returned.last("started")?.arena, "normal")
+})
+
+type Frame = Extract<ServerMessage, { t: "frame" }>
+
+/** Kites the nearest bug and shoots it. */
+const autopilot = (view: Frame["view"], slot: number) => {
+  const me = view.players.find((p) => p.slot === slot)!.position
+  const away = (at: { x: number; y: number }) => Math.hypot(at.x - me.x, at.y - me.y)
+  const nearest = [...view.bugs, ...view.bosses].map((t) => t.position).sort((a, b) => away(a) - away(b))[0]
+  if (!nearest) return { move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, fire: false, dash: false, bomb: false, breakpoint: false }
+  const far = away(nearest) || 1
+  const [x, y] = [(me.x - nearest.x) / far, (me.y - nearest.y) / far]
+  const back = far < 220 ? 1 : -0.4
+  return { move: { x: x * back - y * 0.6, y: y * back + x * 0.6 }, aim: nearest, fire: true, dash: far < 60, bomb: view.bugs.length > 12, breakpoint: false }
+}
+
+test("a sprint the team cleared while a teammate was away reaches them when they come back", () => {
+  const rooms = makeRooms({ random: seeded() })
+  const party = [browser(), browser(), browser()]
+  const [ada, , cara] = party as [ReturnType<typeof browser>, ReturnType<typeof browser>, ReturnType<typeof browser>]
+  send(rooms, ada, { t: "create", name: "Ada", level: "glacier", locale: "en" })
+  const code = ada.last("room")!.room.code
+  for (const [i, who] of party.slice(1).entries()) send(rooms, who, { t: "join", code, name: ["Bob", "Cara"][i] })
+  send(rooms, ada, { t: "start" })
+  let away = false
+  for (let i = 0; i < 60 * 120 && rooms.room(code)?.state === "playing"; i++) {
+    const { view } = ada.last("frame")!
+    if (!away && view.run.phase === "boss") {
+      rooms.leave(cara.peer)
+      away = true
+    }
+    for (const [slot, who] of party.entries()) send(rooms, who, { t: "input", input: autopilot(view, slot) })
+    rooms.advance(1 / 60)
+  }
+  assert.ok(away, "Cara missed the boss")
+  assert.equal(ada.last("frame")!.view.run.phase, "cleared", "three autopilots win Glacier")
+  const returned = browser()
+  send(rooms, returned, { t: "join", code, name: "Cara" })
+  assertFinal(returned, "cleared", 2)
+  assert.equal(returned.last("frame")!.view.run.score, ada.last("frame")!.view.run.score)
+})
+
+test("whoever comes back mid-run is told of the run, and gets the next frame with everyone", () => {
+  const { rooms, bob, back } = duo()
+  rooms.leave(bob.peer)
+  rooms.advance(1 / 30)
+  const returned = back("Bob")
+  assert.deepEqual(returned.inbox.map((m) => m.t), ["room", "started"])
+  rooms.advance(1 / 30)
+  assert.equal(returned.last("frame")?.view.run.phase, "waves")
+})
+
+const press = { move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, fire: false, dash: false, bomb: true, breakpoint: false }
+
+test("a bomb pressed late in one run is not spent in the next", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  assert.equal(bob.last("started")?.run, 1)
+  burnOut()
+  // Sent while the results were on screen: no run is there to play it.
+  send(rooms, bob, { t: "input", inputs: [press], seq: 0, run: 1 })
+  send(rooms, ada, { t: "start" })
+  for (const who of [ada, bob]) assert.equal(who.last("started")?.run, 2)
+  const bombs = () => bob.last("frame")!.view.players.find((p) => p.slot === 1)!.bombs
+  const before = bombs()
+  assert.ok(before > 0)
+  // And the one that arrives once the next run is on.
+  send(rooms, bob, { t: "input", inputs: [press], seq: 1, run: 1 })
+  rooms.advance(1 / 30)
+  assert.equal(bombs(), before)
+  assert.equal(bob.last("frame")!.ack, -1, "not stepped at all")
+  send(rooms, bob, { t: "input", inputs: [press], seq: 2, run: 2 })
+  rooms.advance(1 / 30)
+  assert.equal(bombs(), before - 1, "one of this run is")
+
+  rooms.leave(bob.peer)
+  assert.equal(back("Bob").last("started")?.run, 2, "whoever comes back learns the number too")
+})
+
+test("inputs from a page that does not number its runs are played in the current one", () => {
+  const { rooms, ada, bob, burnOut } = duo()
+  burnOut()
+  send(rooms, ada, { t: "start" })
+  const before = bob.last("frame")!.view.players[1]!.bombs
+  send(rooms, bob, { t: "input", inputs: [press], seq: 0 })
+  rooms.advance(1 / 30)
+  assert.equal(bob.last("frame")!.view.players[1]!.bombs, before - 1)
+})

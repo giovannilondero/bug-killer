@@ -248,6 +248,7 @@ export const it: Strings = {
     combo: (progress, goal) => `⚡ miglior combo ${progress}/${goal}`,
     killCount: (progress, goal) => `🐞 ${progress}/${goal} bug chiusi`
   },
+  saveNotice: "Puoi continuare a giocare. I nuovi progressi durano solo finché non chiudi questa scheda.",
   menu: {
     play: "Gioca",
     subtitle: "Il backlog non si chiude da solo.",
@@ -399,7 +400,14 @@ export const it: Strings = {
     team: "Team",
     playAgain: "Rigioca",
     connecting: "Connessione…",
-    lost: "Connessione alla run persa.",
+    lost: "Connessione persa",
+    rejoining: seatHeld => seatHeld
+      ? "Riprovo in automatico. Il tuo posto resta riservato finché la run è in corso."
+      : "Riprovo in automatico. Puoi anche riprovare subito.",
+    rejoinStopped: "I tentativi automatici sono finiti. Scegli Rientra per riprovare.",
+    rejoin: "Rientra",
+    rejoinGone: "Questa run è finita. Puoi iniziarne un’altra dal menu.",
+    rejoinStarted: "Il team ha iniziato una nuova run senza di te. Il tuo posto non è più disponibile.",
     unreachable: "Il server delle run non risponde: riprova più tardi.",
     pauseBody: "La run continua senza di te: i bug non fanno pause.",
     errors: {

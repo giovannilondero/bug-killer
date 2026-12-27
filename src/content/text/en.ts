@@ -248,6 +248,7 @@ export const en: Strings = {
     combo: (progress, goal) => `⚡ best combo ${progress}/${goal}`,
     killCount: (progress, goal) => `🐞 ${progress}/${goal} bugs closed`
   },
+  saveNotice: "You can keep playing. New progress lasts only until you close this tab.",
   menu: {
     play: "Play",
     subtitle: "The backlog won't close itself.",
@@ -399,7 +400,14 @@ export const en: Strings = {
     team: "Team",
     playAgain: "Play again",
     connecting: "Connecting…",
-    lost: "Connection to the run lost.",
+    lost: "Connection lost",
+    rejoining: seatHeld => seatHeld
+      ? "Reconnecting automatically. Your seat is reserved while the run is in progress."
+      : "Reconnecting automatically. You can also try again now.",
+    rejoinStopped: "Automatic retries have stopped. Select Rejoin to try again.",
+    rejoin: "Rejoin",
+    rejoinGone: "That run is over. You can start another from the menu.",
+    rejoinStarted: "Your team started a new run without you. Your seat is no longer available.",
     unreachable: "The run server is not answering: try again later.",
     pauseBody: "The run goes on without you: the bugs don't take breaks.",
     errors: {

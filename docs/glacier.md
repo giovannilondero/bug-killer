@@ -43,8 +43,13 @@ node bench/qa/lab.ts
 RENDERER=canvas node bench/qa/lab.ts
 node bench/qa/late-load.ts
 node bench/qa/context.ts
+node bench/qa/behaviour.ts
 node bench/qa/soak.ts
 ```
+
+The behaviour check proves what a player keeps whatever the screen was doing. Most cases play the run server themselves, so a clear takes a message, not a sprint. A sprint cleared together is kept by a guest on any screen. A solo result is settled on the tick the run ends, even when the player pauses and leaves before the results. Two tabs of one browser do not overwrite each other's progress. Blocked or full storage does not stop the game. `?tutti` saves nothing it unlocked. Keys pressed on a briefing or a pause are not the run's first moves, and inputs of a finished run are not sent. A guest whose connection drops gets back into the run by themselves. The cases in `rejoin-real.ts` repeat the reconnection with two browsers and the dev server's own run server. Two of them wait for a hardcore run to be lost, so they take about fifteen seconds each. `node bench/qa/behaviour.ts` uses the game at `BASE_URL`. `pnpm qa:behaviour` needs nothing running: it adds `--serve`, which starts a dev server on a free port and closes it at the end. CI runs it after `pnpm check`, headless and with Canvas (`HEADLESS=1 RENDERER=canvas pnpm qa:behaviour`).
+
+The cases live in `bench/qa/behaviour/`, one file per subject. Words after the command run only the files and cases whose name contains one of them: `pnpm qa:behaviour presses` runs one file, `pnpm qa:behaviour "paused all through"` one case. A case fails if its page logs an error, or if it takes more than a minute. A case that causes an error on purpose declares it by pattern: `prove(name, body, { expects: [/WebSocket connection .* failed/] })`. Any other error still fails it. Cases wait for what the page shows, such as a phase, the run's clock or a stored value, and never for a fixed time.
 
 The comfort check exercises double clicks and taps, keyboard focus, saved settings and touch inventory. The audio check uses Chromium’s offline audio context at 48 kHz to measure a boss encounter with overlapping weapons, explosions and damage. It checks for silence and clipping. Listen on speakers and headphones to evaluate the balance.
 
