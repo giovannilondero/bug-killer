@@ -158,6 +158,8 @@ interface Remote {
   you: number
   level: Level
   running: boolean
+  /** The room's number for the run being played; none from a server that does not count them. */
+  run: number | undefined
   /** Whether the run being played has already been counted as cleared. */
   credited: boolean
 }
@@ -182,9 +184,14 @@ const record = (r: Remote, value: InputValue) => {
 }
 /** What this browser already showed when its developer did it: the server's copy would come a round trip late. */
 const predictedFx = (event: FxValue, you: number) => (event.type === "shoot" || event.type === "dash" || event.type === "flame") && event.slot === you
+/** Once the server says how the run ended, nothing the developer does belongs to it any more. */
+const runOver = (r: Remote) => {
+  const phase = r.frames.latest()?.run.phase
+  return phase === "dead" || phase === "cleared"
+}
 const flushInput = (r: Remote) => {
   if (unsent.length === 0) return
-  r.connection.send({ t: "input", inputs: unsent, seq: unsentSeq })
+  r.connection.send({ t: "input", inputs: unsent, seq: unsentSeq, ...(r.run === undefined ? {} : { run: r.run }) })
   sent = unsent[unsent.length - 1]!
   unsent = []
 }
@@ -537,6 +544,7 @@ const onServer = (message: ServerMessage) => {
       // Endless is played in the arena the host picked.
       r.level = level.endless ? endlessIn(message.arena) : level
       r.running = true
+      r.run = message.run
       r.credited = false
       renderer.resetEffects()
       r.frames.reset()
@@ -607,6 +615,7 @@ const openRemote = (): Remote => {
     you: 0,
     level: playable[0] ?? endlessLevel,
     running: false,
+    run: undefined,
     credited: false
   }
   remote = opened
@@ -889,8 +898,10 @@ const showPause = () => {
   setMode("paused")
   if (remote) {
     // The run goes on: stand still rather than keep running into the bugs.
-    record(remote, { ...idleInput, aim: view?.player?.aim ?? idleInput.aim })
-    flushInput(remote)
+    if (!runOver(remote)) {
+      record(remote, { ...idleInput, aim: view?.player?.aim ?? idleInput.aim })
+      flushInput(remote)
+    }
     show(html`
       <div class="panel">
         <h2>${t().pause.title}</h2>
@@ -1170,7 +1181,7 @@ const loop = FixedLoop.start({
     updateStart ||= performance.now()
     if (remote) {
       // Multiplayer: the server steps the world; this browser only says what its developer does.
-      if (remote.running && mode === "playing") {
+      if (remote.running && mode === "playing" && !runOver(remote)) {
         const latest = input.snapshot()
         record(remote, latest)
         if (unsent.length >= INPUT_EVERY || urgent(latest)) flushInput(remote)
