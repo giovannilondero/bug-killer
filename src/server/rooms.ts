@@ -68,6 +68,8 @@ interface Room {
   sim: Simulation | null
   /** What the run is played on: between runs the host may already have picked something else for the next. */
   played: { readonly level: LevelId; readonly arena: ArenaId }
+  /** How many runs the room has started: the number of the one being played, or of the last. */
+  run: number
   /** Each seat's latest input; a dash, bomb or Breakpoint is kept until a step uses it. */
   inputs: Array<InputValue>
   fx: Array<FxValue>
@@ -192,7 +194,7 @@ export const makeRooms = (options: RoomsOptions = {}) => {
     announce(room)
   }
 
-  const started = (room: Room, seat: Seat): ServerMessage => ({ t: "started", ...room.played, locale: room.locale, you: seat.slot })
+  const started = (room: Room, seat: Seat): ServerMessage => ({ t: "started", ...room.played, locale: room.locale, you: seat.slot, run: room.run })
 
   const start = (room: Room, level: LevelId, hardcore: boolean, arena: ArenaId) => {
     // Whoever left between runs does not get a seat in the next one.
@@ -225,6 +227,7 @@ export const makeRooms = (options: RoomsOptions = {}) => {
     room.sim = made.value
     room.pending = 0
     room.steps = 0
+    room.run += 1
     broadcast(room, (seat) => started(room, seat))
     announce(room)
     sendFrame(room)
@@ -267,6 +270,7 @@ export const makeRooms = (options: RoomsOptions = {}) => {
           seats: [],
           sim: null,
           played: { level: message.level, arena: message.arena ?? "normal" },
+          run: 0,
           inputs: [],
           fx: [],
           chat: [],
@@ -331,7 +335,10 @@ export const makeRooms = (options: RoomsOptions = {}) => {
         return
       }
       case "input": {
-        if (!at || !at.room.sim) return
+        // Between runs there is nothing to play an input in, and the next run must not find it waiting.
+        if (!at || !at.room.sim || over(at.room)) return
+        // Sent late in an earlier run. A page loaded before runs were numbered says none: its inputs are this run's.
+        if (message.run !== undefined && message.run !== at.room.run) return
         const seat = at.room.seats.find((s) => s.slot === at.slot)
         if (!seat) return
         const { inputs, seq } = message

@@ -550,3 +550,39 @@ test("whoever comes back mid-run is told of the run, and gets the next frame wit
   rooms.advance(1 / 30)
   assert.equal(returned.last("frame")?.view.run.phase, "waves")
 })
+
+const press = { move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, fire: false, dash: false, bomb: true, breakpoint: false }
+
+test("a bomb pressed late in one run is not spent in the next", () => {
+  const { rooms, ada, bob, back, burnOut } = duo()
+  assert.equal(bob.last("started")?.run, 1)
+  burnOut()
+  // Sent while the results were on screen: no run is there to play it.
+  send(rooms, bob, { t: "input", inputs: [press], seq: 0, run: 1 })
+  send(rooms, ada, { t: "start" })
+  for (const who of [ada, bob]) assert.equal(who.last("started")?.run, 2)
+  const bombs = () => bob.last("frame")!.view.players.find((p) => p.slot === 1)!.bombs
+  const before = bombs()
+  assert.ok(before > 0)
+  // And the one that arrives once the next run is on.
+  send(rooms, bob, { t: "input", inputs: [press], seq: 1, run: 1 })
+  rooms.advance(1 / 30)
+  assert.equal(bombs(), before)
+  assert.equal(bob.last("frame")!.ack, -1, "not stepped at all")
+  send(rooms, bob, { t: "input", inputs: [press], seq: 2, run: 2 })
+  rooms.advance(1 / 30)
+  assert.equal(bombs(), before - 1, "one of this run is")
+
+  rooms.leave(bob.peer)
+  assert.equal(back("Bob").last("started")?.run, 2, "whoever comes back learns the number too")
+})
+
+test("inputs from a page that does not number its runs are played in the current one", () => {
+  const { rooms, ada, bob, burnOut } = duo()
+  burnOut()
+  send(rooms, ada, { t: "start" })
+  const before = bob.last("frame")!.view.players[1]!.bombs
+  send(rooms, bob, { t: "input", inputs: [press], seq: 0 })
+  rooms.advance(1 / 30)
+  assert.equal(bob.last("frame")!.view.players[1]!.bombs, before - 1)
+})
