@@ -16,7 +16,7 @@ import { makeChat } from "./host/chat.ts"
 import { enterFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange, standalone, toggleFullscreen } from "./host/fullscreen.ts"
 import { interpolateView } from "./host/interpolate.ts"
 import { makeInput, typing } from "./host/input.ts"
-import { formatNumber, locale, setLocale, t } from "./host/language.ts"
+import { formatNumber, locale, setLocale, setRunLocale, t } from "./host/language.ts"
 import { connect, makeFrames, REJOIN_ANSWER_MS, rejoinWait } from "./host/net.ts"
 import { makeOutcome } from "./host/outcome.ts"
 import { makeOwnShots } from "./host/own-shots.ts"
@@ -572,6 +572,7 @@ const onServer = (message: ServerMessage) => {
       else if (mode === "over") fillOverActions()
       break
     case "started": {
+      setRunLocale(message.locale)
       r.you = message.you
       const level = levelById(message.level)
       // Endless is played in the arena the host picked.
@@ -648,6 +649,8 @@ const onClosed = (r: Remote) => {
 
 /** The connection dropped with a seat in the room: the server keeps it for a while, and this browser asks for it back. */
 const showLost = (r: Remote) => {
+  // Recovery instructions are for this player. Coming back to the run brings its language back too.
+  setRunLocale(null)
   r.lost = { since: performance.now(), tries: 0, asking: false }
   r.running = false
   setMode("over")
@@ -764,6 +767,7 @@ const openRemote = (name: string): Remote => {
 
 const leaveRemote = () => {
   if (!remote) return
+  setRunLocale(null)
   clearTimeout(remote.timer)
   remote.connection.send({ t: "leave" })
   remote.connection.close()

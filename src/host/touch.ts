@@ -107,14 +107,11 @@ export const makeTouchControls = (root: HTMLElement, actions: { pause: () => voi
   const pauseButton = el("button", "touch-small", "⏸")
   const muteButton = el("button", "touch-small", "🔊")
   bar.append(pauseButton, muteButton)
-  if (fullscreenSupported()) {
-    const fullscreenButton = el("button", "touch-small", "⛶")
-    const label = () => {
-      fullscreenButton.classList.toggle("active", isFullscreen())
-      fullscreenButton.setAttribute("aria-label", t().touch.fullscreen)
-    }
-    label()
-    onFullscreenChange(label)
+  const fullscreenButton = fullscreenSupported() ? el("button", "touch-small", "⛶") : null
+  if (fullscreenButton) {
+    const update = () => fullscreenButton.classList.toggle("active", isFullscreen())
+    update()
+    onFullscreenChange(update)
     fullscreenButton.addEventListener("click", actions.fullscreen)
     bar.append(fullscreenButton)
   }
@@ -200,6 +197,7 @@ export const makeTouchControls = (root: HTMLElement, actions: { pause: () => voi
         sticks.snapshot()
         draw()
       }
+      fullscreenButton?.setAttribute("aria-label", t().touch.fullscreen)
       dashButton.textContent = t().touch.dash
       dashButton.setAttribute("aria-label", t().touch.dash)
       bombButton.setAttribute("aria-label", "git reset --hard")
