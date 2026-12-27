@@ -400,6 +400,11 @@ export const en: Strings = {
     playAgain: "Play again",
     connecting: "Connecting…",
     lost: "Connection to the run lost.",
+    rejoining: "Trying to get you back in…",
+    rejoinStopped: "The run server isn't letting you back in. You can try again.",
+    rejoin: "Rejoin",
+    rejoinGone: "That run is over: there's nothing left to rejoin.",
+    rejoinStarted: "The team has started a new run without you.",
     unreachable: "The run server is not answering: try again later.",
     pauseBody: "The run goes on without you: the bugs don't take breaks.",
     errors: {

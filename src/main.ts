@@ -17,7 +17,7 @@ import { enterFullscreen, fullscreenSupported, standalone, toggleFullscreen } fr
 import { interpolateView } from "./host/interpolate.ts"
 import { makeInput, typing } from "./host/input.ts"
 import { formatNumber, locale, setLocale, t } from "./host/language.ts"
-import { connect, makeFrames } from "./host/net.ts"
+import { connect, makeFrames, REJOIN_ANSWER_MS, rejoinWait } from "./host/net.ts"
 import { makeOutcome } from "./host/outcome.ts"
 import { makeOwnShots } from "./host/own-shots.ts"
 import { palettes } from "./host/palette.ts"
@@ -148,7 +148,14 @@ const creditClear = (level: Level, index: number, result: RunResult) => {
 
 /** A multiplayer run: the server steps the world, this browser sends input and draws its frames. */
 interface Remote {
-  readonly connection: Connection
+  /** A new one for every try to come back. */
+  connection: Connection
+  /** The name this browser asked for its seat with: the same one gives it back. */
+  name: string
+  /** While the connection is lost: since when, the tries made since, and whether one is waiting for its answer. */
+  lost: { readonly since: number; tries: number; asking: boolean } | null
+  /** The next try to come back, or the end of the wait for an answer. */
+  timer: number | undefined
   readonly frames: ReturnType<typeof makeFrames>
   /** This browser's developer, drawn ahead of the frames: where its input has already taken them. */
   readonly prediction: ReturnType<typeof makePrediction>
@@ -535,7 +542,12 @@ const onServer = (message: ServerMessage) => {
       r.room = message.room
       r.you = message.you
       markRun(message.room.code)
-      if (mode === "lobby") showLobby()
+      if (r.lost) {
+        // Back in the seat. A run in progress, or one that ended meanwhile, follows with its own `started`.
+        clearTimeout(r.timer)
+        r.lost = null
+        if (message.room.state === "lobby") showLobby()
+      } else if (mode === "lobby") showLobby()
       else if (mode === "over") fillOverActions()
       break
     case "started": {
@@ -580,34 +592,121 @@ const onServer = (message: ServerMessage) => {
       }
       break
     case "error":
-      if (mode === "lobby" && !r.room) showMulti(message.code)
+      if (r.lost) rejoinRefused(r, message.code)
+      else if (mode === "lobby" && !r.room) showMulti(message.code)
       else showLobbyError(message.code)
       break
   }
 }
 
-const openRemote = (): Remote => {
-  if (remote) return remote
-  const opened: Remote = {
-    connection: connect({
-      message: onServer,
-      closed: () => {
-        if (remote !== opened) return
-        remote = null
-        markRun(null)
-        if (mode === "menu") return
-        if (mode === "lobby" && !opened.room) {
-          // Still on the form: a busy or unreachable server is said there, not on a screen of its own.
-          const line = overlay.querySelector(".multi-error")
-          if (line && !line.textContent) line.textContent = t().multi.unreachable
-          return
-        }
-        setMode("over")
-        chatRoot.hidden = true
-        show(html`<div class="panel"><h2 class="lose">📡 ${t().multi.lost}</h2><div class="actions"><button data-act="menu" class="primary">${t().pause.menu}</button></div></div>`)
-        bindActions()
-      }
-    }),
+/** A socket to the run server; what it says counts only while it is the run's own, not one given up on. */
+const dial = (): Connection => {
+  const connection = connect({
+    message: (message) => {
+      if (remote?.connection === connection) onServer(message)
+    },
+    closed: () => {
+      if (remote?.connection === connection) onClosed(remote)
+    }
+  })
+  return connection
+}
+
+const onClosed = (r: Remote) => {
+  if (r.room) {
+    if (!r.lost) showLost(r)
+    rejoinLater(r)
+    return
+  }
+  remote = null
+  markRun(null)
+  // Still on the form: a busy or unreachable server is said there, not on a screen of its own.
+  const line = overlay.querySelector(".multi-error")
+  if (line && !line.textContent) line.textContent = t().multi.unreachable
+}
+
+/** The connection dropped with a seat in the room: the server keeps it for a while, and this browser asks for it back. */
+const showLost = (r: Remote) => {
+  r.lost = { since: performance.now(), tries: 0, asking: false }
+  r.running = false
+  setMode("over")
+  chatRoot.hidden = true
+  show(html`
+    <div class="panel">
+      <h2 class="lose">📡 ${t().multi.lost}</h2>
+      <p role="status">${t().multi.rejoining}</p>
+      <div class="actions">
+        <button data-act="rejoin" class="primary">${t().multi.rejoin}</button>
+        <button data-act="menu">${t().pause.menu}</button>
+      </div>
+    </div>`)
+  bindActions()
+  overlay.querySelector('[data-act="rejoin"]')?.addEventListener("click", () => {
+    if (!r.lost) return
+    // Asked for by hand, the tries start over; one already waiting for its answer is not cut short.
+    r.lost = { since: performance.now(), tries: 0, asking: r.lost.asking }
+    if (!r.lost.asking) rejoin(r)
+  })
+}
+
+const sayRejoin = (text: string) => {
+  const line = overlay.querySelector('[role="status"]')
+  if (line && line.textContent !== text) line.textContent = text
+}
+
+const rejoinLater = (r: Remote) => {
+  if (!r.lost) return
+  clearTimeout(r.timer)
+  r.lost.asking = false
+  const wait = rejoinWait(r.lost.tries, performance.now() - r.lost.since)
+  if (wait === null) return sayRejoin(t().multi.rejoinStopped)
+  r.timer = window.setTimeout(() => rejoin(r), wait)
+}
+
+/** One try: a new socket, asking for the same seat of the same run. */
+const rejoin = (r: Remote) => {
+  if (!r.lost || !r.room) return
+  clearTimeout(r.timer)
+  r.lost.tries += 1
+  r.lost.asking = true
+  sayRejoin(t().multi.rejoining)
+  r.connection = dial()
+  r.connection.send({ t: "join", code: r.room.code, name: r.name })
+  r.timer = window.setTimeout(() => {
+    r.connection.close()
+    rejoinLater(r)
+  }, REJOIN_ANSWER_MS)
+}
+
+const rejoinRefused = (r: Remote, code: ErrorCode) => {
+  // The server may not have noticed yet that the old connection is dead, or may be full for a moment.
+  if (code === "nameTaken" || code === "busy") {
+    r.connection.close()
+    rejoinLater(r)
+    return
+  }
+  leaveRemote()
+  const why = code === "notFound" ? t().multi.rejoinGone : code === "started" ? t().multi.rejoinStarted : t().multi.errors[code]
+  show(html`
+    <div class="panel">
+      <h2 class="lose">📡 ${t().multi.lost}</h2>
+      <p role="status">${why}</p>
+      <div class="actions"><button data-act="menu" class="primary">${t().pause.menu}</button></div>
+    </div>`)
+  bindActions()
+}
+
+/** The connection to the run server, opened if there is none, for a seat under `name`. */
+const openRemote = (name: string): Remote => {
+  if (remote) {
+    remote.name = name
+    return remote
+  }
+  remote = {
+    connection: dial(),
+    name,
+    lost: null,
+    timer: undefined,
     frames: makeFrames(),
     prediction: makePrediction(),
     ownShots: makeOwnShots(),
@@ -618,12 +717,12 @@ const openRemote = (): Remote => {
     run: undefined,
     credited: false
   }
-  remote = opened
-  return opened
+  return remote
 }
 
 const leaveRemote = () => {
   if (!remote) return
+  clearTimeout(remote.timer)
   remote.connection.send({ t: "leave" })
   remote.connection.close()
   remote = null
@@ -680,14 +779,14 @@ const showMulti = (error?: ErrorCode, code = new URLSearchParams(location.search
     if (!name) return
     if (!codePattern.test(runCode)) return fail("notFound")
     audio.unlock()
-    openRemote().connection.send({ t: "join", code: runCode, name })
+    openRemote(name).connection.send({ t: "join", code: runCode, name })
   }
   form.querySelector("[data-create]")!.addEventListener("click", () => {
     const name = chosenName()
     if (!name) return
     audio.unlock()
     const level = form.querySelector<HTMLSelectElement>("[name=level]")!.value
-    openRemote().connection.send({ t: "create", name, level: playable.find((l) => l.id === level)?.id ?? "glacier", locale: locale(), hardcore, arena: chosenArena(form, pickedArena()) })
+    openRemote(name).connection.send({ t: "create", name, level: playable.find((l) => l.id === level)?.id ?? "glacier", locale: locale(), hardcore, arena: chosenArena(form, pickedArena()) })
   })
   form.querySelector("[data-join]")!.addEventListener("click", join)
   // Two text fields and no submit button: the browser would not send the form on Enter by itself.

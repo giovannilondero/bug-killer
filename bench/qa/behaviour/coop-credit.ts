@@ -42,7 +42,7 @@ prove("and when the connection is lost right after the clear", async (context) =
   await start()
   send(said.frame(2, "cleared"))
   hang()
-  await page.waitForSelector('body[data-mode="over"] .lose')
+  await page.waitForSelector('body[data-mode="over"] [data-act="rejoin"]')
   assert.deepEqual(await stored(page), { unlocked: 2, best: {} })
 })
 

@@ -258,6 +258,13 @@ export interface Strings {
     readonly playAgain: string
     readonly connecting: string
     readonly lost: string
+    /** Under it: the browser is trying to come back by itself, or has stopped trying. */
+    readonly rejoining: string
+    readonly rejoinStopped: string
+    readonly rejoin: string
+    /** Why there is no coming back: the run is gone, or the team began a new one. */
+    readonly rejoinGone: string
+    readonly rejoinStarted: string
     /** The run server never answered: down, or out of its daily quota. */
     readonly unreachable: string
     readonly pauseBody: string

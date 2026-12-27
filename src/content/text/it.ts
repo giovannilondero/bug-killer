@@ -400,6 +400,11 @@ export const it: Strings = {
     playAgain: "Rigioca",
     connecting: "Connessione…",
     lost: "Connessione alla run persa.",
+    rejoining: "Provo a farti rientrare…",
+    rejoinStopped: "Il server delle run non ti fa rientrare. Puoi riprovare.",
+    rejoin: "Rientra",
+    rejoinGone: "Questa run è finita: non c'è più niente in cui rientrare.",
+    rejoinStarted: "Il team ha iniziato una nuova run senza di te.",
     unreachable: "Il server delle run non risponde: riprova più tardi.",
     pauseBody: "La run continua senza di te: i bug non fanno pause.",
     errors: {
