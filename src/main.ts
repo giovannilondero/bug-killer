@@ -26,6 +26,7 @@ import { bindSettings, settingsButton } from "./host/settings.ts"
 import { finishLab, remainingHealth, stopwatch } from "./host/lab.ts"
 import { bindArchive } from "./host/archive.ts"
 import { createRenderer } from "./host/renderer.ts"
+import { read, readStored, write } from "./host/storage.ts"
 import { makeTouchControls, onTouchMode, touchMode } from "./host/touch.ts"
 import { codePattern, NAME_MAX } from "./net/protocol.ts"
 import type { ErrorCode, RoomInfo, ServerMessage } from "./net/protocol.ts"
@@ -47,11 +48,12 @@ import "./glacier.css"
 
 type Simulation = Extract<ReturnType<typeof createSimulation>, { ok: true }>["value"]
 
-const readProgress = () => loadProgress(localStorage.getItem("bugkiller:progress"))
+/** What is stored, with what this tab could not save on top: another tab may have won something since. */
+const readProgress = () => mergeProgress(loadProgress(readStored("bugkiller:progress")), loadProgress(read("bugkiller:progress")))
 /** Saves on top of what is stored, not over it: another tab may have won something since this one read. Returns what was saved. */
 const writeProgress = (p: Progress): Progress => {
   const merged = mergeProgress(readProgress(), p)
-  localStorage.setItem("bugkiller:progress", saveProgress(merged))
+  write("bugkiller:progress", saveProgress(merged))
   return merged
 }
 
@@ -78,19 +80,19 @@ touch.setMuted(audio.isMuted())
 const input = makeInput(canvas, renderer, touch, () => view)
 let progress = readProgress()
 /** The menu's hardcore toggle: every solo run, and every run this browser hosts, until it is turned off. */
-let hardcore = localStorage.getItem("bugkiller:hardcore") === "on"
+let hardcore = read("bugkiller:hardcore") === "on"
 const setHardcore = (on: boolean) => {
   hardcore = on
-  localStorage.setItem("bugkiller:hardcore", on ? "on" : "off")
+  write("bugkiller:hardcore", on ? "on" : "off")
 }
 /** Endless's arena, picked in the menu: every solo Endless, and every room this browser opens. */
 let endlessArena: ArenaId = (() => {
-  const saved = localStorage.getItem("bugkiller:arena")
+  const saved = read("bugkiller:arena")
   return isEndlessArena(saved) ? saved : "normal"
 })()
 const setEndlessArena = (arena: ArenaId) => {
   endlessArena = arena
-  localStorage.setItem("bugkiller:arena", arena)
+  write("bugkiller:arena", arena)
 }
 /** The picked arena while it is unlocked here, the normal one otherwise. */
 const pickedArena = (): ArenaId => (endlessArenaUnlocked(progress, endlessArena) ? endlessArena : "normal")
@@ -483,8 +485,8 @@ const showTitle = (archiveIndex?: number) => {
 
 // --- Playing together -----------------------------------------------------
 
-const loadName = () => localStorage.getItem("bugkiller:name") ?? ""
-const saveName = (name: string) => localStorage.setItem("bugkiller:name", name)
+const loadName = () => read("bugkiller:name") ?? ""
+const saveName = (name: string) => write("bugkiller:name", name)
 
 /** The sprints and bonus levels this browser has unlocked, and endless: what a host may pick. */
 const levelOptions = (selected: LevelId) =>

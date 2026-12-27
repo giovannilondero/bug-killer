@@ -1,5 +1,6 @@
 import { defaultLocale, isLocale, text } from "../content/i18n.ts"
 import type { Locale, Strings } from "../content/i18n.ts"
+import { read, write } from "./storage.ts"
 
 const STORAGE_KEY = "bugkiller:lang"
 
@@ -7,7 +8,7 @@ const STORAGE_KEY = "bugkiller:lang"
 const initial = (): Locale => {
   const fromUrl = new URLSearchParams(location.search).get("lang")
   if (isLocale(fromUrl)) return fromUrl
-  const saved = localStorage.getItem(STORAGE_KEY)
+  const saved = read(STORAGE_KEY)
   return isLocale(saved) ? saved : defaultLocale
 }
 
@@ -22,7 +23,7 @@ export const t = (): Strings => text[current]
 export const setLocale = (next: Locale) => {
   current = next
   document.documentElement.lang = next
-  localStorage.setItem(STORAGE_KEY, next)
+  write(STORAGE_KEY, next)
 }
 
 export const formatNumber = (n: number): string => n.toLocaleString(t().tag)

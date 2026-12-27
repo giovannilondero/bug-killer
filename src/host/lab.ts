@@ -1,6 +1,7 @@
 import type { Level } from "../content/levels.ts"
 import type { RunValue } from "../sim/schema.ts"
 import type { View } from "../sim/simulation.ts"
+import { read, write } from "./storage.ts"
 
 // Simulation time, rounded to centiseconds. Freeze at the result tick,
 // excluding the time spent watching the victory or burnout effects.
@@ -31,7 +32,7 @@ export function remainingHealth(pieces: View["bosses"]) {
 const key = (level: Level, hardcore: boolean) => `bugkiller:lab:${level.boss.pattern}:${hardcore ? "hardcore" : "normal"}`
 
 export function labBest(level: Level, hardcore: boolean): number | null {
-  const best = Number(localStorage.getItem(key(level, hardcore)))
+  const best = Number(read(key(level, hardcore)))
   return Number.isSafeInteger(best) && best > 0 ? best : null
 }
 
@@ -39,6 +40,6 @@ export function finishLab(v: View) {
   const previous = labBest(v.level, v.hardcore)
   const time = labTime(v.run)
   const record = v.level.practice && v.run.phase === "cleared" && time > 0 && (previous === null || time < previous)
-  if (record) localStorage.setItem(key(v.level, v.hardcore), String(time))
+  if (record) write(key(v.level, v.hardcore), String(time))
   return { time, record, best: record ? time : previous }
 }
