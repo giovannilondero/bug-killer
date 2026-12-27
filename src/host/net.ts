@@ -123,7 +123,8 @@ export const makeFrames = () => {
       else behind += Math.max(-DRIFT * elapsed, Math.min(DRIFT * elapsed, target - behind))
       const time = now - behind
       let a = frames[0]!
-      let b = last
+      // Before the oldest frame there is only the oldest frame: a newer one would show what has not happened yet.
+      let b = time < a.server ? a : last
       for (let i = frames.length - 1; i > 0; i--) {
         if (frames[i - 1]!.server <= time) {
           a = frames[i - 1]!

@@ -113,3 +113,15 @@ test("Crash restarts at its destination without gliding across the arena", () =>
   assert.equal(sample(210), 205)
   assert.equal(sample(980), 980)
 })
+
+test("frames that arrive together never show the end of a run and then the moment before it", () => {
+  const frame = aFrame()
+  const frames = makeFrames()
+  const during = (phase: NetView["run"]["phase"]): NetView => ({ ...frame, run: { ...frame.run, phase } })
+  ;(["waves", "waves", "dead"] as const).forEach((phase, i) => frames.push(during(phase), i * 2, 1000))
+  const shown: Array<string> = []
+  for (let now = 1000; now < 1300; now += SAMPLE_MS) shown.push(frames.sample(level, 0, now)!.run.phase)
+  assert.equal(shown[0], "waves")
+  assert.equal(shown.at(-1), "dead")
+  assert.ok(!shown.slice(shown.indexOf("dead")).includes("waves"), shown.join(" "))
+})
