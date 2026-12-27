@@ -29,8 +29,8 @@ import { createRenderer } from "./host/renderer.ts"
 import { makeTouchControls, onTouchMode, touchMode } from "./host/touch.ts"
 import { codePattern, NAME_MAX } from "./net/protocol.ts"
 import type { ErrorCode, RoomInfo, ServerMessage } from "./net/protocol.ts"
-import { bestScore, bonusUnlocked, clearBonus, clearSprint, endEndless, endlessArenaUnlocked, endlessBest, hardcoreBadge, loadProgress, saveProgress, sprintsCleared, sprintUnlocked, unlockEverySprint } from "./progress.ts"
-import type { Progress } from "./progress.ts"
+import { bestScore, bonusUnlocked, clearBonus, clearSprint, endEndless, endlessArenaUnlocked, endlessBest, hardcoreBadge, loadProgress, mergeProgress, saveProgress, sprintsCleared, sprintUnlocked, unlockEverySprint } from "./progress.ts"
+import type { Progress, RunResult } from "./progress.ts"
 import { minionPrefixes } from "./sim/bosses.ts"
 import { STEP } from "./sim/constants.ts"
 import { makePickup } from "./sim/drafts.ts"
@@ -48,7 +48,12 @@ import "./glacier.css"
 type Simulation = Extract<ReturnType<typeof createSimulation>, { ok: true }>["value"]
 
 const readProgress = () => loadProgress(localStorage.getItem("bugkiller:progress"))
-const writeProgress = (p: Progress) => localStorage.setItem("bugkiller:progress", saveProgress(p))
+/** Saves on top of what is stored, not over it: another tab may have won something since this one read. Returns what was saved. */
+const writeProgress = (p: Progress): Progress => {
+  const merged = mergeProgress(readProgress(), p)
+  localStorage.setItem("bugkiller:progress", saveProgress(merged))
+  return merged
+}
 
 const overlay = document.querySelector<HTMLElement>("#overlay")!
 const chatRoot = document.querySelector<HTMLElement>("#chat")!
@@ -125,6 +130,10 @@ let view: View | null = null
 let previousTick: View | null = null
 let currentTick: View | null = null
 let levelIndex = 0
+/** A level cleared, solo or together, is kept the moment it is known. Crediting the same clear twice changes nothing. */
+const creditClear = (level: Level, index: number, result: RunResult) => {
+  progress = writeProgress(level.bonus ? clearBonus(progress, level, result) : clearSprint(progress, index, result))
+}
 
 /** A multiplayer run: the server steps the world, this browser sends input and draws its frames. */
 interface Remote {
@@ -138,6 +147,8 @@ interface Remote {
   you: number
   level: Level
   running: boolean
+  /** Whether the run being played has already been counted as cleared. */
+  credited: boolean
 }
 let remote: Remote | null = null
 /**
@@ -182,6 +193,8 @@ let mode: Mode = "menu"
 /** Every screen change goes through here: the touch sticks only exist while playing. */
 const setMode = (next: Mode) => {
   if (next !== mode) overlay.querySelector<HTMLDialogElement>("dialog.settings")?.close()
+  // Keys and buttons pressed on the screen being left are not the run's first moves.
+  if (next === "playing" && mode !== "playing") input.forget()
   mode = next
   document.body.dataset.mode = next
   if (next === "menu" || next === "intro" || next === "lobby") betweenRuns()
@@ -507,6 +520,7 @@ const onServer = (message: ServerMessage) => {
       // Endless is played in the arena the host picked.
       r.level = level.endless ? endlessIn(message.arena) : level
       r.running = true
+      r.credited = false
       renderer.resetEffects()
       r.frames.reset()
       r.prediction.reset(r.level)
@@ -533,6 +547,12 @@ const onServer = (message: ServerMessage) => {
       )
       for (const event of message.fx) if (!predictedFx(event, r.you)) playFx(event)
       for (const event of message.chat) chat.push(event)
+      // The clear is this browser's as soon as the server says so: the results come seconds later,
+      // and a pause, the next run or a lost connection may come before them.
+      if (r.running && !r.credited && message.view.run.phase === "cleared") {
+        r.credited = true
+        creditClear(r.level, levelIndex, { score: message.view.run.score, solo: false, hardcore: message.view.hardcore })
+      }
       break
     case "error":
       if (mode === "lobby" && !r.room) showMulti(message.code)
@@ -569,7 +589,8 @@ const openRemote = (): Remote => {
     room: null,
     you: 0,
     level: playable[0] ?? endlessLevel,
-    running: false
+    running: false,
+    credited: false
   }
   remote = opened
   return opened
@@ -930,9 +951,7 @@ const markdownNotes = (v: View) =>
 const showCleared = (v: View) => {
   setMode("over")
   // A sprint cleared together unlocks the next one here too; best scores stay solo. A bonus level unlocks nothing.
-  const result = { score: v.run.score, solo: !remote, hardcore: v.hardcore }
-  progress = v.level.bonus ? clearBonus(progress, v.level, result) : clearSprint(progress, levelIndex, result)
-  writeProgress(progress)
+  creditClear(v.level, levelIndex, { score: v.run.score, solo: !remote, hardcore: v.hardcore })
   const last = levelIndex === levels.length - 1
   const next = !last && !v.level.bonus
   show(html`
@@ -999,11 +1018,11 @@ const showLabResult = (v: View) => {
 const showDead = (v: View) => {
   setMode("over")
   // Endless only ends here, so this is where its best score is kept.
-  const ended = v.level.endless !== undefined ? endEndless(progress, { score: v.run.score, solo: !remote, hardcore: v.hardcore, arena: endlessArenaOf(v.level) }) : undefined
+  // A record is one against what this browser holds, whichever tab set it.
+  const ended = v.level.endless !== undefined ? endEndless(mergeProgress(readProgress(), progress), { score: v.run.score, solo: !remote, hardcore: v.hardcore, arena: endlessArenaOf(v.level) }) : undefined
   const record = ended?.record ?? false
   if (ended && record) {
-    progress = ended.progress
-    writeProgress(progress)
+    progress = writeProgress(ended.progress)
   }
   const summary = v.level.endless
     ? html`${escape(t().dead.endless(v.run.wave, v.run.loop))}${record ? html` <b>${t().dead.record}</b>` : ""}`

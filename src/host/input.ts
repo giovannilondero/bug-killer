@@ -87,6 +87,16 @@ export const makeInput = (canvas: HTMLCanvasElement, camera: Camera, touch: Touc
       return keyboard
     },
     cursor: (): Vec => cursor,
+    /**
+     * Drops the presses made before play begins or goes on: a press waits for the next snapshot, and
+     * none is taken on a menu, a briefing or a pause, so the Space that starts a sprint would be its
+     * first dash. Keys still held stay held. These listeners were added before any of the screens',
+     * so the key or click that calls this has already been heard here and is dropped with the rest.
+     */
+    forget: () => {
+      keys.snapshot()
+      pointer.snapshot()
+    },
     dispose: () => {
       keys.dispose()
       pointer.dispose()

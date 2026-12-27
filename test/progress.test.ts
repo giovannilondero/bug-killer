@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { bonusLevels } from "../src/content/levels.ts"
-import { bestScore, bonusUnlocked, clearBonus, clearSprint, emptyProgress, endEndless, endlessArenaUnlocked, endlessBest, hardcoreBadge, loadProgress, unlockEverySprint, saveProgress, sprintsCleared, sprintUnlocked } from "../src/progress.ts"
+import { bestScore, bonusUnlocked, clearBonus, clearSprint, emptyProgress, endEndless, endlessArenaUnlocked, endlessBest, hardcoreBadge, loadProgress, mergeProgress, unlockEverySprint, saveProgress, sprintsCleared, sprintUnlocked } from "../src/progress.ts"
 
 test("progress saved by today's version loads unchanged", () => {
   const saved = JSON.stringify({ unlocked: 3, best: { glacier: 12400, sidequests: 8100, endless: 30500 } })
@@ -203,4 +203,34 @@ test("Cubicles unlocks after sprint 5, and opens the Walls arena for Endless", (
   const fifth = clearSprint(fourCleared, 4, { score: 100, solo: true })
   assert.equal(bonusUnlocked(fifth, cubicles), true)
   assert.equal(endlessArenaUnlocked(fifth, "walls"), true, "Cubicles opens the Walls arena")
+})
+
+test("what two tabs of one browser won is all kept: the furthest sprint, the best of each score, every badge", () => {
+  const stored = loadProgress(JSON.stringify({ unlocked: 5, best: { glacier: 9000, endless: 1200 }, badges: ["sidequests"] }))
+  const mine = loadProgress(JSON.stringify({ unlocked: 2, best: { glacier: 4000, sidequests: 700, endless: 3000 }, badges: ["glacier", "sidequests"] }))
+  assert.deepEqual(mergeProgress(stored, mine), {
+    unlocked: 5,
+    best: { glacier: 9000, endless: 3000, sidequests: 700 },
+    badges: ["sidequests", "glacier"]
+  })
+  assert.equal(mergeProgress(mine, stored).unlocked, 5)
+  assert.deepEqual(mergeProgress(mine, stored).best, { glacier: 9000, endless: 3000, sidequests: 700 })
+})
+
+test("merging changes nothing when one side has nothing, or both hold the same", () => {
+  const some = loadProgress(JSON.stringify({ unlocked: 3, best: { glacier: 12400 }, badges: ["glacier"] }))
+  assert.deepEqual(mergeProgress(emptyProgress, some), some)
+  assert.deepEqual(mergeProgress(some, emptyProgress), some)
+  assert.deepEqual(mergeProgress(some, some), some)
+  assert.equal(saveProgress(mergeProgress(emptyProgress, emptyProgress)), saveProgress(emptyProgress))
+})
+
+test("a sprint cleared in a tab opened before another went further locks nothing the other opened", () => {
+  const other = loadProgress(JSON.stringify({ unlocked: 5, best: { endless: 1200 } }))
+  const here = clearSprint(emptyProgress, 0, { score: 300, solo: true, hardcore: true })
+  const saved = loadProgress(saveProgress(mergeProgress(other, here)))
+  assert.equal(sprintsCleared(saved), 4)
+  assert.equal(bestScore(saved, "glacier"), 300)
+  assert.equal(endlessBest(saved, { hardcore: false }), 1200)
+  assert.equal(hardcoreBadge(saved, "glacier"), true)
 })

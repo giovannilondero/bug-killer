@@ -43,10 +43,11 @@ node bench/qa/lab.ts
 RENDERER=canvas node bench/qa/lab.ts
 node bench/qa/late-load.ts
 node bench/qa/context.ts
+node bench/qa/behaviour.ts
 node bench/qa/soak.ts
 ```
 
-The comfort check exercises double clicks and taps, keyboard focus, saved settings and touch inventory. The audio check uses Chromium’s offline audio context at 48 kHz to measure a boss encounter with overlapping weapons, explosions and damage. It checks for silence and clipping. Listen on speakers and headphones to evaluate the balance.
+The behaviour check plays the run server itself: it proves that a sprint cleared together is kept by a guest whatever screen they are on, that two tabs of one browser do not overwrite each other's progress, and that keys pressed on a briefing or a pause are not the run's first moves. The comfort check exercises double clicks and taps, keyboard focus, saved settings and touch inventory. The audio check uses Chromium’s offline audio context at 48 kHz to measure a boss encounter with overlapping weapons, explosions and damage. It checks for silence and clipping. Listen on speakers and headphones to evaluate the balance.
 
 The game check launches each level, exercises touch and a two-browser room and captures the saved scenes. `node bench/fixtures.ts` regenerates those scenes from the autopilot. Compare screenshots against a previous run of the same renderer with `node bench/shots.ts /tmp/new three /tmp/reference`.
 

@@ -122,5 +122,22 @@ export const endEndless = (progress: Progress, run: RunResult): { readonly progr
   return { progress: record ? withBest(progress, key, run.score) : progress, record }
 }
 
+/**
+ * What two records of the same browser hold between them: the furthest sprint, the best of every
+ * score and every badge. Each tab keeps its own copy, so the host merges what is stored with what
+ * it has before writing; `stored` comes first, and its badges keep their order.
+ */
+export const mergeProgress = (stored: Progress, mine: Progress): Progress => {
+  const best: Record<string, number> = {}
+  for (const [key, score] of [...Object.entries(stored.best), ...Object.entries(mine.best)]) {
+    if (score !== undefined && score > (best[key] ?? 0)) best[key] = score
+  }
+  return {
+    unlocked: Math.max(stored.unlocked, mine.unlocked),
+    best,
+    badges: [...stored.badges, ...mine.badges.filter((level) => !stored.badges.includes(level))]
+  }
+}
+
 /** Every sprint playable, scores untouched: the `?tutti` shortcut for demos and playtests. */
 export const unlockEverySprint = (progress: Progress): Progress => ({ ...progress, unlocked: Math.max(progress.unlocked, levels.length) })
