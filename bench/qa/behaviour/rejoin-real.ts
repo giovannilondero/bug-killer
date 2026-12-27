@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import type { BrowserContext, Page } from "playwright-core"
 import type { ClientMessage, ServerMessage } from "../../../src/net/protocol.ts"
 import type { View } from "../../../src/sim/simulation.ts"
-import { gameUrl, watch } from "../browser.ts"
+import { gameUrl, patience, watch } from "../browser.ts"
 import { prove } from "./harness.ts"
 
 const clock = (page: Page) => page.evaluate(() => (Reflect.get(window, "__bugKiller") as { view: () => View | null }).view()?.run.time ?? 0)
@@ -104,7 +104,7 @@ prove("with the run server itself: everyone drops, the guest comes back alone, a
   guest.line.cut()
   await guest.page.waitForFunction(() => document.body.dataset.mode === "playing" && document.querySelector('[data-act="rejoin"]') === null)
   // Hardcore and standing still: the run is lost before long, and the results are the guest's to act on.
-  await guest.page.waitForSelector('body[data-mode="over"] [data-act="mstart"]', { timeout: 90000 })
+  await guest.page.waitForSelector('body[data-mode="over"] [data-act="mstart"]', { timeout: 90000 * patience })
   assert.equal(await phase(guest.page), "dead")
   await guest.page.locator('[data-act="mstart"]').click()
   await guest.page.waitForSelector('body[data-mode="playing"]')
@@ -120,11 +120,11 @@ prove("with the run server itself: a run that ended while the guest was away is 
   guest.line.cut()
   await guest.page.waitForSelector('body[data-mode="over"] [data-act="rejoin"]')
   // The host alone, standing still in hardcore, does not last.
-  await host.page.waitForSelector('body[data-mode="over"] [data-act="mstart"]', { timeout: 90000 })
+  await host.page.waitForSelector('body[data-mode="over"] [data-act="mstart"]', { timeout: 90000 * patience })
   guest.line.down = false
   // By hand if the button is still there: the page's own next try may have got through first.
   await guest.page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-act="rejoin"]')?.click())
-  await guest.page.waitForSelector('body[data-mode="over"] [data-over-actions] .waiting', { timeout: 30000 }).catch(async (error: unknown) => {
+  await guest.page.waitForSelector('body[data-mode="over"] [data-over-actions] .waiting', { timeout: 30000 * patience }).catch(async (error: unknown) => {
     // Said with the failure: which screen the guest was left on, and what the server last told them.
     const screen = await guest.page.evaluate(() => `${document.body.dataset.mode}: ${document.querySelector("#overlay")?.textContent?.replace(/\s+/g, " ").trim().slice(0, 160)}`)
     const told = guest.heard.filter((message) => message.t !== "frame").slice(-4).map((message) => message.t === "room" ? `room ${message.room.state} host ${message.room.host} you ${message.you}` : JSON.stringify(message))
@@ -138,7 +138,7 @@ prove("with the run server itself: a run that ended while the guest was away is 
 }, LONG)
 
 /** Waits for something this script itself observes. */
-async function expectSoon(seen: () => boolean, within = 10000): Promise<void> {
+async function expectSoon(seen: () => boolean, within = 10000 * patience): Promise<void> {
   const until = Date.now() + within
   while (!seen()) {
     assert.ok(Date.now() < until, "not seen in time")

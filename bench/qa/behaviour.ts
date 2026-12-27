@@ -54,7 +54,7 @@ const reason = (error: unknown) => String(error instanceof Error ? error.message
 
 const run = async (): Promise<boolean> => {
   // Imported here: browser.ts reads BASE_URL as soon as it loads, and `--serve` has only just set it.
-  const { errors, launch, tolerated } = await import("./browser.ts")
+  const { errors, launch, patience, tolerated } = await import("./browser.ts")
   const { cases } = await import("./behaviour/harness.ts")
   const origin = new Map<string, string>()
   for (const file of readdirSync(new URL("./behaviour/", import.meta.url)).filter((name) => name.endsWith(".ts") && name !== "harness.ts").sort()) {
@@ -75,7 +75,7 @@ const run = async (): Promise<boolean> => {
     const problems: string[] = []
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } })
     try {
-      await within(seconds, body(context))
+      await within(seconds * patience, body(context))
     } catch (error) {
       problems.push(...reason(error))
     } finally {
