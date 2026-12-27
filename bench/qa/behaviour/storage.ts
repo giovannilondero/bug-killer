@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { levels } from "../../../src/content/levels.ts"
 import { errors, gameUrl, playing, watch } from "../browser.ts"
-import { guest, prove, said, stored } from "./harness.ts"
+import { begin, guest, prove, said, stored } from "./harness.ts"
 
 /** What the page called `name` logged, whatever the cases before it did. */
 const logged = (name: string) => errors.filter((error) => error.startsWith(name))
@@ -21,9 +21,7 @@ prove("a browser that blocks storage still shows the menu, keeps its choices and
   await page.waitForSelector('[data-hardcore][aria-pressed="true"]')
   await page.locator("[data-play]").click()
   await page.waitForSelector(".intro .intro-hardcore")
-  // The briefing ignores the click that opened it for a moment.
-  await page.waitForTimeout(550)
-  await page.locator(".intro").click()
+  await begin(page)
   await playing(page, levels[0]!.id)
   assert.deepEqual(logged("blocked"), [])
 })

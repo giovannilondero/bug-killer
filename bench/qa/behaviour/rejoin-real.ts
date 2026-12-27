@@ -64,6 +64,9 @@ const together = async (context: BrowserContext, hardcore = false) => {
   return { host, guest, code: code! }
 }
 
+/** These two wait for a real run to be lost: a pilot standing still in hardcore, on a machine that may be slow. */
+const LONG = { seconds: 150 }
+
 const inputs = (said: ReadonlyArray<ClientMessage>) => said.filter((message): message is Extract<ClientMessage, { t: "input" }> => message.t === "input")
 
 prove("with the run server itself: a guest cut off mid-run is back in the same run by itself, and its inputs are that run's", async (context) => {
@@ -102,7 +105,7 @@ prove("with the run server itself: everyone drops, the guest comes back alone, a
   await guest.page.locator("body").press("p")
   await guest.page.locator('[data-act="leave"]').click()
   await host.page.locator('[data-act="menu"]').click()
-})
+}, LONG)
 
 prove("with the run server itself: a run that ended while the guest was away is shown to them when they are back", async (context) => {
   const { host, guest } = await together(context, true)
@@ -119,7 +122,7 @@ prove("with the run server itself: a run that ended while the guest was away is 
   assert.equal(last?.view.run.phase, "dead", "the final frame came with the seat")
   await guest.page.locator('[data-act="leave"]').click()
   await host.page.locator('[data-act="leave"]').click()
-})
+}, LONG)
 
 /** Waits for something this script itself observes. */
 async function expectSoon(seen: () => boolean, within = 10000): Promise<void> {
